@@ -1,0 +1,36 @@
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets & local env
+.env
+.env.local
+
+# Raw & processed training data (may contain local sessions / large JSONL)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Training checkpoints & exported weights
+outputs/
+checkpoints/
+lora_adapter/
+merged_model/
+*.gguf
+*.safetensors
+*.bin
+
+# Benchmark raw artifacts (keep directory tracked; commit curated summaries selectively)
+results/*.tmp
+results/cache/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

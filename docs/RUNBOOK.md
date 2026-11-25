@@ -1,0 +1,203 @@
+# Execution Runbook: `Ornith-1.5-35B-A3B` Harness Tuning Pipeline
+
+This runbook walks through every step of fine-tuning, evaluating, and publishing a harness-specific LoRA adapter and `Q4_K_M` GGUF for [`ornith-ai/Ornith-1.5-35B-A3B`](https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B) (`qwen3_5_moe`) without wasting Google Colab compute units.
+
+---
+
+## 0. Prerequisites & Environment Setup
+
+### Required CLI Tools
+| Tool | Purpose | Install Command |
+| :--- | :--- | :--- |
+| `uv` | Local Python environment & script runner | Already installed (`uv 0.13.9`) |
+| `colab` (`google-colab-cli`) | Ephemeral CPU/A100 Colab execution | `uv tool install google-colab-cli` (then `colab login`) |
+| `hf` (`huggingface_hub`) | HF auth & repo management | `uv tool install "huggingface_hub[cli]"` (then `hf auth login`) |
+| `gbench` | Local agentic serving & capability benchmarks | Install per Google DeepMind `gbench` repo (`uv tool install ...`) |
+| `llama-server` | Local OpenAI-compatible GGUF server on Mac Studio M1 Max | `brew install llama.cpp` (on macOS) |
+| Docker / OrbStack | Required **only** for `terminal_bench` (and `mcp_atlas` sandboxes) | Start OrbStack / Docker Desktop or `systemctl start docker` |
+
+### Required Environment Variables
+Copy `.env.example` to `.env` (or export in your shell):
+
+```bash
+export HF_TOKEN="hf_..."                      # Write-scoped token (also store in Colab Secrets as HF_TOKEN)
+export HF_NAMESPACE="your-hf-username"        # Target HF user/org
+export GEMINI_API_KEY="AIza..."               # Required by gBench `mcp_atlas` claim judge
+export LOCAL_SERVER_URL="http://localhost:8000/v1"
+```
+
+Sync local Python dependencies once:
+
+```bash
+uv sync
+```
+
+---
+
+## Gate 1: Local Dataset Preparation & 100% Validation (Zero Cost)
+
+Never touch Colab until Gate 1 passes with exit code `0`.
+
+### About `harness-hub` Training Data
+`harness-hub`'s own dataset repos (`harness-hub/harness-adapters`, `harness-hub/scale800-harbor`, `harness-hub/traj2envs-rl`, `harness-hub/termgrade-train-harbor`) ship **executable Docker/Harbor RL environments** (for online `AsyncGRPO`), not static SFT chat logs. However, [`harness-hub/traj2envs-rl`](https://huggingface.co/datasets/harness-hub/traj2envs-rl) ships a `sources.json` manifest pointing directly to the curated upstream **native `pi` v3 session JSONL corpora** (`TeichAI/Ox-Alpha-Pi-Traces`, `TeichAI/DeepSeek-v4-Pro-Agent`, `AletheiaResearch/GLM-5.2-Agent` — >6,500 real `pi` sessions using the exact `read`/`bash`/`edit`/`write` schema).
+
+`01_prepare_dataset.py` pulls directly from that `harness-hub` manifest (or any upstream HF trace repo), quarantines malformed upstream tool calls, truncates oversized tool outputs, applies `reasoning_policy: disabled`, and re-verifies 100% of emitted `train.jsonl` + `val.jsonl` rows:
+
+```bash
+# 1. Recommended: pull curated `pi` traces referenced by harness-hub/traj2envs-rl (sources.json)
+#    (Add --max-hf-files 50 for a fast smoke build, or omit to pull all ~251 curated pi sessions)
+uv run python scripts/01_prepare_dataset.py \
+  --harness pi \
+  --from-harness-hub \
+  --include-seed \
+  --push-to-hub "$HF_NAMESPACE/ornith-1.5-pi-sft"
+
+# 2. Optional: scale up with additional sessions directly from TeichAI/Ox-Alpha-Pi-Traces (2,247 sessions)
+uv run python scripts/01_prepare_dataset.py \
+  --harness pi \
+  --hf-dataset TeichAI/Ox-Alpha-Pi-Traces \
+  --max-hf-files 500 \
+  --include-seed \
+  --push-to-hub "$HF_NAMESPACE/ornith-1.5-pi-sft"
+
+# 3. Offline seed-only verification:
+uv run python scripts/01_prepare_dataset.py --harness pi --seed-only
+```
+
+### What Gate 1 Verifies
+1. Pinned `configs/templates/ornith_chat_template.jinja` contains all required markers (`<think>`, `</think>`, `<tool_call>`, `<function=`, `<parameter=`, `<tool_response>`).
+2. Every `tool_call.arguments` is normalized to a JSON object (`dict`) so Ornith's Jinja `|items` filter never crashes.
+3. Every tool call references a declared `pi` tool (`read`, `bash`, `edit`, `write`) with all required arguments present.
+4. `reasoning_policy.mode: disabled` leaves zero non-empty `<think>` blocks in assistant turns.
+5. Simulated `train_on_responses_only` (`<|im_start|>user\n` / `<|im_start|>assistant\n`) masks 100% of system, user, and `<tool_response>` turns and computes loss exclusively on assistant turns.
+6. Produces `data/processed/pi/{train.jsonl,val.jsonl,validation_report.json}`.
+
+---
+
+## Gate 2: Zero-GPU Colab CPU Smoke Test (Zero GPU Credits)
+
+Run `02_smoke_test_colab.py` on a free Colab CPU runtime (CPU is the default when `--gpu` is omitted — `colab run` does **not** take a `--cpu` flag) to verify remote HF auth, `qwen3_5_moe` config loading, real HF `AutoTokenizer.apply_chat_template` rendering, and token-level response-only masking:
+
+```bash
+colab run scripts/02_smoke_test_colab.py \
+  --dataset-repo "$HF_NAMESPACE/ornith-1.5-pi-sft" \
+  --lora-repo "$HF_NAMESPACE/Ornith-1.5-35B-A3B-pi-lora" \
+  --gguf-repo "$HF_NAMESPACE/Ornith-1.5-35B-A3B-pi-GGUF" \
+  --max-seq-length 6144 \
+  --require-hf-auth
+```
+
+*(For headless ADC auth, pass `--auth=adc` **before** `run`: `colab --auth=adc run scripts/02_smoke_test_colab.py ...`.)*
+
+**Gate 2 passes only when the command exits with code `0` and reports zero masking errors.**
+
+---
+
+## Step 3: Baseline Local `gBench` Evaluation (Before Training)
+
+Run `gBench` against the **unmodified base model** first so you have an exact apples-to-apples baseline.
+
+1. Start `llama-server` on your Apple Mac Studio (M1 Max, 64GB unified RAM):
+   ```bash
+   llama-server \
+     -hf ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q4_K_M \
+     --host 127.0.0.1 \
+     --port 8000 \
+     -c 32768 \
+     --jinja
+   ```
+2. Verify the endpoint:
+   ```bash
+   curl -s http://localhost:8000/v1/models
+   ```
+3. Run preflight + baseline `gBench` (preview first with `--dry-run`):
+   ```bash
+   uv run python scripts/04_run_gbench.py --harness pi --label baseline --dry-run
+   uv run python scripts/04_run_gbench.py --harness pi --label baseline --preflight
+   uv run python scripts/04_run_gbench.py --harness pi --label baseline
+   ```
+
+---
+
+## Gate 3 & Step 4: Paid Colab A100 80GB BF16 LoRA Training + HF Export
+
+> **Guardrail:** Only run this command after:
+> - Gate 1 (`01_prepare_dataset.py`) passed 100%
+> - Gate 2 (`colab run scripts/02_smoke_test_colab.py`) exited `0`
+> - You have confirmed the target HF repo names and compute budget below.
+
+### Expected Colab Compute Unit Burn (A100 80GB)
+- **Rate:** ~11–13 Colab compute units / hour for an A100 80GB runtime.
+- **Estimated breakdown (200–1,000 multi-turn trajectories, 2 epochs, `max_seq_length=6144`, BF16 LoRA):**
+  - Dependency install + 70GB HF weight download (`hf_transfer`): ~5–8 min
+  - BF16 LoRA fine-tuning: ~10–25 min
+  - LoRA push + merged `Q4_K_M` GGUF conversion & HF upload: ~12–18 min
+  - **Total estimated wall-clock:** ~27–51 min (**~5 to 11 Colab compute units**).
+- `colab run` automatically tears down the A100 VM the moment `03_train_unsloth_colab.py` exits.
+
+### Exact A100 Command
+```bash
+colab run --gpu A100 scripts/03_train_unsloth_colab.py \
+  --harness pi \
+  --dataset-repo "$HF_NAMESPACE/ornith-1.5-pi-sft" \
+  --lora-repo "$HF_NAMESPACE/Ornith-1.5-35B-A3B-pi-lora" \
+  --gguf-repo "$HF_NAMESPACE/Ornith-1.5-35B-A3B-pi-GGUF" \
+  --max-seq-length 6144 \
+  --lora-r 16 \
+  --lora-alpha 32 \
+  --epochs 2 \
+  --batch-size 1 \
+  --grad-accum 8 \
+  --lr 1e-4 \
+  --gguf-quant q4_k_m
+```
+
+---
+
+## Step 5: Adapted Local `gBench` Evaluation & Comparison
+
+1. Swap `llama-server` to your newly exported `Q4_K_M` GGUF using identical serving flags:
+   ```bash
+   llama-server \
+     -hf "$HF_NAMESPACE/Ornith-1.5-35B-A3B-pi-GGUF:Q4_K_M" \
+     --host 127.0.0.1 \
+     --port 8000 \
+     -c 32768 \
+     --jinja
+   ```
+2. Run the identical `gBench` suite with `--label adapted`:
+   ```bash
+   uv run python scripts/04_run_gbench.py --harness pi --label adapted
+   ```
+3. Inspect the auto-generated delta report at `results/pi/comparison.md` and record the results in `docs/EXPERIMENT_LOG.md`.
+
+---
+
+## Step 6: Publish `harness-hub` Model Cards (Only if Metrics Improve)
+
+```bash
+# 1. Generate and review README_lora.md and README_gguf.md locally:
+uv run python scripts/05_prepare_hf_release.py \
+  --harness pi \
+  --namespace "$HF_NAMESPACE"
+
+# 2. If comparison.json recommends PUBLISH, upload README.md to both HF repos:
+uv run python scripts/05_prepare_hf_release.py \
+  --harness pi \
+  --namespace "$HF_NAMESPACE" \
+  --upload
+```
+
+---
+
+## Troubleshooting
+
+| Issue | Cause | Fix |
+| :--- | :--- | :--- |
+| `CUDA OutOfMemoryError` on A100 80GB | 35B BF16 weights occupy ~70 GiB; long sequences push activations over 80 GiB | Lower `--max-seq-length 2048` or `3072`, keep `--batch-size 1` and increase `--grad-accum 16`, or reduce `--lora-r 8`. Keep `load_in_4bit: false` for MoE stability. |
+| Jinja error `dict object has no attribute items` or type mismatch | `tool_call.arguments` stored as JSON string instead of dict | Always normalize via `01_prepare_dataset.py`, which coerces every `arguments` field to `dict`. |
+| Model outputs malformed `<tool_call>` JSON instead of XML `<function=...>` | Generic Qwen chat template overwrote Ornith's template | Verify `chat_template.jinja` has `<function=` and `<parameter=`. Never call `get_chat_template(tokenizer, "qwen")` over Ornith's tokenizer. |
+| `train_on_responses_only` masks 100% of tokens | Delimiter mismatch on `<|im_start|>assistant\n` | Run `02_smoke_test_colab.py` on CPU first; it verifies exact token IDs for `instruction_part` and `response_part`. |
+| `gbench` skips `terminal_bench` | Docker / OrbStack daemon is not running | Start OrbStack / Docker Desktop, verify `docker info`, and keep `--sandboxes 2` on 64GB RAM. |
+| `mcp_atlas` judge errors | Missing `GEMINI_API_KEY` | Export `GEMINI_API_KEY` before running `04_run_gbench.py`. |
+| Colab VM fails to push to HF Hub | Missing or read-only `HF_TOKEN` | Store a **write-scoped** token in Colab Secrets (`HF_TOKEN`) or pass via env; verify in Gate 2 before running A100. |

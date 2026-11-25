@@ -1,0 +1,108 @@
+# Base model configuration for ornith-ai/Ornith-1.5-35B-A3B (qwen3_5_moe)
+# Shared across all target harnesses (pi, opencode, claude-code, hermes, etc.)
+
+model:
+  id: "ornith-ai/Ornith-1.5-35B-A3B"
+  architecture: "qwen3_5_moe"
+  hf_class: "Qwen3_5MoeForConditionalGeneration"
+  total_params: "35B"
+  active_params: "3B"
+  native_context_length: 262144
+  license: "MIT"
+
+chat_template:
+  # Pinned copy of ornith-ai/Ornith-1.5-35B-A3B's official chat_template.jinja.
+  # CRITICAL: Never call unsloth's get_chat_template(tokenizer, "qwen") blindly,
+  # because it overwrites Ornith's XML <tool_call><function=...><parameter=...>
+  # and mandatory <think>\n...\n</think>\n\n assistant structure.
+  pinned_template_path: "configs/templates/ornith_chat_template.jinja"
+  patch_if_missing_or_mismatched: true
+  required_markers:
+    - "<|im_start|>"
+    - "<|im_end|>"
+    - "<think>"
+    - "</think>"
+    - "<tool_call>"
+    - "</tool_call>"
+    - "<function="
+    - "<parameter="
+    - "<tool_response>"
+    - "</tool_response>"
+  # Delimiters used by Unsloth's train_on_responses_only()
+  response_only_masking:
+    enabled: true
+    instruction_part: "<|im_start|>user\n"
+    response_part: "<|im_start|>assistant\n"
+  # Tool arguments MUST be normalized to JSON objects (dicts) before apply_chat_template,
+  # because Ornith's Jinja template iterates `tool_call.arguments|items`.
+  require_dict_tool_arguments: true
+
+unsloth_lora:
+  # CRITICAL FOR MoE (qwen3_5_moe):
+  # Keep load_in_4bit: false (BF16 LoRA). 4-bit QLoRA degrades sparse MoE router/expert
+  # dynamics and can misalign bitsandbytes quantization across expert weights.
+  load_in_4bit: false
+  dtype: "bfloat16"
+  max_seq_length: 6144          # Fits Ox-Alpha-Pi-Traces (~3.5k-6k tokens) safely on A100 80GB BF16 with Unsloth grad ckpt
+  use_gradient_checkpointing: "unsloth"
+
+  # LoRA hyperparameters (applied to attention + MoE expert MLP projections; routers remain frozen)
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.0             # 0.0 enables Unsloth fused fast-path kernels
+  bias: "none"
+  use_rslora: false
+  random_state: 3407
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+
+training:
+  # Conservative A100 80GB defaults for BF16 LoRA on 35B-A3B
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 8   # Effective batch size = 8 sequences
+  num_train_epochs: 2
+  max_steps: -1                    # Override >0 for quick capped runs
+  learning_rate: 1.0e-4
+  warmup_ratio: 0.05
+  lr_scheduler_type: "cosine"
+  optim: "adamw_8bit"
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  bf16: true
+  fp16: false
+  packing: false                   # Keep false so train_on_responses_only masks turn boundaries cleanly
+  logging_steps: 5
+  eval_strategy: "steps"
+  eval_steps: 25
+  save_strategy: "no"              # Ephemeral Colab VM: push final adapter + GGUF directly to HF Hub
+  seed: 3407
+
+export:
+  # Export both LoRA safetensors and merged Q4_K_M GGUF for Apple Mac Studio (64GB unified RAM)
+  push_lora_safetensors: true
+  push_merged_gguf: true
+  gguf_quantization: "q4_k_m"      # ~21-22GB on disk/RAM -> leaves ~42GB unified RAM headroom on 64GB M1 Max
+  include_chat_template_in_repos: true
+  repo_naming:
+    lora_template: "{namespace}/Ornith-1.5-35B-A3B-{harness}-lora"
+    gguf_template: "{namespace}/Ornith-1.5-35B-A3B-{harness}-GGUF"
+    dataset_template: "{namespace}/ornith-1.5-{harness}-sft"
+
+local_serving:
+  target_hardware: "Apple Mac Studio (M1 Max, 64GB unified RAM)"
+  endpoint: "http://localhost:8000/v1"
+  recommended_server: "llama-server"
+  context_size: 32768
+  sampling_general:
+    temperature: 0.6
+    top_p: 0.95
+    top_k: 20
+  sampling_benchmark:
+    temperature: 0.0
+    top_p: 1.0

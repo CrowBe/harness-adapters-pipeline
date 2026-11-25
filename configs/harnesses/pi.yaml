@@ -1,0 +1,163 @@
+# Harness-specific configuration for `pi`
+# Clone this file under configs/harnesses/<new_harness>.yaml when adapting to another harness.
+
+harness:
+  name: "pi"
+  display_name: "Pi Coding Agent"
+  parser: "pi"
+  description: "Minimalist coding agent harness (read, bash, edit, write) running locally against an OpenAI-compatible server."
+
+system_prompt: |
+  You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.
+
+  Operating discipline:
+  - Inspect before editing: read the exact target file or search with bash before modifying code.
+  - Prefer targeted `edit` replacements over full-file `write` rewrites whenever modifying existing files.
+  - Verify changes with focused test or lint commands via `bash`, then report concise results.
+  - Keep tool calls minimal, deterministic, and non-redundant. Do not repeat identical failing commands.
+
+reasoning_policy:
+  # Policy options:
+  # - "disabled": Strip/empty <think> content (`reasoning_content: ""`) so Ornith renders
+  #   `<think>\n\n</think>\n\n` (matches `enable_thinking=false` and minimizes token bloat).
+  # - "concise": Retain <think> blocks truncated/distilled to <= max_think_chars.
+  # - "preserve": Keep full reasoning traces as recorded.
+  mode: "disabled"
+  max_think_chars: 400
+  strip_raw_think_tags_from_content: true
+
+# Canonical pi tool schemas (verified against pi v3 session headers).
+# Injected into Ornith's chat_template `tools` list so training prompts match live pi tool definitions.
+tools:
+  - type: "function"
+    function:
+      name: "read"
+      description: "Read the contents of a file. Supports text files and images. Output is truncated to 2000 lines or 50KB. Use offset/limit for large files."
+      parameters:
+        type: "object"
+        required: ["path"]
+        properties:
+          path:
+            type: "string"
+            description: "Path to the file to read (relative or absolute)"
+          offset:
+            type: "number"
+            description: "Line number to start reading from (1-indexed)"
+          limit:
+            type: "number"
+            description: "Maximum number of lines to read"
+
+  - type: "function"
+    function:
+      name: "bash"
+      description: "Execute a bash command in the current working directory. Returns stdout and stderr. Output is truncated to last 2000 lines or 50KB."
+      parameters:
+        type: "object"
+        required: ["command"]
+        properties:
+          command:
+            type: "string"
+            description: "Shell command to execute"
+          timeout:
+            type: "number"
+            description: "Timeout in seconds (optional)"
+
+  - type: "function"
+    function:
+      name: "edit"
+      description: "Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file."
+      parameters:
+        type: "object"
+        required: ["path", "edits"]
+        properties:
+          path:
+            type: "string"
+            description: "Path to the file to edit (relative or absolute)"
+          edits:
+            type: "array"
+            description: "One or more targeted replacements matched against the original file."
+            items:
+              type: "object"
+              required: ["oldText", "newText"]
+              properties:
+                oldText:
+                  type: "string"
+                  description: "Exact unique text to replace"
+                newText:
+                  type: "string"
+                  description: "Replacement text"
+
+  - type: "function"
+    function:
+      name: "write"
+      description: "Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories."
+      parameters:
+        type: "object"
+        required: ["path", "content"]
+        properties:
+          path:
+            type: "string"
+            description: "Path to the file to write (relative or absolute)"
+          content:
+            type: "string"
+            description: "Content to write to the file"
+
+dataset:
+  # Local log discovery + seed fallback
+  raw_log_globs:
+    - "~/.pi/agent/sessions/**/*.jsonl"
+    - "data/raw/pi/**/*.jsonl"
+  seed_files:
+    - "data/seed/pi_seed_trajectories.jsonl"
+  output_dir: "data/processed/pi"
+
+  # Public Hugging Face trace sources curated by harness-hub
+  # Note: harness-hub's own repos (traj2envs-rl, scale800-harbor, harness-adapters) ship
+  # executable Harbor RL environments; `traj2envs-rl/sources.json` indexes the exact upstream
+  # native `pi` v3 session JSONL traces (read/bash/edit/write) used to build them.
+  hf_sources:
+    cache_dir: "data/raw/pi/hf_cache"
+    harness_hub_manifest:
+      repo_id: "harness-hub/traj2envs-rl"
+      manifest_file: "sources.json"
+      allowed_repos:
+        - "TeichAI/Ox-Alpha-Pi-Traces"
+        - "TeichAI/DeepSeek-v4-Pro-Agent"
+        - "AletheiaResearch/GLM-5.2-Agent"
+    additional_repos:
+      - "TeichAI/Ox-Alpha-Pi-Traces"        # 2,247 native pi v3 sessions
+      - "TeichAI/DeepSeek-v4-Pro-Agent"     # 4,006 native pi v3 sessions
+      - "AletheiaResearch/GLM-5.2-Agent"    # 319 native pi v3 sessions
+
+  # Quality filters & splitting
+  min_turns: 2                   # Require at least 1 user + 1 assistant turn
+  require_assistant_turn: true
+  drop_slash_only_sessions: true # Skip sessions where all user prompts are CLI slash commands (e.g. /exit)
+  drop_malformed_raw_trajectories: true # Quarantine malformed upstream teacher tool calls (never train on them)
+  drop_error_stop_reasons:
+    - "error"
+    - "aborted"
+  max_tool_response_chars: 12000 # Truncate oversized stdout/file dumps to stay within 6144-8192 seq budget
+  max_estimated_tokens: 6144     # Matches Ox-Alpha-Pi-Traces sweet spot (~3.5k-6k tokens) and A100 80GB BF16 budget
+  val_ratio: 0.15
+  min_val_examples: 1
+  split_seed: 3407
+  deduplicate_by_hash: true
+
+gbench:
+  endpoint: "http://localhost:8000/v1"
+  campaign: "agentic"
+  include_golden_set: true       # Runs via `gbench --golden-only` (16 deterministic smoke checks)
+  thinking: false                # Matches reasoning_policy.mode == "disabled" (`--eval-thinking` off)
+  max_output_tokens: 2048
+  eval_limit: null               # Set to an integer (e.g., 25) for quick smoke benchmarks
+  sandboxes: 2                   # Safe concurrency for Mac Studio 64GB Docker/OrbStack
+  suites:
+    core:
+      - "gorilla_apibench"
+      - "t_eval"
+    docker_only:
+      # Both mcp_atlas and terminal_bench require a running Docker/OrbStack daemon + locally built gBench images
+      - "mcp_atlas"
+      - "terminal_bench"
+  results_dir: "results/pi"
