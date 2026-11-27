@@ -1,16 +1,23 @@
 ---
 name: harness-tuning-operator
 description: >-
-  End-to-end operator skill for fine-tuning Ornith-1.5-35B-A3B LoRA adapters on Google Colab
-  (`google-colab-cli` / `colab`) and running comparative before/after local evaluations via
-  `gbench` against an Apple Mac Studio OpenAI-compatible server. Use when preparing harness-hub
-  datasets, running Gate 1/Gate 2 checks, provisioning or running Colab CPU/A100 jobs, running
-  gBench serving/Golden Set/eval suites, or publishing harness-hub model cards.
+  End-to-end operator skill for fine-tuning Ornith-1.5-35B-A3B (`qwen3_5_moe`) and
+  Gemma-4-26B-A4B-it (`gemma4`) LoRA adapters on Google Colab (`google-colab-cli` / `colab`)
+  and running comparative before/after local evaluations via `gbench` against an Apple Mac Studio
+  OpenAI-compatible server. Use when preparing harness-hub datasets, running Gate 1/Gate 2 checks,
+  provisioning or running Colab CPU/A100 jobs, running gBench serving/Golden Set/eval suites, or
+  publishing harness-hub model cards.
 ---
 
-# Skill: Harness Tuning Operator (`Ornith-1.5-35B-A3B` + `colab` + `gbench`)
+# Skill: Harness Tuning Operator (`Ornith-1.5-35B-A3B` & `Gemma-4-26B-A4B-it` + `colab` + `gbench`)
 
 Operate the full repeatable LoRA fine-tuning, `gBench` evaluation, and Hugging Face release workflow in this repository without wasting paid Colab compute units.
+
+## Supported Base Models
+| Preset (`--model-preset`) | Base Config (`--base-config`) | HF Model ID | BF16 Weights (A100 80GB) | `Q4_K_M` RAM (Mac Studio) | Masking Delimiters |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `ornith` (default) | `configs/base_model.yaml` | `ornith-ai/Ornith-1.5-35B-A3B` | ~70 GB (`max_seq_length: 6144`) | ~21–22 GB | `<\|im_start\|>user\n` / `<\|im_start\|>assistant\n` |
+| `gemma4` | `configs/models/gemma4_26b_a4b.yaml` | `google/gemma-4-26B-A4B-it` | ~52 GB (`max_seq_length: 8192`) | ~15–16 GB | `<\|turn>user\n` / `<\|turn>model\n` + inline `<\|tool_response>...<tool_response\|>` masked |
 
 ## Reference Manuals (Read On Demand)
 - **Colab CLI (`google-colab-cli`) full rules, auth, gotchas & recovery:** [colab-cli-reference.md](./references/colab-cli-reference.md)
@@ -30,7 +37,7 @@ Operate the full repeatable LoRA fine-tuning, `gBench` evaluation, and Hugging F
 3. **Always prefer `colab run` (without `--keep`)** for training and smoke tests so the VM tears down automatically even on exception. If using `colab new -s <name>`, always run `colab stop -s <name>` immediately when done.
 4. **Never run interactive `colab` commands from an agent** (`colab repl`, bare `colab ssh`, `colab auth`, `colab drivemount` expect a TTY and hang).
 5. **Never confuse `colab auth` with CLI authentication.** For CLI 401/403 errors, inspect with `colab whoami` and fix CLI credentials via `--auth=adc` or browser `oauth2` (see [colab-cli-reference.md](./references/colab-cli-reference.md)).
-6. **Preserve Ornith's exact `chat_template.jinja` and `load_in_4bit: false` (BF16 LoRA)** — `Ornith-1.5-35B-A3B` is `qwen3_5_moe`; never overwrite its XML `<tool_call><function=...>` template with generic Qwen templates and never use 4-bit QLoRA on MoE routers.
+6. **Preserve native `chat_template.jinja`, inline tool-response masking, and `load_in_4bit: false` (BF16 LoRA)** — both `Ornith-1.5-35B-A3B` (`qwen3_5_moe`) and `Gemma-4-26B-A4B-it` (`gemma4`) are sparse MoEs. Never use 4-bit QLoRA on MoE routers, never overwrite their native templates with generic `qwen`/`gemma` templates, and always pass `--model-preset gemma4` for Gemma 4 so `<|tool_response>...<tool_response|>` spans embedded inside `<|turn>model` turns are masked to `-100`.
 
 ---
 

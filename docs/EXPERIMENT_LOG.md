@@ -33,9 +33,18 @@ Chronological record of environment audits, dataset versions, Colab training run
 
 ---
 
+## 2026-11-27 — Multi-Model Support Added (`google/gemma-4-26B-A4B-it`)
+- Added `configs/models/gemma4_26b_a4b.yaml` + pinned `configs/templates/gemma4_chat_template.jinja` (`gemma4`, 26B total / 4B active, 128 experts top-8, ungated, ~52GB BF16 / ~15–16GB `Q4_K_M`, `max_seq_length: 8192`).
+- Preserved `id` / `tool_call_id` / `name` linking across `PiTraceParser` so Gemma 4's template resolves every `<|tool_response>response:<tool_name>{...}<tool_response|>` cleanly.
+- Added inline `<|tool_response>...<tool_response|>` span masking in Gate 1 (`harness_tuning/masking.py`), Gate 2 (`scripts/02_smoke_test_colab.py --model-preset gemma4`), and Step 3 (`scripts/03_train_unsloth_colab.py --model-preset gemma4`) because Gemma 4 embeds tool responses inside `<|turn>model\n...<turn|>` turns.
+
+---
+
 ## Experiment Table (Template for Upcoming Runs)
 
-| Run ID | Date | Harness | Dataset Version / Size | LoRA Config | Colab GPU / Run Time | Train / Val Loss | `golden_set` | `mcp_atlas` | `gorilla_apibench` | `t_eval` | `terminal_bench` | Agentic tok/s | Decision |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `base-00` | TBD | `pi` | N/A (Base Q4_K_M) | Base | N/A | N/A | TBD | TBD | TBD | TBD | TBD | TBD | Baseline |
-| `pi-r01` | TBD | `pi` | `v1` (TBD rows) | `bf16`, `r=16`, `a=32`, `seq=4096` | A100 80GB (TBD min) | TBD / TBD | TBD | TBD | TBD | TBD | TBD | TBD | Pending |
+| Run ID | Date | Base Model | Harness | Dataset Version / Size | LoRA Config | Colab GPU / Run Time | Train / Val Loss | `golden_set` | `mcp_atlas` | `gorilla_apibench` | `t_eval` | `terminal_bench` | Agentic tok/s | Decision |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `ornith-base` | TBD | `Ornith-1.5-35B-A3B` | `pi` | N/A (Base Q4_K_M) | Base | N/A | N/A | TBD | TBD | TBD | TBD | TBD | TBD | Baseline |
+| `ornith-pi-r01` | TBD | `Ornith-1.5-35B-A3B` | `pi` | `v1` (TBD rows) | `bf16`, `r=16`, `a=32`, `seq=6144` | A100 80GB (TBD min) | TBD / TBD | TBD | TBD | TBD | TBD | TBD | TBD | Pending |
+| `gemma4-base` | TBD | `Gemma-4-26B-A4B-it` | `pi` | N/A (Base Q4_K_M) | Base | N/A | N/A | TBD | TBD | TBD | TBD | TBD | TBD | Baseline |
+| `gemma4-pi-r01` | TBD | `Gemma-4-26B-A4B-it` | `pi` | `v1` (TBD rows) | `bf16`, `r=16`, `a=32`, `seq=8192` | A100 80GB (TBD min) | TBD / TBD | TBD | TBD | TBD | TBD | TBD | TBD | Pending |

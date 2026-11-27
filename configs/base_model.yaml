@@ -3,6 +3,8 @@
 
 model:
   id: "ornith-ai/Ornith-1.5-35B-A3B"
+  short_name: "Ornith-1.5-35B-A3B"
+  slug: "ornith-1.5-35b-a3b"
   architecture: "qwen3_5_moe"
   hf_class: "Qwen3_5MoeForConditionalGeneration"
   total_params: "35B"
@@ -15,6 +17,8 @@ chat_template:
   # CRITICAL: Never call unsloth's get_chat_template(tokenizer, "qwen") blindly,
   # because it overwrites Ornith's XML <tool_call><function=...><parameter=...>
   # and mandatory <think>\n...\n</think>\n\n assistant structure.
+  template_style: "ornith"
+  bos_token: ""
   pinned_template_path: "configs/templates/ornith_chat_template.jinja"
   patch_if_missing_or_mismatched: true
   required_markers:
@@ -33,6 +37,7 @@ chat_template:
     enabled: true
     instruction_part: "<|im_start|>user\n"
     response_part: "<|im_start|>assistant\n"
+    inline_masked_spans: []
   # Tool arguments MUST be normalized to JSON objects (dicts) before apply_chat_template,
   # because Ornith's Jinja template iterates `tool_call.arguments|items`.
   require_dict_tool_arguments: true
@@ -90,9 +95,9 @@ export:
   gguf_quantization: "q4_k_m"      # ~21-22GB on disk/RAM -> leaves ~42GB unified RAM headroom on 64GB M1 Max
   include_chat_template_in_repos: true
   repo_naming:
-    lora_template: "{namespace}/Ornith-1.5-35B-A3B-{harness}-lora"
-    gguf_template: "{namespace}/Ornith-1.5-35B-A3B-{harness}-GGUF"
-    dataset_template: "{namespace}/ornith-1.5-{harness}-sft"
+    lora_template: "{namespace}/{model_short}-{harness}-lora"
+    gguf_template: "{namespace}/{model_short}-{harness}-GGUF"
+    dataset_template: "{namespace}/{model_slug}-{harness}-sft"
 
 local_serving:
   target_hardware: "Apple Mac Studio (M1 Max, 64GB unified RAM)"

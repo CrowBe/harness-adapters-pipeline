@@ -29,7 +29,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from harness_tuning.chat_template import (  # noqa: E402
     build_jinja_template,
-    load_ornith_template_source,
+    load_template_source,
     render_and_validate_trajectory,
     verify_template_markers,
 )
@@ -229,18 +229,27 @@ def main() -> int:
     parser_name = harness_cfg["harness"]["parser"]
     reasoning_mode = harness_cfg["reasoning_policy"]["mode"]
     dataset_cfg = harness_cfg["dataset"]
-    mask_cfg = base_cfg["chat_template"]["response_only_masking"]
+    tpl_cfg = base_cfg["chat_template"]
+    mask_cfg = tpl_cfg["response_only_masking"]
+    template_style = tpl_cfg.get("template_style", "ornith")
+    bos_token = tpl_cfg.get("bos_token", "")
+    inline_masked_spans = mask_cfg.get("inline_masked_spans", [])
+    model_id = base_cfg["model"]["id"]
+    model_slug = base_cfg["model"].get("slug", model_id.split("/")[-1].lower())
 
-    print(f"=== Gate 1 Dataset Prep | harness={harness_name} | parser={parser_name} | reasoning={reasoning_mode} ===")
+    print(
+        f"=== Gate 1 Dataset Prep | model={model_id} ({template_style}) | "
+        f"harness={harness_name} | parser={parser_name} | reasoning={reasoning_mode} ==="
+    )
 
-    # 1. Verify pinned Ornith chat template
-    template_source = load_ornith_template_source(base_cfg)
+    # 1. Verify pinned chat template
+    template_source = load_template_source(base_cfg)
     missing_markers = verify_template_markers(template_source, base_cfg)
     if missing_markers:
         print(f"[FAIL] Pinned chat_template.jinja missing required markers: {missing_markers}", file=sys.stderr)
         return 1
     template = build_jinja_template(template_source)
-    print(f"[ok] Loaded pinned Ornith chat_template.jinja ({len(template_source)} bytes)")
+    print(f"[ok] Loaded pinned {template_style} chat_template.jinja ({len(template_source)} bytes)")
 
     # 2. Discover & parse input files
     files = discover_input_files(
@@ -278,7 +287,8 @@ def main() -> int:
     print(f"[info] Parsed {len(raw_trajectories)} raw trajectory(ies) ({len(parse_errors)} file parse error(s))")
 
     # 3. Validate rendering, tool calls, length budget, deduplication, and response-only masking
-    max_tokens = args.max_tokens or int(dataset_cfg.get("max_estimated_tokens", 4096))
+    model_seq_cap = int(base_cfg.get("unsloth_lora", {}).get("max_seq_length", 6144))
+    max_tokens = args.max_tokens or model_seq_cap
     min_turns = int(dataset_cfg.get("min_turns", 2))
     dedup = bool(dataset_cfg.get("deduplicate_by_hash", True))
 
@@ -306,6 +316,8 @@ def main() -> int:
             template=template,
             reasoning_mode=reasoning_mode,
             strict_tool_schema=(not args.allow_undeclared_tools),
+            template_style=template_style,
+            bos_token=bos_token,
         )
         if not val.valid:
             rejected.append({"id": traj.trajectory_id, "reason": "template_or_tool_error", "errors": val.errors})
@@ -324,6 +336,7 @@ def main() -> int:
             rendered_text=val.rendered_text,
             instruction_part=mask_cfg["instruction_part"],
             response_part=mask_cfg["response_part"],
+            inline_masked_spans=inline_masked_spans,
         )
         if not mask_report.valid:
             rejected.append({"id": traj.trajectory_id, "reason": "masking_error", "errors": mask_report.errors})
@@ -398,7 +411,8 @@ def main() -> int:
     val_rows = shuffled[:val_count]
     train_rows = shuffled[val_count:]
 
-    out_dir = resolve_repo_path(args.output_dir or dataset_cfg["output_dir"])
+    default_out = Path(dataset_cfg["output_dir"]) / model_slug
+    out_dir = resolve_repo_path(args.output_dir or default_out)
     write_jsonl(out_dir / "train.jsonl", train_rows)
     write_jsonl(out_dir / "val.jsonl", val_rows)
 
@@ -416,11 +430,14 @@ def main() -> int:
                 template=template,
                 reasoning_mode=reasoning_mode,
                 strict_tool_schema=(not args.allow_undeclared_tools),
+                template_style=template_style,
+                bos_token=bos_token,
             )
             mask_check = verify_response_only_masking(
                 rendered_text=row.get("text", ""),
                 instruction_part=mask_cfg["instruction_part"],
                 response_part=mask_cfg["response_part"],
+                inline_masked_spans=inline_masked_spans,
             )
             if not val_check.valid or not mask_check.valid or val_check.rendered_text != row.get("text"):
                 emitted_errors.append(

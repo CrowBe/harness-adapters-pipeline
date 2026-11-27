@@ -73,15 +73,16 @@ def _extract_text_from_blocks(content: Any) -> tuple[str, str, list[dict[str, An
                             }
                         ],
                     }
-                tool_calls.append(
-                    {
-                        "type": "function",
-                        "function": {
-                            "name": norm_name,
-                            "arguments": norm_args,
-                        },
-                    }
-                )
+                tc_entry: dict[str, Any] = {
+                    "type": "function",
+                    "function": {
+                        "name": norm_name,
+                        "arguments": norm_args,
+                    },
+                }
+                if block.get("id"):
+                    tc_entry["id"] = str(block["id"])
+                tool_calls.append(tc_entry)
     return "\n".join(text_parts).strip(), "\n".join(think_parts).strip(), tool_calls
 
 
@@ -166,6 +167,9 @@ class PiTraceParser(HarnessTraceParser):
             if raw_msgs[0].get("role") != "system":
                 normalized.append({"role": "system", "content": default_system})
 
+            pending_tool_calls: list[tuple[str, str]] = []
+            tc_counter = 0
+
             for msg in raw_msgs:
                 role = msg.get("role")
                 if role == "system":
@@ -184,8 +188,11 @@ class PiTraceParser(HarnessTraceParser):
                     structured_tcs: list[dict[str, Any]] = []
                     for tc in msg.get("tool_calls") or []:
                         fn = tc.get("function", tc)
+                        tc_counter += 1
+                        tc_id = str(tc.get("id") or f"call_{tc_counter:04d}")
                         structured_tcs.append(
                             {
+                                "id": tc_id,
                                 "type": "function",
                                 "function": {
                                     "name": str(fn["name"]),
@@ -194,6 +201,11 @@ class PiTraceParser(HarnessTraceParser):
                             }
                         )
                     all_tcs = structured_tcs or block_tcs
+                    for tc in all_tcs:
+                        if "id" not in tc:
+                            tc_counter += 1
+                            tc["id"] = f"call_{tc_counter:04d}"
+                        pending_tool_calls.append((tc["id"], tc["function"]["name"]))
                     entry: dict[str, Any] = {
                         "role": "assistant",
                         "content": clean_text,
@@ -204,9 +216,21 @@ class PiTraceParser(HarnessTraceParser):
                     normalized.append(entry)
                 elif role in ("tool", "toolResult"):
                     text, _, _ = _extract_text_from_blocks(msg.get("content"))
-                    normalized.append(
-                        {"role": "tool", "content": truncate_tool_output(text, max_tool_chars)}
-                    )
+                    tool_entry: dict[str, Any] = {
+                        "role": "tool",
+                        "content": truncate_tool_output(text, max_tool_chars),
+                    }
+                    tc_id = msg.get("tool_call_id") or msg.get("toolCallId")
+                    t_name = msg.get("name") or msg.get("toolName")
+                    if (not tc_id or not t_name) and pending_tool_calls:
+                        popped_id, popped_name = pending_tool_calls.pop(0)
+                        tc_id = tc_id or popped_id
+                        t_name = t_name or popped_name
+                    if tc_id:
+                        tool_entry["tool_call_id"] = str(tc_id)
+                    if t_name:
+                        tool_entry["name"] = str(t_name)
+                    normalized.append(tool_entry)
 
             results.append(
                 NormalizedTrajectory(
@@ -238,6 +262,8 @@ class PiTraceParser(HarnessTraceParser):
 
         messages: list[dict[str, Any]] = [{"role": "system", "content": default_system}]
         source_model: str | None = None
+        pending_tcs: list[tuple[str, str]] = []
+        tc_counter = 0
 
         for rec in branch:
             if rec.get("type") != "message":
@@ -269,17 +295,33 @@ class PiTraceParser(HarnessTraceParser):
                     "reasoning_content": clean_think,
                 }
                 if tool_calls:
+                    for tc in tool_calls:
+                        if "id" not in tc:
+                            tc_counter += 1
+                            tc["id"] = f"call_{tc_counter:04d}"
+                        pending_tcs.append((tc["id"], tc["function"]["name"]))
                     entry["tool_calls"] = tool_calls
                 messages.append(entry)
             elif role in ("toolResult", "tool"):
                 text, _, _ = _extract_text_from_blocks(msg.get("content"))
                 tool_name = msg.get("toolName") or msg.get("name")
+                tool_call_id = msg.get("toolCallId") or msg.get("tool_call_id")
+                if (not tool_call_id or not tool_name) and pending_tcs:
+                    popped_id, popped_name = pending_tcs.pop(0)
+                    tool_call_id = tool_call_id or popped_id
+                    tool_name = tool_name or popped_name
                 is_error = bool(msg.get("isError", False))
                 if tool_name and is_error:
                     text = f"[tool:{tool_name} error]\n{text}"
-                messages.append(
-                    {"role": "tool", "content": truncate_tool_output(text, max_tool_chars)}
-                )
+                tool_entry: dict[str, Any] = {
+                    "role": "tool",
+                    "content": truncate_tool_output(text, max_tool_chars),
+                }
+                if tool_call_id:
+                    tool_entry["tool_call_id"] = str(tool_call_id)
+                if tool_name:
+                    tool_entry["name"] = str(tool_name)
+                messages.append(tool_entry)
 
         # Must contain at least one user turn and one assistant turn
         user_msgs = [m["content"].strip() for m in messages if m["role"] == "user"]

@@ -1,6 +1,21 @@
-# Execution Runbook: `Ornith-1.5-35B-A3B` Harness Tuning Pipeline
+# Execution Runbook: Harness Adapters Pipeline (`Ornith-1.5-35B-A3B` & `Gemma-4-26B-A4B-it`)
 
-This runbook walks through every step of fine-tuning, evaluating, and publishing a harness-specific LoRA adapter and `Q4_K_M` GGUF for [`ornith-ai/Ornith-1.5-35B-A3B`](https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B) (`qwen3_5_moe`) without wasting Google Colab compute units.
+This runbook walks through every step of fine-tuning, evaluating, and publishing harness-specific LoRA adapters and `Q4_K_M` GGUFs without wasting Google Colab compute units.
+
+## Choosing a Base Model
+Every script defaults to `ornith-ai/Ornith-1.5-35B-A3B` (`configs/base_model.yaml`, `--model-preset ornith`). To target **`google/gemma-4-26B-A4B-it`** instead (lighter ~52GB BF16 / ~15–16GB `Q4_K_M`, 8192 seq budget, first-class `gBench` support), pass:
+- Local scripts (`01`, `04`, `05`): `--base-config configs/models/gemma4_26b_a4b.yaml`
+- Colab scripts (`02`, `03`): `--model-preset gemma4`
+
+```bash
+# Example Gemma-4-26B-A4B-it end-to-end flow:
+uv run python scripts/01_prepare_dataset.py --base-config configs/models/gemma4_26b_a4b.yaml --harness pi --from-harness-hub --include-seed --push-to-hub "$HF_NAMESPACE/gemma-4-26b-a4b-pi-sft"
+colab run scripts/02_smoke_test_colab.py --model-preset gemma4 --dataset-repo "$HF_NAMESPACE/gemma-4-26b-a4b-pi-sft" --lora-repo "$HF_NAMESPACE/Gemma-4-26B-A4B-it-pi-lora" --gguf-repo "$HF_NAMESPACE/Gemma-4-26B-A4B-it-pi-GGUF" --require-hf-auth
+colab run --gpu A100 scripts/03_train_unsloth_colab.py --model-preset gemma4 --harness pi --dataset-repo "$HF_NAMESPACE/gemma-4-26b-a4b-pi-sft" --lora-repo "$HF_NAMESPACE/Gemma-4-26B-A4B-it-pi-lora" --gguf-repo "$HF_NAMESPACE/Gemma-4-26B-A4B-it-pi-GGUF"
+uv run python scripts/04_run_gbench.py --base-config configs/models/gemma4_26b_a4b.yaml --harness pi --label baseline
+uv run python scripts/04_run_gbench.py --base-config configs/models/gemma4_26b_a4b.yaml --harness pi --label adapted
+uv run python scripts/05_prepare_hf_release.py --base-config configs/models/gemma4_26b_a4b.yaml --harness pi --namespace "$HF_NAMESPACE"
+```
 
 ---
 

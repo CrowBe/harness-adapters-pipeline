@@ -36,10 +36,10 @@ from harness_tuning.config import (  # noqa: E402
 )
 
 
-def render_benchmark_table(comparison: dict[str, Any] | None) -> str:
+def render_benchmark_table(comparison: dict[str, Any] | None, base_short: str = "Base") -> str:
     if not comparison or not comparison.get("rows"):
         return (
-            "| Benchmark | Metric | Base (`Ornith-1.5-35B-A3B`) | Adapted | Delta |\n"
+            f"| Benchmark | Metric | Base (`{base_short}`) | Adapted | Delta |\n"
             "| :--- | :--- | ---: | ---: | ---: |\n"
             "| `campaign:agentic` | `throughput_tok_s` | _TBD_ | _TBD_ | _TBD_ |\n"
             "| `eval:golden_set` | `score` | _TBD_ | _TBD_ | _TBD_ |\n"
@@ -50,7 +50,7 @@ def render_benchmark_table(comparison: dict[str, Any] | None) -> str:
         )
 
     lines = [
-        "| Benchmark | Metric | Base (`Ornith-1.5-35B-A3B`) | Adapted | Delta | Delta % |",
+        f"| Benchmark | Metric | Base (`{base_short}`) | Adapted | Delta | Delta % |",
         "| :--- | :--- | ---: | ---: | ---: | ---: |",
     ]
     for r in comparison["rows"]:
@@ -65,6 +65,7 @@ def render_benchmark_table(comparison: dict[str, Any] | None) -> str:
 def render_model_card(
     base_cfg: dict[str, Any],
     harness_cfg: dict[str, Any],
+    base_config_path: str,
     lora_repo: str,
     gguf_repo: str,
     dataset_repo: str,
@@ -73,7 +74,13 @@ def render_model_card(
     variant: str,
 ) -> str:
     base_model = base_cfg["model"]["id"]
+    model_short = base_cfg["model"].get("short_name", base_model.split("/")[-1])
+    total_params = base_cfg["model"].get("total_params", "N/A")
+    active_params = base_cfg["model"].get("active_params", "N/A")
+    model_license = str(base_cfg["model"].get("license", "mit")).lower()
     arch = base_cfg["model"]["architecture"]
+    template_style = base_cfg["chat_template"].get("template_style", "ornith")
+    mask_cfg = base_cfg["chat_template"]["response_only_masking"]
     harness_name = harness_cfg["harness"]["name"]
     harness_display = harness_cfg["harness"]["display_name"]
     reasoning_mode = harness_cfg["reasoning_policy"]["mode"]
@@ -85,7 +92,7 @@ def render_model_card(
     is_gguf = variant == "gguf"
     title_repo = gguf_repo if is_gguf else lora_repo
     library_name = "gguf" if is_gguf else "peft"
-    bench_table = render_benchmark_table(comparison)
+    bench_table = render_benchmark_table(comparison, base_short=model_short)
 
     train_metrics_block = ""
     if training_summary:
@@ -104,7 +111,7 @@ def render_model_card(
     return f"""---
 base_model: {base_model}
 library_name: {library_name}
-license: mit
+license: {model_license}
 pipeline_tag: text-generation
 tags:
   - harness-adapted
@@ -118,7 +125,7 @@ tags:
 
 # {title_repo}
 
-Harness-specific LoRA adaptation of [`{base_model}`](https://huggingface.co/{base_model}) (`{arch}`, 35B total / 3B active parameters) tuned for **{harness_display}** (`{harness_name}`) with response-only SFT and `reasoning_policy: {reasoning_mode}` to minimize tool-call friction and token bloat on local Apple Silicon hardware.
+Harness-specific LoRA adaptation of [`{base_model}`](https://huggingface.co/{base_model}) (`{arch}`, {total_params} total / {active_params} active parameters) tuned for **{harness_display}** (`{harness_name}`) with response-only SFT and `reasoning_policy: {reasoning_mode}` to minimize tool-call friction and token bloat on local Apple Silicon hardware.
 
 [![Results](https://img.shields.io/badge/Results-gBench-blue)](#results)
 [![LoRA](https://img.shields.io/badge/Adapter-PEFT_LoRA-green)](https://huggingface.co/{lora_repo})
@@ -200,8 +207,8 @@ merged = model.merge_and_unload()
 
 {train_metrics_block}- **Precision:** Native `bfloat16` LoRA (`load_in_4bit: false` to avoid sparse MoE quantization drift)
 - **LoRA Config:** `r={lora_cfg["r"]}`, `lora_alpha={lora_cfg["lora_alpha"]}`, `lora_dropout={lora_cfg["lora_dropout"]}`, `target_modules={lora_cfg["target_modules"]}`
-- **Loss Masking:** Response-only (`train_on_responses_only` with `instruction_part="<|im_start|>user\\n"`, `response_part="<|im_start|>assistant\\n"`)
-- **Chat Template:** Preserves Ornith's exact `<think>` and XML `<tool_call><function=...><parameter=...>` tags
+- **Loss Masking:** Response-only (`instruction_part={mask_cfg["instruction_part"]!r}`, `response_part={mask_cfg["response_part"]!r}`, `inline_masked_spans={mask_cfg.get("inline_masked_spans", [])}`)
+- **Chat Template:** Preserves native `{template_style}` `chat_template.jinja`
 - **Optimizer / Schedule:** `{train_cfg["optim"]}`, `lr={train_cfg["learning_rate"]}`, `{train_cfg["lr_scheduler_type"]}`, `max_seq_length={lora_cfg["max_seq_length"]}`
 - **Generated:** `{generated_date}`
 
@@ -210,24 +217,26 @@ merged = model.merge_and_unload()
 
 ```bash
 # 1. Local Gate 1 dataset prep & validation
-uv run python scripts/01_prepare_dataset.py --harness {harness_name} --from-harness-hub --include-seed --push-to-hub {dataset_repo}
+uv run python scripts/01_prepare_dataset.py --base-config {base_config_path} --harness {harness_name} --from-harness-hub --include-seed --push-to-hub {dataset_repo}
 
 # 2. Gate 2 zero-GPU Colab CPU smoke test (CPU is default when --gpu is omitted)
 colab run scripts/02_smoke_test_colab.py \\
+  --model-preset {template_style} \\
   --dataset-repo {dataset_repo} \\
   --lora-repo {lora_repo} \\
   --gguf-repo {gguf_repo}
 
 # 3. A100 BF16 LoRA training + HF Hub safetensors & GGUF export
 colab run --gpu A100 scripts/03_train_unsloth_colab.py \\
+  --model-preset {template_style} \\
   --harness {harness_name} \\
   --dataset-repo {dataset_repo} \\
   --lora-repo {lora_repo} \\
   --gguf-repo {gguf_repo}
 
 # 4. Local gBench before/after verification
-uv run python scripts/04_run_gbench.py --harness {harness_name} --label baseline
-uv run python scripts/04_run_gbench.py --harness {harness_name} --label adapted
+uv run python scripts/04_run_gbench.py --base-config {base_config_path} --harness {harness_name} --label baseline
+uv run python scripts/04_run_gbench.py --base-config {base_config_path} --harness {harness_name} --label adapted
 ```
 
 </details>
@@ -255,13 +264,26 @@ def main() -> int:
     harness_cfg = load_harness_config(args.harness)
     harness_name = harness_cfg["harness"]["name"]
     naming = base_cfg["export"]["repo_naming"]
+    model_short = base_cfg["model"].get("short_name", base_cfg["model"]["id"].split("/")[-1])
+    model_slug = base_cfg["model"].get("slug", model_short.lower())
+    fmt_vars = {
+        "namespace": args.namespace,
+        "harness": harness_name,
+        "model_short": model_short,
+        "model_slug": model_slug,
+    }
 
-    lora_repo = args.lora_repo or naming["lora_template"].format(namespace=args.namespace, harness=harness_name)
-    gguf_repo = args.gguf_repo or naming["gguf_template"].format(namespace=args.namespace, harness=harness_name)
-    dataset_repo = args.dataset_repo or naming["dataset_template"].format(namespace=args.namespace, harness=harness_name)
+    lora_repo = args.lora_repo or naming["lora_template"].format(**fmt_vars)
+    gguf_repo = args.gguf_repo or naming["gguf_template"].format(**fmt_vars)
+    dataset_repo = args.dataset_repo or naming["dataset_template"].format(**fmt_vars)
 
-    results_dir = resolve_repo_path(harness_cfg["gbench"]["results_dir"])
+    results_dir = resolve_repo_path(harness_cfg["gbench"]["results_dir"]) / model_slug
     comp_path = Path(args.comparison_json) if args.comparison_json else (results_dir / "comparison.json")
+    if not comp_path.exists():
+        # Fallback to legacy un-nested path
+        legacy_comp = resolve_repo_path(harness_cfg["gbench"]["results_dir"]) / "comparison.json"
+        if legacy_comp.exists():
+            comp_path = legacy_comp
     comparison = json.loads(comp_path.read_text(encoding="utf-8")) if comp_path.exists() else None
     if comparison is None:
         print(f"[info] No comparison.json found at {comp_path}; generating preview model card with TBD placeholders.")
@@ -274,10 +296,10 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     lora_card = render_model_card(
-        base_cfg, harness_cfg, lora_repo, gguf_repo, dataset_repo, comparison, train_summary, variant="lora"
+        base_cfg, harness_cfg, args.base_config, lora_repo, gguf_repo, dataset_repo, comparison, train_summary, variant="lora"
     )
     gguf_card = render_model_card(
-        base_cfg, harness_cfg, lora_repo, gguf_repo, dataset_repo, comparison, train_summary, variant="gguf"
+        base_cfg, harness_cfg, args.base_config, lora_repo, gguf_repo, dataset_repo, comparison, train_summary, variant="gguf"
     )
 
     lora_readme = out_dir / "README_lora.md"

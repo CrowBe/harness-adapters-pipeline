@@ -4,18 +4,28 @@ Step 02: Zero-GPU Colab CPU Smoke Test (Gate 2).
 
 SELF-CONTAINED script designed to run directly via `google-colab-cli` (CPU is the default
 when `--gpu` is omitted — there is no `--cpu` flag):
+
+    # Ornith-1.5-35B-A3B (default preset)
     colab run scripts/02_smoke_test_colab.py \
-        --dataset-repo <hf_user>/ornith-1.5-pi-sft \
+        --model-preset ornith \
+        --dataset-repo <hf_user>/ornith-1.5-35b-a3b-pi-sft \
         --lora-repo <hf_user>/Ornith-1.5-35B-A3B-pi-lora \
         --gguf-repo <hf_user>/Ornith-1.5-35B-A3B-pi-GGUF
 
+    # Gemma-4-26B-A4B-it
+    colab run scripts/02_smoke_test_colab.py \
+        --model-preset gemma4 \
+        --dataset-repo <hf_user>/gemma-4-26b-a4b-pi-sft \
+        --lora-repo <hf_user>/Gemma-4-26B-A4B-it-pi-lora \
+        --gguf-repo <hf_user>/Gemma-4-26B-A4B-it-pi-GGUF
+
 Verifies BEFORE spending any paid A100 credits:
   1. Hugging Face token auth (`HF_TOKEN`) and target repo namespace validity.
-  2. `ornith-ai/Ornith-1.5-35B-A3B` AutoConfig (`qwen3_5_moe`) & AutoTokenizer load cleanly on CPU.
-  3. Tokenizer's `chat_template` preserves Ornith's exact `<think>` and XML `<tool_call>` tokens.
+  2. Base model AutoConfig (`qwen3_5_moe` or `gemma4`) & AutoTokenizer load cleanly on CPU.
+  3. Tokenizer's `chat_template` preserves exact model-specific turn/think/tool markers.
   4. Dataset loads cleanly, every row renders with HF `apply_chat_template`, and token-level
-     response-only masking (`<|im_start|>user\\n` / `<|im_start|>assistant\\n`) matches expected spans.
-  5. Token length distribution fits within `max_seq_length` (default 4096) for A100 80GB BF16 LoRA.
+     response-only masking (including inline `<|tool_response>...<tool_response|>` masking for
+     Gemma 4) leaves non-zero assistant tokens and zero leaked tool-response tokens.
 """
 
 from __future__ import annotations
@@ -31,21 +41,49 @@ from pathlib import Path
 from typing import Any
 
 
-REQUIRED_TEMPLATE_MARKERS = [
-    "<|im_start|>",
-    "<|im_end|>",
-    "<think>",
-    "</think>",
-    "<tool_call>",
-    "</tool_call>",
-    "<function=",
-    "<parameter=",
-    "<tool_response>",
-    "</tool_response>",
-]
-
-INSTRUCTION_PART = "<|im_start|>user\n"
-RESPONSE_PART = "<|im_start|>assistant\n"
+MODEL_PRESETS: dict[str, dict[str, Any]] = {
+    "ornith": {
+        "base_model": "ornith-ai/Ornith-1.5-35B-A3B",
+        "expected_model_type": "qwen3_5_moe",
+        "max_seq_length": 6144,
+        "instruction_part": "<|im_start|>user\n",
+        "response_part": "<|im_start|>assistant\n",
+        "inline_masked_spans": [],
+        "required_markers": [
+            "<|im_start|>",
+            "<|im_end|>",
+            "<think>",
+            "</think>",
+            "<tool_call>",
+            "</tool_call>",
+            "<function=",
+            "<parameter=",
+            "<tool_response>",
+            "</tool_response>",
+        ],
+    },
+    "gemma4": {
+        "base_model": "google/gemma-4-26B-A4B-it",
+        "expected_model_type": "gemma4",
+        "max_seq_length": 8192,
+        "instruction_part": "<|turn>user\n",
+        "response_part": "<|turn>model\n",
+        "inline_masked_spans": [("<|tool_response>", "<tool_response|>")],
+        "required_markers": [
+            "<|turn>system",
+            "<|turn>model",
+            "<turn|>",
+            "<|tool>",
+            "<tool|>",
+            "<|tool_call>call:",
+            "<tool_call|>",
+            "<|tool_response>",
+            "<tool_response|>",
+            "<|channel>thought",
+            "<channel|>",
+        ],
+    },
+}
 
 BUILTIN_SAMPLE_TRAJECTORY: dict[str, Any] = {
     "id": "smoke-builtin-pi-001",
@@ -83,19 +121,37 @@ BUILTIN_SAMPLE_TRAJECTORY: dict[str, Any] = {
             "content": "",
             "reasoning_content": "",
             "tool_calls": [
-                {"type": "function", "function": {"name": "read", "arguments": {"path": "src/app.py"}}}
+                {
+                    "id": "call_0001",
+                    "type": "function",
+                    "function": {"name": "read", "arguments": {"path": "src/app.py"}},
+                }
             ],
         },
-        {"role": "tool", "content": "def add(a: int, b: int) -> int:\n    return a + b\n"},
+        {
+            "role": "tool",
+            "tool_call_id": "call_0001",
+            "name": "read",
+            "content": "def add(a: int, b: int) -> int:\n    return a + b\n",
+        },
         {
             "role": "assistant",
             "content": "",
             "reasoning_content": "",
             "tool_calls": [
-                {"type": "function", "function": {"name": "bash", "arguments": {"command": "pytest -q"}}}
+                {
+                    "id": "call_0002",
+                    "type": "function",
+                    "function": {"name": "bash", "arguments": {"command": "pytest -q"}},
+                }
             ],
         },
-        {"role": "tool", "content": "1 passed in 0.03s"},
+        {
+            "role": "tool",
+            "tool_call_id": "call_0002",
+            "name": "bash",
+            "content": "1 passed in 0.03s",
+        },
         {
             "role": "assistant",
             "content": "Checked `src/app.py` and verified `pytest -q` passes (1 passed).",
@@ -107,21 +163,14 @@ BUILTIN_SAMPLE_TRAJECTORY: dict[str, Any] = {
 
 def ensure_packages(pkgs: list[str]) -> None:
     missing: list[str] = []
-    import_map = {
-        "huggingface_hub": "huggingface_hub",
-        "transformers": "transformers",
-        "jinja2": "jinja2",
-    }
     for pkg in pkgs:
         try:
-            __import__(import_map.get(pkg, pkg))
+            __import__(pkg)
         except ImportError:
             missing.append(pkg)
     if missing:
         print(f"[setup] Installing missing lightweight CPU packages: {missing}", flush=True)
-        subprocess.check_call(
-            [sys.executable, "-m", "pip", "install", "-q", *missing],
-        )
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *missing])
 
 
 def resolve_hf_token() -> str | None:
@@ -154,8 +203,9 @@ def simulate_token_masking(
     input_ids: list[int],
     instruction_ids: list[int],
     response_ids: list[int],
-) -> tuple[int, int, int]:
-    """Return (masked_tokens, unmasked_tokens, assistant_turns) mirroring Unsloth train_on_responses_only."""
+    inline_span_id_pairs: list[tuple[list[int], list[int]]],
+) -> tuple[int, int, int, int]:
+    """Return (masked_tokens, unmasked_tokens, assistant_turns, inline_masked_spans_found)."""
     events: list[tuple[int, str, int]] = []
     for kind, needle in (("user", instruction_ids), ("assistant", response_ids)):
         pos = 0
@@ -168,20 +218,37 @@ def simulate_token_masking(
     events.sort(key=lambda x: x[0])
 
     if not events:
-        return len(input_ids), 0, 0
+        return len(input_ids), 0, 0, 0
 
-    masked = events[0][0]
-    unmasked = 0
+    labels = [-100] * len(input_ids)
     assistant_turns = 0
     for i, (pos, kind, nlen) in enumerate(events):
         end = events[i + 1][0] if i + 1 < len(events) else len(input_ids)
         if kind == "assistant":
-            masked += nlen
-            unmasked += max(0, end - (pos + nlen))
             assistant_turns += 1
-        else:
-            masked += end - pos
-    return masked, unmasked, assistant_turns
+            for j in range(pos + nlen, end):
+                labels[j] = input_ids[j]
+
+    # Mask inline tool_response spans (critical for Gemma 4)
+    inline_spans_found = 0
+    for start_ids, end_ids in inline_span_id_pairs:
+        cursor = 0
+        while True:
+            s_idx = find_subsequence(input_ids, start_ids, cursor)
+            if s_idx == -1:
+                break
+            e_idx = find_subsequence(input_ids, end_ids, s_idx + len(start_ids))
+            if e_idx == -1:
+                break
+            e_end = e_idx + len(end_ids)
+            for j in range(s_idx, e_end):
+                labels[j] = -100
+            inline_spans_found += 1
+            cursor = e_end
+
+    unmasked = sum(1 for x in labels if x != -100)
+    masked = len(labels) - unmasked
+    return masked, unmasked, assistant_turns, inline_spans_found
 
 
 def load_rows(
@@ -221,20 +288,36 @@ def load_rows(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Zero-GPU Colab CPU smoke test (Gate 2).")
-    parser.add_argument("--base-model", default="ornith-ai/Ornith-1.5-35B-A3B")
+    parser.add_argument(
+        "--model-preset",
+        choices=sorted(MODEL_PRESETS.keys()),
+        default="ornith",
+        help="Base model preset (`ornith` for Ornith-1.5-35B-A3B, `gemma4` for Gemma-4-26B-A4B-it).",
+    )
+    parser.add_argument("--base-model", default=None, help="Override base HF model ID.")
+    parser.add_argument("--expected-model-type", default=None, help="Override expected HF config model_type.")
     parser.add_argument("--dataset-repo", default=None, help="HF dataset repo containing train.jsonl / val.jsonl")
     parser.add_argument("--train-file", default=None, help="Local path to train.jsonl")
     parser.add_argument("--val-file", default=None, help="Local path to val.jsonl")
     parser.add_argument("--lora-repo", default=None, help="Planned target HF LoRA repo ID to validate format/auth")
     parser.add_argument("--gguf-repo", default=None, help="Planned target HF GGUF repo ID to validate format/auth")
-    parser.add_argument("--max-seq-length", type=int, default=6144)
+    parser.add_argument("--max-seq-length", type=int, default=None)
     parser.add_argument("--require-hf-auth", action="store_true", help="Fail if HF_TOKEN is not set/valid")
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
-    print("=== Gate 2: Zero-GPU Colab CPU Smoke Test ===", flush=True)
+    preset = MODEL_PRESETS[args.model_preset]
+    base_model = args.base_model or preset["base_model"]
+    expected_model_type = args.expected_model_type or preset["expected_model_type"]
+    max_seq_length = args.max_seq_length or int(preset["max_seq_length"])
+    instruction_part = preset["instruction_part"]
+    response_part = preset["response_part"]
+    inline_spans = preset["inline_masked_spans"]
+    required_markers = preset["required_markers"]
+
+    print(f"=== Gate 2: Zero-GPU Colab CPU Smoke Test | preset={args.model_preset} | model={base_model} ===", flush=True)
     disk = shutil.disk_usage("/")
     print(
         f"[env] Python={platform.python_version()} | Platform={platform.platform()} | "
@@ -266,31 +349,37 @@ def main() -> int:
             return 1
 
     # 2. Load AutoConfig (zero weights downloaded) & verify architecture
-    print(f"[check] Loading AutoConfig for {args.base_model} ...", flush=True)
-    config = AutoConfig.from_pretrained(args.base_model, token=hf_token, trust_remote_code=False)
+    print(f"[check] Loading AutoConfig for {base_model} ...", flush=True)
+    config = AutoConfig.from_pretrained(base_model, token=hf_token, trust_remote_code=False)
     model_type = getattr(config, "model_type", None)
     archs = getattr(config, "architectures", [])
     print(f"[ok] AutoConfig loaded: model_type={model_type} | architectures={archs}", flush=True)
-    if model_type != "qwen3_5_moe":
-        print(f"[FAIL] Expected model_type='qwen3_5_moe', got {model_type!r}", file=sys.stderr)
+    if model_type != expected_model_type:
+        print(f"[FAIL] Expected model_type={expected_model_type!r}, got {model_type!r}", file=sys.stderr)
         return 1
 
     # 3. Load AutoTokenizer & verify chat_template markers
-    print(f"[check] Loading AutoTokenizer for {args.base_model} ...", flush=True)
-    tokenizer = AutoTokenizer.from_pretrained(args.base_model, token=hf_token, trust_remote_code=False)
+    print(f"[check] Loading AutoTokenizer for {base_model} ...", flush=True)
+    tokenizer = AutoTokenizer.from_pretrained(base_model, token=hf_token, trust_remote_code=False)
     chat_template = getattr(tokenizer, "chat_template", None) or ""
-    missing = [m for m in REQUIRED_TEMPLATE_MARKERS if m not in chat_template]
+    missing = [m for m in required_markers if m not in chat_template]
     if missing:
-        print(f"[FAIL] Tokenizer chat_template missing required Ornith markers: {missing}", file=sys.stderr)
+        print(f"[FAIL] Tokenizer chat_template missing required markers for {args.model_preset}: {missing}", file=sys.stderr)
         return 1
-    print(f"[ok] Tokenizer loaded (vocab_size={len(tokenizer)}) and all Ornith template markers verified.", flush=True)
+    print(f"[ok] Tokenizer loaded (vocab_size={len(tokenizer)}) and all {args.model_preset} template markers verified.", flush=True)
 
-    # Verify delimiter tokenization for train_on_responses_only
-    instruction_ids = tokenizer.encode(INSTRUCTION_PART, add_special_tokens=False)
-    response_ids = tokenizer.encode(RESPONSE_PART, add_special_tokens=False)
+    instruction_ids = tokenizer.encode(instruction_part, add_special_tokens=False)
+    response_ids = tokenizer.encode(response_part, add_special_tokens=False)
+    inline_span_id_pairs = [
+        (
+            tokenizer.encode(s, add_special_tokens=False),
+            tokenizer.encode(e, add_special_tokens=False),
+        )
+        for s, e in inline_spans
+    ]
     print(
-        f"[ok] Masking delimiters: user={instruction_ids} ({INSTRUCTION_PART!r}) | "
-        f"assistant={response_ids} ({RESPONSE_PART!r})",
+        f"[ok] Masking delimiters: user={instruction_ids} ({instruction_part!r}) | "
+        f"assistant={response_ids} ({response_part!r}) | inline_spans={len(inline_span_id_pairs)}",
         flush=True,
     )
 
@@ -301,6 +390,7 @@ def main() -> int:
 
     token_lengths: list[int] = []
     overflow_count = 0
+    total_inline_masked = 0
     for split, row in all_rows:
         rid = row.get("id", "unknown")
         rendered = tokenizer.apply_chat_template(
@@ -319,10 +409,13 @@ def main() -> int:
 
         ids = tokenizer.encode(rendered, add_special_tokens=False)
         token_lengths.append(len(ids))
-        if len(ids) > args.max_seq_length:
+        if len(ids) > max_seq_length:
             overflow_count += 1
 
-        masked, unmasked, turns = simulate_token_masking(ids, instruction_ids, response_ids)
+        masked, unmasked, turns, inline_found = simulate_token_masking(
+            ids, instruction_ids, response_ids, inline_span_id_pairs
+        )
+        total_inline_masked += inline_found
         if turns == 0 or unmasked == 0:
             print(
                 f"[FAIL] Row {rid} ({split}): token-level masking found turns={turns}, unmasked={unmasked}",
@@ -336,12 +429,13 @@ def main() -> int:
     mx = token_lengths[-1]
     print(
         f"[ok] Token lengths across {len(all_rows)} rows: min={token_lengths[0]} | p50={p50} | "
-        f"p95={p95} | max={mx} | over {args.max_seq_length}: {overflow_count}",
+        f"p95={p95} | max={mx} | over {max_seq_length}: {overflow_count} | "
+        f"inline_tool_responses_masked={total_inline_masked}",
         flush=True,
     )
     if overflow_count > 0:
         print(
-            f"[warn] {overflow_count} row(s) exceed max_seq_length={args.max_seq_length} and will be truncated during SFT.",
+            f"[warn] {overflow_count} row(s) exceed max_seq_length={max_seq_length} and will be truncated during SFT.",
             flush=True,
         )
 

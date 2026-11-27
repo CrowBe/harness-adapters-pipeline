@@ -1,0 +1,114 @@
+# Base model configuration for google/gemma-4-26B-A4B-it (gemma4 MoE)
+# 26B total / ~4B active parameters (128 experts, top-8), 256K context, ungated.
+# ~52GB in BF16 (~28GB VRAM headroom on Colab A100 80GB -> supports 8192+ seq length cleanly)
+# ~15-16GB in Q4_K_M GGUF (~48GB RAM headroom on Mac Studio M1 Max 64GB).
+
+model:
+  id: "google/gemma-4-26B-A4B-it"
+  short_name: "Gemma-4-26B-A4B-it"
+  slug: "gemma-4-26b-a4b"
+  architecture: "gemma4"
+  hf_class: "Gemma4ForConditionalGeneration"
+  total_params: "26B"
+  active_params: "4B"
+  native_context_length: 262144
+  license: "apache-2.0"
+
+chat_template:
+  # Pinned copy of google/gemma-4-26B-A4B-it's official chat_template.jinja.
+  # CRITICAL: Gemma 4 uses `<|turn>user\n` / `<|turn>model\n` and `<|tool_call>call:...<tool_call|>`
+  # (NOT Gemma 2/3 `<start_of_turn>` and NOT ChatML `<|im_start|>`).
+  # Never overwrite with generic `get_chat_template(tokenizer, "gemma")`.
+  template_style: "gemma4"
+  bos_token: "<bos>"
+  pinned_template_path: "configs/templates/gemma4_chat_template.jinja"
+  patch_if_missing_or_mismatched: true
+  required_markers:
+    - "<|turn>system"
+    - "<|turn>model"
+    - "<turn|>"
+    - "<|tool>"
+    - "<tool|>"
+    - "<|tool_call>call:"
+    - "<tool_call|>"
+    - "<|tool_response>"
+    - "<tool_response|>"
+    - "<|channel>thought"
+    - "<channel|>"
+  # Delimiters used by Unsloth's train_on_responses_only() + inline tool-response masking.
+  # CRITICAL: Gemma 4 embeds `<|tool_response>...<tool_response|>` INSIDE `<|turn>model\n...<turn|>`,
+  # so `inline_masked_spans` MUST mask `<|tool_response>`..`<tool_response|>` in addition to user turns!
+  response_only_masking:
+    enabled: true
+    instruction_part: "<|turn>user\n"
+    response_part: "<|turn>model\n"
+    inline_masked_spans:
+      - ["<|tool_response>", "<tool_response|>"]
+  require_dict_tool_arguments: true
+
+unsloth_lora:
+  # Keep load_in_4bit: false (BF16 LoRA) for sparse 128-expert MoE stability.
+  # 26B BF16 weights take ~52GB on A100 80GB, leaving ~28GB headroom for 8192 seq length!
+  load_in_4bit: false
+  dtype: "bfloat16"
+  max_seq_length: 8192
+  use_gradient_checkpointing: "unsloth"
+
+  # LoRA hyperparameters (attention + MoE expert MLP projections; routers remain frozen)
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.0
+  bias: "none"
+  use_rslora: false
+  random_state: 3407
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+
+training:
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 8   # Effective batch size = 8 sequences
+  num_train_epochs: 2
+  max_steps: -1
+  learning_rate: 1.0e-4
+  warmup_ratio: 0.05
+  lr_scheduler_type: "cosine"
+  optim: "adamw_8bit"
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  bf16: true
+  fp16: false
+  packing: false                   # Keep false so turn & inline tool-response masking stay exact
+  logging_steps: 5
+  eval_strategy: "steps"
+  eval_steps: 25
+  save_strategy: "no"
+  seed: 3407
+
+export:
+  push_lora_safetensors: true
+  push_merged_gguf: true
+  gguf_quantization: "q4_k_m"      # ~15-16GB on Mac Studio 64GB -> leaves ~48GB unified RAM headroom
+  include_chat_template_in_repos: true
+  repo_naming:
+    lora_template: "{namespace}/{model_short}-{harness}-lora"
+    gguf_template: "{namespace}/{model_short}-{harness}-GGUF"
+    dataset_template: "{namespace}/{model_slug}-{harness}-sft"
+
+local_serving:
+  target_hardware: "Apple Mac Studio (M1 Max, 64GB unified RAM)"
+  endpoint: "http://localhost:8000/v1"
+  recommended_server: "llama-server"
+  context_size: 65536
+  sampling_general:
+    temperature: 1.0
+    top_p: 0.95
+    top_k: 64
+  sampling_benchmark:
+    temperature: 0.0
+    top_p: 1.0

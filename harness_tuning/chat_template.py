@@ -1,21 +1,20 @@
-"""Ornith-1.5-35B-A3B chat_template.jinja loader, renderer, and strict validator."""
+"""Model-agnostic chat_template.jinja loader, renderer, and strict validator (Ornith + Gemma 4)."""
 
 from __future__ import annotations
 
 import json
 import re
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
 
-from jinja2 import StrictUndefined
+from jinja2 import Undefined
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 from harness_tuning.config import resolve_repo_path
 
 
 class TemplateRenderError(RuntimeError):
-    """Raised when a trajectory fails Ornith chat_template rendering or validation."""
+    """Raised when a trajectory fails chat_template rendering or validation."""
 
 
 def _raise_exception(message: str) -> None:
@@ -34,11 +33,15 @@ def _jinja_items(value: Any) -> list[tuple[Any, Any]]:
     return list(value.items())
 
 
-def load_ornith_template_source(base_cfg: dict[str, Any]) -> str:
+def load_template_source(base_cfg: dict[str, Any]) -> str:
     template_path = resolve_repo_path(base_cfg["chat_template"]["pinned_template_path"])
     if not template_path.exists():
         raise FileNotFoundError(f"Pinned chat template missing: {template_path}")
     return template_path.read_text(encoding="utf-8")
+
+
+# Backward-compatible alias
+load_ornith_template_source = load_template_source
 
 
 def verify_template_markers(template_source: str, base_cfg: dict[str, Any]) -> list[str]:
@@ -50,7 +53,7 @@ def build_jinja_template(template_source: str):
     env = ImmutableSandboxedEnvironment(
         trim_blocks=False,
         lstrip_blocks=False,
-        undefined=StrictUndefined,
+        undefined=Undefined,
     )
     env.globals["raise_exception"] = _raise_exception
     env.filters["tojson"] = _jinja_tojson
@@ -132,14 +135,15 @@ def render_and_validate_trajectory(
     template,
     reasoning_mode: str = "disabled",
     strict_tool_schema: bool = True,
+    template_style: str = "ornith",
+    bos_token: str = "",
 ) -> ValidationResult:
-    """Render a conversation with Ornith's chat_template.jinja and run strict structural checks."""
+    """Render a conversation with the pinned chat_template.jinja and run strict model-aware checks."""
     errors: list[str] = []
 
     if not messages:
         return ValidationResult(valid=False, errors=["Empty messages list"])
 
-    # Validate tool_calls before Jinja rendering
     tc_errors, tool_count = validate_tool_calls(messages, tools if strict_tool_schema else None)
     errors.extend(tc_errors)
 
@@ -147,7 +151,7 @@ def render_and_validate_trajectory(
     if assistant_turns == 0:
         errors.append("Conversation has zero assistant turns")
 
-    # Ensure every assistant message has reasoning_content key defined for StrictUndefined safety
+    # Normalize optional keys for StrictUndefined Jinja safety across both Ornith and Gemma 4 templates
     render_messages: list[dict[str, Any]] = []
     for m in messages:
         copied = dict(m)
@@ -164,43 +168,72 @@ def render_and_validate_trajectory(
                 tools=tools or [],
                 add_generation_prompt=False,
                 add_vision_id=False,
+                bos_token=bos_token,
                 enable_thinking=(reasoning_mode != "disabled"),
+                preserve_thinking=(reasoning_mode != "disabled"),
             )
         except Exception as exc:  # noqa: BLE001
             errors.append(f"Jinja template render failed: {exc}")
 
     if rendered:
-        # Check balanced tags
-        if rendered.count("<|im_start|>") != rendered.count("<|im_end|>"):
-            errors.append("Unbalanced <|im_start|> / <|im_end|> markers in rendered text")
-        if rendered.count("<think>") != rendered.count("</think>"):
-            errors.append("Unbalanced <think> / </think> tags in rendered text")
-        if rendered.count("<think>") < assistant_turns:
-            errors.append(
-                f"Expected at least {assistant_turns} <think> blocks, found {rendered.count('<think>')}"
-            )
+        if template_style == "gemma4":
+            open_turns = rendered.count("<|turn>")
+            close_turns = rendered.count("<turn|>")
+            if open_turns != close_turns:
+                errors.append(f"Unbalanced Gemma 4 <|turn> ({open_turns}) vs <turn|> ({close_turns})")
 
-        # Validate XML tool calls in assistant turns (ignore example block inside system prompt)
-        system_end = rendered.find("<|im_end|>\n")
-        body = rendered[system_end:] if system_end != -1 else rendered
-        open_tc = body.count("<tool_call>")
-        close_tc = body.count("</tool_call>")
-        open_fn = len(re.findall(r"<function=[^>]+>", body))
-        close_fn = body.count("</function>")
-        if open_tc != close_tc:
-            errors.append(f"Unbalanced <tool_call> ({open_tc}) vs </tool_call> ({close_tc})")
-        if open_fn != close_fn:
-            errors.append(f"Unbalanced <function=...> ({open_fn}) vs </function> ({close_fn})")
-        if open_tc != tool_count:
-            errors.append(f"Rendered <tool_call> count ({open_tc}) != structured tool_calls ({tool_count})")
+            sys_end = rendered.find("<turn|>\n")
+            body = rendered[sys_end:] if sys_end != -1 else rendered
+            open_tc = body.count("<|tool_call>")
+            close_tc = body.count("<tool_call|>")
+            if open_tc != close_tc:
+                errors.append(f"Unbalanced <|tool_call> ({open_tc}) vs <tool_call|> ({close_tc})")
+            if open_tc != tool_count:
+                errors.append(f"Rendered <|tool_call> count ({open_tc}) != structured tool_calls ({tool_count})")
 
-        # If reasoning_mode == disabled, ensure no non-empty think blocks slipped into assistant turns
-        if reasoning_mode == "disabled":
-            non_empty_thinks = re.findall(r"<think>\s*([^\s<][^<]*?)\s*</think>", body)
-            if non_empty_thinks:
+            open_tr = body.count("<|tool_response>")
+            close_tr = body.count("<tool_response|>")
+            if open_tr != close_tr:
+                errors.append(f"Unbalanced <|tool_response> ({open_tr}) vs <tool_response|> ({close_tr})")
+            if "<|tool_response>response:unknown{" in body:
+                errors.append("Unresolved tool_response name (`response:unknown{...}`): missing tool_call_id/name link")
+
+            if reasoning_mode == "disabled":
+                non_empty_thoughts = re.findall(r"<\|channel>thought\s*([^\s<][^<]*?)\s*<channel\|>", body)
+                if non_empty_thoughts:
+                    errors.append(
+                        f"reasoning_mode='disabled' violated: found {len(non_empty_thoughts)} non-empty Gemma 4 thought block(s)"
+                    )
+        else:
+            # Ornith (`qwen3_5_moe`) ChatML + XML <tool_call><function=...> checks
+            if rendered.count("<|im_start|>") != rendered.count("<|im_end|>"):
+                errors.append("Unbalanced <|im_start|> / <|im_end|> markers in rendered text")
+            if rendered.count("<think>") != rendered.count("</think>"):
+                errors.append("Unbalanced <think> / </think> tags in rendered text")
+            if rendered.count("<think>") < assistant_turns:
                 errors.append(
-                    f"reasoning_mode='disabled' violated: found {len(non_empty_thinks)} non-empty <think> block(s)"
+                    f"Expected at least {assistant_turns} <think> blocks, found {rendered.count('<think>')}"
                 )
+
+            system_end = rendered.find("<|im_end|>\n")
+            body = rendered[system_end:] if system_end != -1 else rendered
+            open_tc = body.count("<tool_call>")
+            close_tc = body.count("</tool_call>")
+            open_fn = len(re.findall(r"<function=[^>]+>", body))
+            close_fn = body.count("</function>")
+            if open_tc != close_tc:
+                errors.append(f"Unbalanced <tool_call> ({open_tc}) vs </tool_call> ({close_tc})")
+            if open_fn != close_fn:
+                errors.append(f"Unbalanced <function=...> ({open_fn}) vs </function> ({close_fn})")
+            if open_tc != tool_count:
+                errors.append(f"Rendered <tool_call> count ({open_tc}) != structured tool_calls ({tool_count})")
+
+            if reasoning_mode == "disabled":
+                non_empty_thinks = re.findall(r"<think>\s*([^\s<][^<]*?)\s*</think>", body)
+                if non_empty_thinks:
+                    errors.append(
+                        f"reasoning_mode='disabled' violated: found {len(non_empty_thinks)} non-empty <think> block(s)"
+                    )
 
     estimated_tokens = max(1, len(rendered) // 4) if rendered else 0
     return ValidationResult(

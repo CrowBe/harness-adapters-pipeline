@@ -2,19 +2,30 @@
 """
 Step 03: Self-Contained Unsloth BF16 LoRA Training & HF Hub Export (Google Colab A100 80GB).
 
-Designed for ephemeral execution via `google-colab-cli`:
+Supports both `ornith` (`ornith-ai/Ornith-1.5-35B-A3B`) and `gemma4` (`google/gemma-4-26B-A4B-it`)
+via `--model-preset`:
+
+    # Ornith-1.5-35B-A3B
     colab run --gpu A100 scripts/03_train_unsloth_colab.py \
-        --harness pi \
-        --dataset-repo <hf_user>/ornith-1.5-pi-sft \
+        --model-preset ornith --harness pi \
+        --dataset-repo <hf_user>/ornith-1.5-35b-a3b-pi-sft \
         --lora-repo <hf_user>/Ornith-1.5-35B-A3B-pi-lora \
         --gguf-repo <hf_user>/Ornith-1.5-35B-A3B-pi-GGUF
 
+    # Gemma-4-26B-A4B-it
+    colab run --gpu A100 scripts/03_train_unsloth_colab.py \
+        --model-preset gemma4 --harness pi \
+        --dataset-repo <hf_user>/gemma-4-26b-a4b-pi-sft \
+        --lora-repo <hf_user>/Gemma-4-26B-A4B-it-pi-lora \
+        --gguf-repo <hf_user>/Gemma-4-26B-A4B-it-pi-GGUF
+
 Key guardrails built in:
-  1. Verifies A100-class GPU VRAM (>= 70 GiB) and HF write auth BEFORE downloading 70GB weights.
-  2. Loads `ornith-ai/Ornith-1.5-35B-A3B` in native `bf16` (`load_in_4bit=False`) for MoE stability.
-  3. Preserves Ornith's official `chat_template.jinja` (never clobbered by generic Qwen templates).
-  4. Applies `train_on_responses_only` (`<|im_start|>user\\n` / `<|im_start|>assistant\\n`) and
-     verifies non-zero unmasked labels on batch 0 before starting training.
+  1. Verifies GPU VRAM (>= 70 GiB for Ornith 35B, >= 48 GiB for Gemma 4 26B) and HF write auth
+     BEFORE downloading model weights.
+  2. Loads in native `bf16` (`load_in_4bit=False`) for MoE routing stability.
+  3. Preserves the model's exact `chat_template.jinja` (never clobbered by generic templates).
+  4. Applies `train_on_responses_only` + inline `<|tool_response>...<tool_response|>` token
+     masking for Gemma 4, and verifies non-zero unmasked labels on batch 0 before training.
   5. Pushes both safetensors LoRA adapter AND merged `Q4_K_M` GGUF directly to Hugging Face Hub
      before exiting cleanly so `colab run` immediately releases the A100 VM.
 """
@@ -32,9 +43,27 @@ from pathlib import Path
 from typing import Any
 
 
-INSTRUCTION_PART = "<|im_start|>user\n"
-RESPONSE_PART = "<|im_start|>assistant\n"
-REQUIRED_TEMPLATE_MARKERS = ["<think>", "</think>", "<tool_call>", "<function=", "<parameter=", "<tool_response>"]
+MODEL_PRESETS: dict[str, dict[str, Any]] = {
+    "ornith": {
+        "base_model": "ornith-ai/Ornith-1.5-35B-A3B",
+        "max_seq_length": 6144,
+        "min_vram_gib": 70.0,
+        "instruction_part": "<|im_start|>user\n",
+        "response_part": "<|im_start|>assistant\n",
+        "inline_masked_spans": [],
+        "required_markers": ["<think>", "</think>", "<tool_call>", "<function=", "<parameter=", "<tool_response>"],
+    },
+    "gemma4": {
+        "base_model": "google/gemma-4-26B-A4B-it",
+        "max_seq_length": 8192,
+        "min_vram_gib": 48.0,
+        "instruction_part": "<|turn>user\n",
+        "response_part": "<|turn>model\n",
+        "inline_masked_spans": [("<|tool_response>", "<tool_response|>")],
+        "required_markers": ["<|turn>model", "<turn|>", "<|tool_call>call:", "<tool_call|>", "<|tool_response>", "<tool_response|>"],
+    },
+}
+
 DEFAULT_TARGET_MODULES = [
     "q_proj",
     "k_proj",
@@ -62,6 +91,51 @@ def resolve_hf_token() -> str | None:
     return None
 
 
+def find_subsequence(seq: list[int], sub: list[int], start: int = 0) -> int:
+    n, m = len(seq), len(sub)
+    if m == 0:
+        return -1
+    for i in range(start, n - m + 1):
+        if seq[i : i + m] == sub:
+            return i
+    return -1
+
+
+def mask_inline_spans_in_dataset(dataset, tokenizer, inline_spans: list[tuple[str, str]]):
+    """Mask inline tool-response tokens (e.g. Gemma 4 `<|tool_response>...<tool_response|>`) to -100."""
+    if not inline_spans or dataset is None:
+        return dataset
+
+    id_pairs = [
+        (
+            tokenizer.encode(start_tok, add_special_tokens=False),
+            tokenizer.encode(end_tok, add_special_tokens=False),
+        )
+        for start_tok, end_tok in inline_spans
+    ]
+
+    def _mask_example(example: dict[str, Any]) -> dict[str, Any]:
+        input_ids = list(example["input_ids"])
+        labels = list(example["labels"])
+        for start_ids, end_ids in id_pairs:
+            cursor = 0
+            while True:
+                s_idx = find_subsequence(input_ids, start_ids, cursor)
+                if s_idx == -1:
+                    break
+                e_idx = find_subsequence(input_ids, end_ids, s_idx + len(start_ids))
+                if e_idx == -1:
+                    break
+                e_end = e_idx + len(end_ids)
+                for j in range(s_idx, min(e_end, len(labels))):
+                    labels[j] = -100
+                cursor = e_end
+        example["labels"] = labels
+        return example
+
+    return dataset.map(_mask_example)
+
+
 def bootstrap_unsloth_env() -> None:
     """Install Unsloth and training dependencies on Colab if missing."""
     try:
@@ -75,16 +149,7 @@ def bootstrap_unsloth_env() -> None:
 
     print("[setup] Installing Unsloth + training stack for Colab GPU runtime ...", flush=True)
     subprocess.check_call(
-        [
-            sys.executable,
-            "-m",
-            "pip",
-            "install",
-            "-q",
-            "--no-deps",
-            "unsloth",
-            "unsloth_zoo",
-        ]
+        [sys.executable, "-m", "pip", "install", "-q", "--no-deps", "unsloth", "unsloth_zoo"]
     )
     subprocess.check_call(
         [
@@ -108,17 +173,23 @@ def bootstrap_unsloth_env() -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Unsloth BF16 LoRA fine-tuning and HF Hub safetensors + Q4_K_M GGUF export for Ornith-1.5-35B-A3B."
+        description="Unsloth BF16 LoRA fine-tuning and HF Hub safetensors + Q4_K_M GGUF export."
+    )
+    parser.add_argument(
+        "--model-preset",
+        choices=sorted(MODEL_PRESETS.keys()),
+        default="ornith",
+        help="Base model preset (`ornith` for Ornith-1.5-35B-A3B, `gemma4` for Gemma-4-26B-A4B-it).",
     )
     parser.add_argument("--harness", default="pi", help="Target harness name (e.g. pi, opencode, hermes).")
-    parser.add_argument("--base-model", default="ornith-ai/Ornith-1.5-35B-A3B")
+    parser.add_argument("--base-model", default=None, help="Override base HF model ID.")
     parser.add_argument("--dataset-repo", required=True, help="HF dataset repo with train.jsonl & val.jsonl.")
     parser.add_argument("--lora-repo", required=True, help="Target HF repo for LoRA safetensors adapter.")
     parser.add_argument("--gguf-repo", required=True, help="Target HF repo for merged Q4_K_M GGUF.")
     parser.add_argument("--private-repos", action="store_true", help="Create target HF model repos as private.")
 
-    # LoRA & sequence hyperparameters (defaults match configs/base_model.yaml)
-    parser.add_argument("--max-seq-length", type=int, default=6144)
+    # LoRA & sequence hyperparameters
+    parser.add_argument("--max-seq-length", type=int, default=None)
     parser.add_argument("--lora-r", type=int, default=16)
     parser.add_argument("--lora-alpha", type=int, default=32)
     parser.add_argument("--epochs", type=float, default=2.0)
@@ -130,7 +201,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=3407)
     parser.add_argument("--gguf-quant", default="q4_k_m")
     parser.add_argument("--skip-gguf", action="store_true", help="Push LoRA adapter only (skip GGUF export).")
-    parser.add_argument("--allow-low-vram", action="store_true", help="Bypass >=70 GiB VRAM guardrail.")
+    parser.add_argument("--allow-low-vram", action="store_true", help="Bypass preset VRAM guardrail.")
     return parser.parse_args()
 
 
@@ -144,12 +215,25 @@ def load_jsonl_from_hf(dataset_repo: str, filename: str, token: str) -> list[dic
 def main() -> int:
     start_time = time.time()
     args = parse_args()
+    preset = MODEL_PRESETS[args.model_preset]
+    base_model = args.base_model or preset["base_model"]
+    max_seq_length = args.max_seq_length or int(preset["max_seq_length"])
+    min_vram_gib = float(preset["min_vram_gib"])
+    instruction_part = preset["instruction_part"]
+    response_part = preset["response_part"]
+    inline_spans = preset["inline_masked_spans"]
+    required_markers = preset["required_markers"]
+
     os.environ["HF_HUB_ENABLE_HF_TRANSFER"] = "1"
     os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
-    print(f"=== Step 03: Unsloth BF16 LoRA Training | harness={args.harness} ===", flush=True)
+    print(
+        f"=== Step 03: Unsloth BF16 LoRA Training | preset={args.model_preset} | "
+        f"model={base_model} | harness={args.harness} ===",
+        flush=True,
+    )
 
-    # 1. Fail-fast BEFORE installing/downloading 70GB weights: check GPU & HF auth
+    # 1. Fail-fast BEFORE downloading weights: check GPU & HF auth
     import torch
 
     if not torch.cuda.is_available():
@@ -159,10 +243,10 @@ def main() -> int:
     gpu_name = torch.cuda.get_device_name(0)
     vram_gib = torch.cuda.get_device_properties(0).total_memory / (1024**3)
     print(f"[gpu] Detected {gpu_name} ({vram_gib:.1f} GiB VRAM)", flush=True)
-    if vram_gib < 70.0 and not args.allow_low_vram:
+    if vram_gib < min_vram_gib and not args.allow_low_vram:
         print(
-            f"[FAIL] BF16 LoRA on 35B-A3B requires an 80GB GPU (detected {vram_gib:.1f} GiB). "
-            "Aborting immediately to protect Colab compute units.",
+            f"[FAIL] BF16 LoRA for preset={args.model_preset} requires >= {min_vram_gib:.0f} GiB VRAM "
+            f"(detected {vram_gib:.1f} GiB). Aborting immediately to protect Colab compute units.",
             file=sys.stderr,
         )
         return 1
@@ -208,28 +292,27 @@ def main() -> int:
     model = None
     tokenizer = None
     try:
-        # 4. Load Ornith-1.5-35B-A3B in native BF16 (`load_in_4bit=False`)
+        # 4. Load base model in native BF16 (`load_in_4bit=False`)
         print(
-            f"[model] Loading {args.base_model} in BF16 (load_in_4bit=False, max_seq_length={args.max_seq_length}) ...",
+            f"[model] Loading {base_model} in BF16 (load_in_4bit=False, max_seq_length={max_seq_length}) ...",
             flush=True,
         )
         model, tokenizer = FastLanguageModel.from_pretrained(
-            model_name=args.base_model,
-            max_seq_length=args.max_seq_length,
+            model_name=base_model,
+            max_seq_length=max_seq_length,
             dtype=torch.bfloat16 if is_bfloat16_supported() else None,
             load_in_4bit=False,
             token=hf_token,
         )
 
-        # Preserve & verify Ornith's chat_template.jinja
         chat_tpl = getattr(tokenizer, "chat_template", None) or ""
-        missing_markers = [m for m in REQUIRED_TEMPLATE_MARKERS if m not in chat_tpl]
+        missing_markers = [m for m in required_markers if m not in chat_tpl]
         if missing_markers:
             raise RuntimeError(
-                f"Tokenizer chat_template is missing required Ornith markers: {missing_markers}. "
+                f"Tokenizer chat_template is missing required {args.model_preset} markers: {missing_markers}. "
                 "Aborting rather than training with a mismatched template."
             )
-        print("[ok] Verified native Ornith chat_template.jinja on loaded tokenizer.", flush=True)
+        print(f"[ok] Verified native {args.model_preset} chat_template.jinja on loaded tokenizer.", flush=True)
 
         # 5. Attach LoRA adapters (attention + MoE expert projections; routers remain frozen)
         model = FastLanguageModel.get_peft_model(
@@ -265,14 +348,14 @@ def main() -> int:
         train_ds = Dataset.from_list(_prepare_text_rows(train_raw))
         val_ds = Dataset.from_list(_prepare_text_rows(val_raw)) if val_raw else None
 
-        # 7. Configure SFTTrainer + response-only loss masking
-        output_dir = Path("/tmp/ornith_sft_out")
+        # 7. Configure SFTTrainer + response-only loss masking (+ inline tool_response masking for Gemma 4)
+        output_dir = Path(f"/tmp/{args.model_preset}_sft_out")
         output_dir.mkdir(parents=True, exist_ok=True)
 
         sft_args = SFTConfig(
             output_dir=str(output_dir),
             dataset_text_field="text",
-            max_length=args.max_seq_length,
+            max_length=max_seq_length,
             per_device_train_batch_size=args.batch_size,
             per_device_eval_batch_size=1,
             gradient_accumulation_steps=args.grad_accum,
@@ -306,9 +389,15 @@ def main() -> int:
 
         trainer = train_on_responses_only(
             trainer,
-            instruction_part=INSTRUCTION_PART,
-            response_part=RESPONSE_PART,
+            instruction_part=instruction_part,
+            response_part=response_part,
         )
+
+        if inline_spans:
+            print(f"[mask-check] Applying inline tool-response masking for {args.model_preset}: {inline_spans}", flush=True)
+            trainer.train_dataset = mask_inline_spans_in_dataset(trainer.train_dataset, tokenizer, inline_spans)
+            if trainer.eval_dataset is not None:
+                trainer.eval_dataset = mask_inline_spans_in_dataset(trainer.eval_dataset, tokenizer, inline_spans)
 
         # Sanity check batch 0 masking before burning training steps
         sample_labels = trainer.train_dataset[0]["labels"]
@@ -320,7 +409,7 @@ def main() -> int:
             flush=True,
         )
         if unmasked_toks == 0:
-            raise RuntimeError("train_on_responses_only masked 100% of tokens on row 0! Check delimiters.")
+            raise RuntimeError("Response-only masking masked 100% of tokens on row 0! Check delimiters.")
 
         # 8. Train
         print("[train] Starting BF16 LoRA fine-tuning ...", flush=True)
@@ -340,7 +429,8 @@ def main() -> int:
         (local_lora_dir / "chat_template.jinja").write_text(chat_tpl, encoding="utf-8")
 
         summary = {
-            "base_model": args.base_model,
+            "model_preset": args.model_preset,
+            "base_model": base_model,
             "harness": args.harness,
             "dataset_repo": args.dataset_repo,
             "lora_repo": args.lora_repo,
@@ -351,7 +441,7 @@ def main() -> int:
             "hyperparameters": {
                 "load_in_4bit": False,
                 "dtype": "bfloat16",
-                "max_seq_length": args.max_seq_length,
+                "max_seq_length": max_seq_length,
                 "lora_r": args.lora_r,
                 "lora_alpha": args.lora_alpha,
                 "target_modules": DEFAULT_TARGET_MODULES,
@@ -361,6 +451,9 @@ def main() -> int:
                 "grad_accum": args.grad_accum,
                 "lr": args.lr,
                 "seed": args.seed,
+                "instruction_part": instruction_part,
+                "response_part": response_part,
+                "inline_masked_spans": inline_spans,
             },
             "dataset_counts": {"train": len(train_raw), "val": len(val_raw)},
             "metrics": {
@@ -378,7 +471,7 @@ def main() -> int:
             folder_path=str(local_lora_dir),
             repo_id=args.lora_repo,
             repo_type="model",
-            commit_message=f"Upload Ornith-1.5-35B-A3B {args.harness} BF16 LoRA adapter",
+            commit_message=f"Upload {base_model} {args.harness} BF16 LoRA adapter",
         )
         print(f"[ok] LoRA pushed: https://huggingface.co/{args.lora_repo}", flush=True)
 
@@ -399,7 +492,7 @@ def main() -> int:
                 path_in_repo="chat_template.jinja",
                 repo_id=args.gguf_repo,
                 repo_type="model",
-                commit_message="Include pinned Ornith chat_template.jinja",
+                commit_message=f"Include pinned {args.model_preset} chat_template.jinja",
             )
             api.upload_file(
                 path_or_fileobj=str(summary_path),
@@ -414,7 +507,6 @@ def main() -> int:
         print(f"\n[DONE] Complete training + HF export finished in {total_min:.1f} min. Releasing A100.", flush=True)
         return 0
     finally:
-        # Ensure clean GPU release so `colab run` terminates immediately
         del model
         gc.collect()
         if torch.cuda.is_available():

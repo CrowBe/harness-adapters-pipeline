@@ -1,6 +1,8 @@
-# Harness Adapters Pipeline (`Ornith-1.5-35B-A3B`)
+# Harness Adapters Pipeline (`Ornith-1.5-35B-A3B` & `Gemma-4-26B-A4B-it`)
 
-A repeatable, harness-agnostic LoRA fine-tuning, `gBench` evaluation, and Hugging Face (`harness-hub`-style) release pipeline for [`ornith-ai/Ornith-1.5-35B-A3B`](https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B) (`qwen3_5_moe` architecture).
+A repeatable, model- and harness-agnostic LoRA fine-tuning, `gBench` evaluation, and Hugging Face (`harness-hub`-style) release pipeline for sparse MoE base models:
+- **[`ornith-ai/Ornith-1.5-35B-A3B`](https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B)** (`qwen3_5_moe`, 35B / 3B active — `configs/base_model.yaml`, `--model-preset ornith`)
+- **[`google/gemma-4-26B-A4B-it`](https://huggingface.co/google/gemma-4-26B-A4B-it)** (`gemma4`, 26B / 4B active — `configs/models/gemma4_26b_a4b.yaml`, `--model-preset gemma4`)
 
 - **First target harness:** `pi`
 - **Training compute:** Google Colab (`A100 80GB`) via `google-colab-cli` (`colab run`) + Unsloth (`bf16` LoRA, `load_in_4bit: false`)
@@ -17,9 +19,12 @@ harness-adapters-pipeline/
 │       ├── colab-cli-reference.md       # Upstream google-colab-cli operator instructions & gotchas
 │       └── gbench-reference.md          # Upstream gBench remote-endpoint, Golden Set & evals guide
 ├── configs/
-│   ├── base_model.yaml                  # Ornith-1.5-35B-A3B, template, LoRA, and GGUF config
+│   ├── base_model.yaml                  # Default base model: Ornith-1.5-35B-A3B (qwen3_5_moe)
+│   ├── models/
+│   │   └── gemma4_26b_a4b.yaml          # Alternate base model: Gemma-4-26B-A4B-it (gemma4 MoE)
 │   ├── templates/
-│   │   └── ornith_chat_template.jinja   # Pinned Ornith chat template (<think> + <tool_call> XML)
+│   │   ├── ornith_chat_template.jinja   # Pinned Ornith chat template (<think> + XML <tool_call>)
+│   │   └── gemma4_chat_template.jinja   # Pinned Gemma 4 chat template (<|turn> + <|tool_call>)
 │   └── harnesses/
 │       └── pi.yaml                      # pi prompt, tool schemas, reasoning policy, gBench suites
 ├── harness_tuning/                      # Shared config, template, masking, HF sources & parsers

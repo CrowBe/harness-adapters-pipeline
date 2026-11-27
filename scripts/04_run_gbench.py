@@ -399,7 +399,9 @@ def main() -> int:
     harness_cfg = load_harness_config(args.harness)
     harness_name = harness_cfg["harness"]["name"]
     gb_cfg = harness_cfg["gbench"]
-    results_dir = resolve_repo_path(gb_cfg["results_dir"])
+    model_short = base_cfg["model"].get("short_name", base_cfg["model"]["id"].split("/")[-1])
+    model_slug = base_cfg["model"].get("slug", model_short.lower())
+    results_dir = resolve_repo_path(gb_cfg["results_dir"]) / model_slug
     results_dir.mkdir(parents=True, exist_ok=True)
 
     if args.compare:
@@ -444,7 +446,7 @@ def main() -> int:
         model_id = model_id or (
             base_cfg["model"]["id"]
             if args.label == "baseline"
-            else f"<hf_namespace>/Ornith-1.5-35B-A3B-{harness_name}-GGUF"
+            else f"<hf_namespace>/{model_short}-{harness_name}-GGUF"
         )
 
     # Determine suites (include Docker-backed suites only when Docker is active unless overridden)
