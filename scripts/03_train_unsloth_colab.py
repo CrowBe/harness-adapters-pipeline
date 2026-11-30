@@ -149,7 +149,17 @@ def bootstrap_unsloth_env() -> None:
 
     print("[setup] Installing Unsloth + training stack for Colab GPU runtime ...", flush=True)
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "--no-deps", "unsloth", "unsloth_zoo"]
+        [
+            sys.executable,
+            "-m",
+            "pip",
+            "install",
+            "-q",
+            "--no-deps",
+            "unsloth",
+            "unsloth_zoo",
+            "cut_cross_entropy",
+        ]
     )
     subprocess.check_call(
         [
@@ -167,6 +177,8 @@ def bootstrap_unsloth_env() -> None:
             "hf_transfer",
             "sentencepiece",
             "protobuf",
+            "tyro",
+            "msgspec",
         ]
     )
 
@@ -201,6 +213,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=3407)
     parser.add_argument("--gguf-quant", default="q4_k_m")
     parser.add_argument("--skip-gguf", action="store_true", help="Push LoRA adapter only (skip GGUF export).")
+    parser.add_argument(
+        "--load-in-4bit",
+        action="store_true",
+        help="Opt-in 4-bit QLoRA for 40GB GPUs (default: False / native BF16 LoRA for 80GB+ GPUs).",
+    )
     parser.add_argument("--allow-low-vram", action="store_true", help="Bypass preset VRAM guardrail.")
     return parser.parse_args()
 
@@ -218,7 +235,8 @@ def main() -> int:
     preset = MODEL_PRESETS[args.model_preset]
     base_model = args.base_model or preset["base_model"]
     max_seq_length = args.max_seq_length or int(preset["max_seq_length"])
-    min_vram_gib = float(preset["min_vram_gib"])
+    min_vram_gib = 24.0 if args.load_in_4bit else float(preset["min_vram_gib"])
+    mode_label = "4-bit QLoRA" if args.load_in_4bit else "BF16 LoRA"
     instruction_part = preset["instruction_part"]
     response_part = preset["response_part"]
     inline_spans = preset["inline_masked_spans"]
@@ -228,7 +246,7 @@ def main() -> int:
     os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
     print(
-        f"=== Step 03: Unsloth BF16 LoRA Training | preset={args.model_preset} | "
+        f"=== Step 03: Unsloth {mode_label} Training | preset={args.model_preset} | "
         f"model={base_model} | harness={args.harness} ===",
         flush=True,
     )
@@ -245,7 +263,7 @@ def main() -> int:
     print(f"[gpu] Detected {gpu_name} ({vram_gib:.1f} GiB VRAM)", flush=True)
     if vram_gib < min_vram_gib and not args.allow_low_vram:
         print(
-            f"[FAIL] BF16 LoRA for preset={args.model_preset} requires >= {min_vram_gib:.0f} GiB VRAM "
+            f"[FAIL] {mode_label} for preset={args.model_preset} requires >= {min_vram_gib:.0f} GiB VRAM "
             f"(detected {vram_gib:.1f} GiB). Aborting immediately to protect Colab compute units.",
             file=sys.stderr,
         )
@@ -259,7 +277,7 @@ def main() -> int:
     bootstrap_unsloth_env()
 
     # Import unsloth BEFORE transformers/trl/peft so Unsloth patches kernels cleanly
-    from unsloth import FastLanguageModel, is_bfloat16_supported
+    from unsloth import FastLanguageModel, FastModel, is_bfloat16_supported
     from unsloth.chat_templates import train_on_responses_only
 
     from datasets import Dataset
@@ -290,22 +308,40 @@ def main() -> int:
     print(f"[data] Loaded {len(train_raw)} train rows and {len(val_raw)} val rows.", flush=True)
 
     model = None
+    processor = None
     tokenizer = None
     try:
-        # 4. Load base model in native BF16 (`load_in_4bit=False`)
+        # 4. Load base model (BF16 by default; 4-bit QLoRA only when --load-in-4bit is explicitly passed)
         print(
-            f"[model] Loading {base_model} in BF16 (load_in_4bit=False, max_seq_length={max_seq_length}) ...",
+            f"[model] Loading {base_model} ({mode_label}, load_in_4bit={args.load_in_4bit}, "
+            f"max_seq_length={max_seq_length}) ...",
             flush=True,
         )
-        model, tokenizer = FastLanguageModel.from_pretrained(
-            model_name=base_model,
-            max_seq_length=max_seq_length,
-            dtype=torch.bfloat16 if is_bfloat16_supported() else None,
-            load_in_4bit=False,
-            token=hf_token,
-        )
+        if args.model_preset == "gemma4":
+            model, processor = FastModel.from_pretrained(
+                model_name=base_model,
+                max_seq_length=max_seq_length,
+                dtype=torch.bfloat16 if is_bfloat16_supported() else None,
+                load_in_4bit=args.load_in_4bit,
+                full_finetuning=False,
+                token=hf_token,
+            )
+            tokenizer = getattr(processor, "tokenizer", processor)
+        else:
+            model, tokenizer = FastLanguageModel.from_pretrained(
+                model_name=base_model,
+                max_seq_length=max_seq_length,
+                dtype=torch.bfloat16 if is_bfloat16_supported() else None,
+                load_in_4bit=args.load_in_4bit,
+                token=hf_token,
+            )
+            processor = tokenizer
 
-        chat_tpl = getattr(tokenizer, "chat_template", None) or ""
+        chat_tpl = (
+            getattr(tokenizer, "chat_template", None)
+            or getattr(processor, "chat_template", None)
+            or ""
+        )
         missing_markers = [m for m in required_markers if m not in chat_tpl]
         if missing_markers:
             raise RuntimeError(
@@ -314,35 +350,55 @@ def main() -> int:
             )
         print(f"[ok] Verified native {args.model_preset} chat_template.jinja on loaded tokenizer.", flush=True)
 
-        # 5. Attach LoRA adapters (attention + MoE expert projections; routers remain frozen)
-        model = FastLanguageModel.get_peft_model(
-            model,
-            r=args.lora_r,
-            lora_alpha=args.lora_alpha,
-            lora_dropout=0.0,
-            bias="none",
-            target_modules=DEFAULT_TARGET_MODULES,
-            use_gradient_checkpointing="unsloth",
-            random_state=args.seed,
-            use_rslora=False,
-        )
+        # 5. Attach LoRA adapters (attention + MoE expert projections; routers & vision layers remain frozen)
+        if args.model_preset == "gemma4":
+            model = FastModel.get_peft_model(
+                model,
+                finetune_vision_layers=False,
+                finetune_language_layers=True,
+                finetune_attention_modules=True,
+                finetune_mlp_modules=True,
+                r=args.lora_r,
+                lora_alpha=args.lora_alpha,
+                lora_dropout=0.0,
+                bias="none",
+                use_gradient_checkpointing="unsloth",
+                random_state=args.seed,
+            )
+        else:
+            model = FastLanguageModel.get_peft_model(
+                model,
+                r=args.lora_r,
+                lora_alpha=args.lora_alpha,
+                lora_dropout=0.0,
+                bias="none",
+                target_modules=DEFAULT_TARGET_MODULES,
+                use_gradient_checkpointing="unsloth",
+                random_state=args.seed,
+                use_rslora=False,
+            )
         model.print_trainable_parameters()
 
-        # 6. Build HF Datasets using verified rendered text (re-rendering via tokenizer if `text` absent)
+        # 6. Build HF Datasets using verified rendered text (avoid double-BOS if tokenizer prepends BOS)
+        bos_tok = getattr(tokenizer, "bos_token", None) or ""
+        strip_bos = bool(bos_tok and getattr(tokenizer, "add_bos_token", False))
+
         def _prepare_text_rows(rows: list[dict[str, Any]]) -> list[dict[str, str]]:
             out: list[dict[str, str]] = []
             for r in rows:
                 if r.get("text"):
-                    out.append({"text": r["text"]})
+                    text = r["text"]
                 else:
-                    rendered = tokenizer.apply_chat_template(
+                    text = tokenizer.apply_chat_template(
                         r["messages"],
                         tools=r.get("tools") or None,
                         tokenize=False,
                         add_generation_prompt=False,
                         enable_thinking=False,
                     )
-                    out.append({"text": rendered})
+                if strip_bos and text.startswith(bos_tok):
+                    text = text[len(bos_tok) :]
+                out.append({"text": text})
             return out
 
         train_ds = Dataset.from_list(_prepare_text_rows(train_raw))
@@ -399,13 +455,14 @@ def main() -> int:
             if trainer.eval_dataset is not None:
                 trainer.eval_dataset = mask_inline_spans_in_dataset(trainer.eval_dataset, tokenizer, inline_spans)
 
-        # Sanity check batch 0 masking before burning training steps
+        # Sanity check batch 0 masking & BOS before burning training steps
+        sample_ids = trainer.train_dataset[0]["input_ids"]
         sample_labels = trainer.train_dataset[0]["labels"]
         unmasked_toks = sum(1 for x in sample_labels if x != -100)
         masked_toks = sum(1 for x in sample_labels if x == -100)
         print(
-            f"[mask-check] Row 0 labels: unmasked={unmasked_toks} tokens | masked={masked_toks} tokens "
-            f"({unmasked_toks / max(1, len(sample_labels)):.1%} loss-active)",
+            f"[mask-check] Row 0 prefix_ids={sample_ids[:6]} | unmasked={unmasked_toks} tokens | "
+            f"masked={masked_toks} tokens ({unmasked_toks / max(1, len(sample_labels)):.1%} loss-active)",
             flush=True,
         )
         if unmasked_toks == 0:
@@ -439,7 +496,7 @@ def main() -> int:
             "gpu": gpu_name,
             "vram_gib": round(vram_gib, 1),
             "hyperparameters": {
-                "load_in_4bit": False,
+                "load_in_4bit": bool(args.load_in_4bit),
                 "dtype": "bfloat16",
                 "max_seq_length": max_seq_length,
                 "lora_r": args.lora_r,

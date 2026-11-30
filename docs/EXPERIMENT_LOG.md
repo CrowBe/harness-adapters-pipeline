@@ -40,11 +40,25 @@ Chronological record of environment audits, dataset versions, Colab training run
 
 ---
 
+## 2026-11-30 — First Complete Run: `Gemma-4-26B-A4B-it` (`pi` Harness)
+- **CLIs installed on Linux workstation:** `colab 0.8.0`, `hf 2.5.0`, `gbench 0.5.0.post1`.
+- **Gate 1 (Local):** Full `harness-hub/traj2envs-rl` curated manifest + seed (`252` files) → `220` valid rows (`187` train / `33` val, `2,341` validated tool calls, `0` emitted errors). Uploaded to private dataset `CrowBe/gemma-4-26b-a4b-pi-sft`.
+- **Gate 2 (Colab Free CPU):** Passed `0` errors; exact byte-for-byte HF `AutoTokenizer.apply_chat_template` parity across all `220` rows; all `2,341/2,341` inline `<|tool_response>...<tool_response|>` spans masked.
+- **Step 4 (Colab A100 40GB, 4-bit QLoRA — user-approved opt-in `--load-in-4bit` after Colab `H100` entitlement rejection and `G4`/`A100 --high-mem` 503):**
+  - Switched `gemma4` loader in `scripts/03_train_unsloth_colab.py` to `FastModel` (`finetune_vision_layers=False`, language attention + 128-expert MoE MLP LoRA: `494,376,960` trainable params / `1.88%`).
+  - `48/48` steps (2 epochs, `max_seq_length=6144`, `r=16`, `alpha=32`, `lr=1e-4`), finished training in `22.7 min` (`train_loss=0.6874`, `eval_loss=0.5547`).
+  - Merged LoRA cleanly across `60/60` MoE expert tensors into 16-bit, converted text model to `Q4_K_M` GGUF (`16.8 GB`), and pushed both repos in `51.0 min` total (`6.94` Colab compute units; `360.52` remaining; `0` active VMs):
+    - LoRA: `https://huggingface.co/CrowBe/Gemma-4-26B-A4B-it-pi-lora`
+    - GGUF: `https://huggingface.co/CrowBe/Gemma-4-26B-A4B-it-pi-GGUF`
+- **Next:** Baseline vs. adapted `gBench` evaluation once Mac Studio LAN switch is connected.
+
+---
+
 ## Experiment Table (Template for Upcoming Runs)
 
 | Run ID | Date | Base Model | Harness | Dataset Version / Size | LoRA Config | Colab GPU / Run Time | Train / Val Loss | `golden_set` | `mcp_atlas` | `gorilla_apibench` | `t_eval` | `terminal_bench` | Agentic tok/s | Decision |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `ornith-base` | TBD | `Ornith-1.5-35B-A3B` | `pi` | N/A (Base Q4_K_M) | Base | N/A | N/A | TBD | TBD | TBD | TBD | TBD | TBD | Baseline |
-| `ornith-pi-r01` | TBD | `Ornith-1.5-35B-A3B` | `pi` | `v1` (TBD rows) | `bf16`, `r=16`, `a=32`, `seq=6144` | A100 80GB (TBD min) | TBD / TBD | TBD | TBD | TBD | TBD | TBD | TBD | Pending |
+| `ornith-pi-r01` | TBD | `Ornith-1.5-35B-A3B` | `pi` | `v1` (149 rows) | `bf16`, `r=16`, `a=32`, `seq=6144` | A100 80GB (TBD min) | TBD / TBD | TBD | TBD | TBD | TBD | TBD | TBD | Pending |
 | `gemma4-base` | TBD | `Gemma-4-26B-A4B-it` | `pi` | N/A (Base Q4_K_M) | Base | N/A | N/A | TBD | TBD | TBD | TBD | TBD | TBD | Baseline |
-| `gemma4-pi-r01` | TBD | `Gemma-4-26B-A4B-it` | `pi` | `v1` (TBD rows) | `bf16`, `r=16`, `a=32`, `seq=8192` | A100 80GB (TBD min) | TBD / TBD | TBD | TBD | TBD | TBD | TBD | TBD | Pending |
+| `gemma4-pi-r01` | 2026-11-30 | `Gemma-4-26B-A4B-it` | `pi` | `v1` (187 train / 33 val) | `4-bit QLoRA`, `r=16`, `a=32`, `seq=6144` | A100 40GB (51.0 min / 6.94 CU) | `0.6874` / `0.5547` | TBD | TBD | TBD | TBD | TBD | TBD | Awaiting gBench |
