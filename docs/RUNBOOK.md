@@ -186,6 +186,16 @@ colab run --gpu A100 scripts/03_train_unsloth_colab.py \
    ```
 3. Inspect the auto-generated delta report at `results/pi/comparison.md` and record the results in `docs/EXPERIMENT_LOG.md`.
 
+### Planned UltraTerminal pilot for Gemma 4
+
+After the paired `gBench` evaluation, use UltraTerminal to test whether the existing `gemma4-pi-r01` adapter finishes more tasks than base Gemma within the same budget. Each UltraTerminal row points to a Harbor environment with a private grader. This pilot needs a Harbor runner that launches Pi inside each task workspace. [UltraTerminal dataset card](https://huggingface.co/datasets/harness-hub/UltraTerminal)
+
+1. **Freeze the evaluation panel.** Before running either model, select a small set of tasks from the 502 reviewed knowledge-work tasks (`pool=knowledge_work`, `nine_point_qualified=true`). Record the dataset revision, task IDs, bundle revisions and image digests. Reserve the tasks and their source documents or workbooks for evaluation so related examples stay out of later training.
+2. **Run each task twice, once per model.** Serve base Gemma and the existing Pi adapter at the same `Q4_K_M` quantization. Use a fresh copy of the same starting workspace for each attempt. Pin the Pi version, tool definitions, sampling settings, token budget and wall-clock limit across the pair. Give Pi the instruction and environment files. Keep the grader and reference solution in the verifier.
+3. **Compare outcomes before choosing another training run.** Record the grader result, timeout status, elapsed time, tool calls and generated tokens per attempt. Report tasks solved by each model, including which tasks only one model solved. Count timeouts as unsolved and report infrastructure errors separately. Add the paired results and panel revision to the [experiment log](EXPERIMENT_LOG.md).
+
+If the pilot motivates more supervised fine-tuning, collect graded Pi sessions on a separate training panel and pass successful trajectories through Gate 1. Check per-task licences and usage metadata before collection, exclude the 871 `quarantine_only` coding-baseline tasks, and keep verifier contents out of the traces. Any new paid run follows Gates 1–3. [Task usage fields](https://huggingface.co/datasets/harness-hub/UltraTerminal#fields) · [Per-task licences](https://huggingface.co/datasets/harness-hub/UltraTerminal/blob/main/LICENSES.md)
+
 ---
 
 ## Step 6: Publish `harness-hub` Model Cards (Only if Metrics Improve)

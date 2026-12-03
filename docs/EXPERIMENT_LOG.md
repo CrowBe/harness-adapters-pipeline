@@ -54,6 +54,12 @@ Chronological record of environment audits, dataset versions, Colab training run
 
 ---
 
+## 2026-12-03 — Planned follow-up for `gemma4-pi-r01`
+
+After the pending Mac Studio `gBench` comparison, evaluate base Gemma and the existing Pi adapter on the same held-out UltraTerminal tasks. Use the private graders to measure task completion and the Pi session logs to measure its cost. [Pilot protocol in the runbook](RUNBOOK.md#planned-ultraterminal-pilot-for-gemma-4)
+
+---
+
 ## Experiment Table (Template for Upcoming Runs)
 
 | Run ID | Date | Base Model | Harness | Dataset Version / Size | LoRA Config | Colab GPU / Run Time | Train / Val Loss | `golden_set` | `mcp_atlas` | `gorilla_apibench` | `t_eval` | `terminal_bench` | Agentic tok/s | Decision |
