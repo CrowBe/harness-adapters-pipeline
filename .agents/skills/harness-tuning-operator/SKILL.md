@@ -14,10 +14,12 @@ description: >-
 Operate the full repeatable LoRA fine-tuning, `gBench` evaluation, and Hugging Face release workflow in this repository without wasting paid Colab compute units.
 
 ## Supported Base Models
-| Preset (`--model-preset`) | Base Config (`--base-config`) | HF Model ID | BF16 Weights (A100 80GB) | `Q4_K_M` RAM (Mac Studio) | Masking Delimiters |
+| Preset (`--model-preset`) | Base Config (`--base-config`) | HF Model ID | BF16 Weights (Colab) | Local GGUF RAM (Mac Studio) | Masking Delimiters |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `ornith` (default) | `configs/base_model.yaml` | `ornith-ai/Ornith-1.5-35B-A3B` | ~70 GB (`max_seq_length: 6144`) | ~21–22 GB | `<\|im_start\|>user\n` / `<\|im_start\|>assistant\n` |
-| `gemma4` | `configs/models/gemma4_26b_a4b.yaml` | `google/gemma-4-26B-A4B-it` | ~52 GB (`max_seq_length: 8192`) | ~15–16 GB | `<\|turn>user\n` / `<\|turn>model\n` + inline `<\|tool_response>...<tool_response\|>` masked |
+| `ornith` (default) | `configs/base_model.yaml` | `ornith-ai/Ornith-1.5-35B-A3B` | ~70 GB (A100 80GB, `seq=6144`) | ~21–22 GB (`Q4_K_M`) | `<\|im_start\|>user\n` / `<\|im_start\|>assistant\n` |
+| `gemma4` | `configs/models/gemma4_26b_a4b.yaml` | `google/gemma-4-26B-A4B-it` | ~52 GB (A100 80GB; 4-bit on 40GB) | ~15–17 GB (`Q4_K_M`) | `<\|turn>user\n` / `<\|turn>model\n` + inline `<\|tool_response>...<tool_response\|>` masked |
+| `minicpm5` | `configs/models/minicpm5_15b_a2_5b.yaml` | `openbmb/MiniCPM5-15B-A2.5B` | **~28 GB (fits A100 40GB BF16)** (`transformers>=5.25.0`) | **8.5 GB** (`Q4_K_M`) / **14.9 GB** (`Q8_0`) (`llama.cpp >= b12847`, `--min-p 0`) | `<\|im_start\|>user\n` / `<\|im_start\|>assistant\n` |
+| *(eval baseline only)* | `configs/models/qwen4_35b_a3b.yaml` | `Qwen/Qwen4-35B-A3B` | ~113.7 GB w/ 20B Engram *(Colab training deferred)* | 35.2 GB (`UD-Q4_K_M`, ~20–25 GB w/ Engram SSD offload) | Reference `tiktoken` encoder (`encoding_qwen4.py`) |
 
 ## Reference Manuals (Read On Demand)
 - **Colab CLI (`google-colab-cli`) full rules, auth, gotchas & recovery:** [colab-cli-reference.md](./references/colab-cli-reference.md)

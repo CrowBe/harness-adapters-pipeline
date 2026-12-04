@@ -19,9 +19,16 @@ when `--gpu` is omitted — there is no `--cpu` flag):
         --lora-repo <hf_user>/Gemma-4-26B-A4B-it-pi-lora \
         --gguf-repo <hf_user>/Gemma-4-26B-A4B-it-pi-GGUF
 
+    # MiniCPM5-15B-A2.5B
+    colab run scripts/02_smoke_test_colab.py \
+        --model-preset minicpm5 \
+        --dataset-repo <hf_user>/minicpm5-15b-a2.5b-pi-sft \
+        --lora-repo <hf_user>/MiniCPM5-15B-A2.5B-pi-lora \
+        --gguf-repo <hf_user>/MiniCPM5-15B-A2.5B-pi-GGUF
+
 Verifies BEFORE spending any paid A100 credits:
   1. Hugging Face token auth (`HF_TOKEN`) and target repo namespace validity.
-  2. Base model AutoConfig (`qwen3_5_moe` or `gemma4`) & AutoTokenizer load cleanly on CPU.
+  2. Base model AutoConfig (`qwen3_5_moe`, `gemma4`, or `minicpm5_moe`) & AutoTokenizer load cleanly on CPU.
   3. Tokenizer's `chat_template` preserves exact model-specific turn/think/tool markers.
   4. Dataset loads cleanly, every row renders with HF `apply_chat_template`, and token-level
      response-only masking (including inline `<|tool_response>...<tool_response|>` masking for
@@ -81,6 +88,26 @@ MODEL_PRESETS: dict[str, dict[str, Any]] = {
             "<tool_response|>",
             "<|channel>thought",
             "<channel|>",
+        ],
+    },
+    "minicpm5": {
+        "base_model": "openbmb/MiniCPM5-15B-A2.5B",
+        "expected_model_type": "minicpm5_moe",
+        "min_transformers_version": "5.25.0",
+        "max_seq_length": 6144,
+        "instruction_part": "<|im_start|>user\n",
+        "response_part": "<|im_start|>assistant\n",
+        "inline_masked_spans": [],
+        "required_markers": [
+            "<|im_start|>",
+            "<|im_end|>",
+            "<think>",
+            "</think>",
+            '<function name="',
+            '<param name="',
+            "</function>",
+            "<tool_response>",
+            "</tool_response>",
         ],
     },
 }
@@ -161,7 +188,17 @@ BUILTIN_SAMPLE_TRAJECTORY: dict[str, Any] = {
 }
 
 
-def ensure_packages(pkgs: list[str]) -> None:
+def _parse_version_tuple(version_str: str) -> tuple[int, ...]:
+    parts: list[int] = []
+    for token in version_str.split("."):
+        digits = "".join(ch for ch in token if ch.isdigit())
+        if not digits:
+            break
+        parts.append(int(digits))
+    return tuple(parts)
+
+
+def ensure_packages(pkgs: list[str], min_transformers_version: str | None = None) -> None:
     missing: list[str] = []
     for pkg in pkgs:
         try:
@@ -171,6 +208,22 @@ def ensure_packages(pkgs: list[str]) -> None:
     if missing:
         print(f"[setup] Installing missing lightweight CPU packages: {missing}", flush=True)
         subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *missing])
+
+    if min_transformers_version:
+        import transformers
+
+        installed = getattr(transformers, "__version__", "0.0.0")
+        if _parse_version_tuple(installed) < _parse_version_tuple(min_transformers_version):
+            print(
+                f"[setup] Upgrading transformers {installed} -> >={min_transformers_version} for model support ...",
+                flush=True,
+            )
+            subprocess.check_call(
+                [sys.executable, "-m", "pip", "install", "-q", "-U", f"transformers>={min_transformers_version}"]
+            )
+            # Clear cached module so subsequent imports pick up the upgraded version
+            for mod_name in [k for k in sys.modules if k == "transformers" or k.startswith("transformers.")]:
+                del sys.modules[mod_name]
 
 
 def resolve_hf_token() -> str | None:
@@ -292,7 +345,7 @@ def parse_args() -> argparse.Namespace:
         "--model-preset",
         choices=sorted(MODEL_PRESETS.keys()),
         default="ornith",
-        help="Base model preset (`ornith` for Ornith-1.5-35B-A3B, `gemma4` for Gemma-4-26B-A4B-it).",
+        help="Base model preset (`ornith`, `gemma4`, or `minicpm5`).",
     )
     parser.add_argument("--base-model", default=None, help="Override base HF model ID.")
     parser.add_argument("--expected-model-type", default=None, help="Override expected HF config model_type.")
@@ -325,7 +378,10 @@ def main() -> int:
         flush=True,
     )
 
-    ensure_packages(["huggingface_hub", "transformers", "jinja2"])
+    ensure_packages(
+        ["huggingface_hub", "transformers", "jinja2"],
+        min_transformers_version=preset.get("min_transformers_version"),
+    )
 
     from huggingface_hub import HfApi
     from transformers import AutoConfig, AutoTokenizer

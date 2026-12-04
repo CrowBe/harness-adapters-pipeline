@@ -60,6 +60,20 @@ After the pending Mac Studio `gBench` comparison, evaluate base Gemma and the ex
 
 ---
 
+## 2026-12-04 — Added `MiniCPM5-15B-A2.5B` (Full Preset) & `Qwen4-35B-A3B` (Baseline Target)
+- **Added `openbmb/MiniCPM5-15B-A2.5B` (`configs/models/minicpm5_15b_a2_5b.yaml`, `--model-preset minicpm5`):**
+  - Sparse MoE (15B total / 2.5B active, 160 routed experts top-16 + 1 shared, 524K context, Apache-2.0, ungated).
+  - ~28 GB in BF16 → fits **native BF16 LoRA** on Colab A100 40GB via native TRL/PEFT (`transformers>=5.25.0`, avoiding Unsloth's `transformers<=5.17` cap) + upstream `llama.cpp` (`>= b12847`) GGUF export (`Q4_K_M`: 8.49 GiB, `Q8_0`: 14.87 GiB).
+  - Pinned official `configs/templates/minicpm5_chat_template.jinja` (`<|im_start|>`/`<|im_end|>`, `<think>`, XML `<function name="..."><param name="...">...</param></function>` w/ CDATA, tool responses inside `user` turns) and added strict `minicpm5` validation in `harness_tuning/chat_template.py`.
+  - **Gate 1 (Local):** Passed `100%` (`0` emitted errors) on `252` curated `harness-hub` + seed files → **`155` valid rows (`132` train / `23` val, `1,391` validated XML/CDATA tool calls, `est_tokens` min `958` / median `4,630` / max `6,121`)** written to `data/processed/pi/minicpm5-15b-a2.5b/` and uploaded to private dataset `CrowBe/minicpm5-15b-a2.5b-pi-sft`.
+  - **Gate 2 (Colab Free CPU):** Passed `exit 0` (`transformers 5.24.0 -> >=5.25.0`, `model_type=minicpm5_moe`, `MiniCPM5MoeForCausalLM`, `vocab_size=130560`, 100% byte-for-byte HF `apply_chat_template` parity across all `155` rows, token lengths `min=889 / p50=4,897 / p95=6,483 / max=7,353`, `0` masking errors). Ready for Gate 3 confirmation.
+- **Added `Qwen/Qwen4-35B-A3B` baseline stub (`configs/models/qwen4_35b_a3b.yaml` + `configs/templates/qwen4_chat_template.jinja`):**
+  - ~57B total params (35B MoE + 20B Engram/PLE n-gram table + 2B MTP, 3B active, 1M context, Apache-2.0) = `113.65 GB` in BF16.
+  - Ready now for Mac Studio `gBench` baseline via `unsloth/Qwen4-35B-A3B-GGUF` (`UD-Q4_K_M`, 35.18 GB total / ~20–25 GB RAM w/ Engram SSD offload).
+  - Colab LoRA fine-tuning deferred until 4-bit QLoRA + Engram CPU-offload lands (or >128GB GPU runtime is used).
+
+---
+
 ## Experiment Table (Template for Upcoming Runs)
 
 | Run ID | Date | Base Model | Harness | Dataset Version / Size | LoRA Config | Colab GPU / Run Time | Train / Val Loss | `golden_set` | `mcp_atlas` | `gorilla_apibench` | `t_eval` | `terminal_bench` | Agentic tok/s | Decision |
@@ -68,3 +82,6 @@ After the pending Mac Studio `gBench` comparison, evaluate base Gemma and the ex
 | `ornith-pi-r01` | TBD | `Ornith-1.5-35B-A3B` | `pi` | `v1` (149 rows) | `bf16`, `r=16`, `a=32`, `seq=6144` | A100 80GB (TBD min) | TBD / TBD | TBD | TBD | TBD | TBD | TBD | TBD | Pending |
 | `gemma4-base` | TBD | `Gemma-4-26B-A4B-it` | `pi` | N/A (Base Q4_K_M) | Base | N/A | N/A | TBD | TBD | TBD | TBD | TBD | TBD | Baseline |
 | `gemma4-pi-r01` | 2026-11-30 | `Gemma-4-26B-A4B-it` | `pi` | `v1` (187 train / 33 val) | `4-bit QLoRA`, `r=16`, `a=32`, `seq=6144` | A100 40GB (51.0 min / 6.94 CU) | `0.6874` / `0.5547` | TBD | TBD | TBD | TBD | TBD | TBD | Awaiting gBench |
+| `minicpm5-base` | TBD | `MiniCPM5-15B-A2.5B` | `pi` | N/A (Base Q4_K_M / Q8_0) | Base | N/A | N/A | TBD | TBD | TBD | TBD | TBD | TBD | Baseline |
+| `minicpm5-pi-r01` | TBD | `MiniCPM5-15B-A2.5B` | `pi` | `v1` (132 train / 23 val) | `bf16` TRL/PEFT, `r=16`, `a=32`, `seq=6144` | A100 40GB (TBD min) | TBD / TBD | TBD | TBD | TBD | TBD | TBD | TBD | Gate 1 & 2 passed; awaiting Gate 3 |
+| `qwen4-base` | TBD | `Qwen4-35B-A3B` | `pi` | N/A (`UD-Q4_K_M`) | Base (eval bar only) | N/A | N/A | TBD | TBD | TBD | TBD | TBD | TBD | Baseline bar |

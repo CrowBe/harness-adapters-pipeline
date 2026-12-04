@@ -1,8 +1,10 @@
-# Harness Adapters Pipeline (`Ornith-1.5-35B-A3B` & `Gemma-4-26B-A4B-it`)
+# Harness Adapters Pipeline
 
 A repeatable, model- and harness-agnostic LoRA fine-tuning, `gBench` evaluation, and Hugging Face (`harness-hub`-style) release pipeline for sparse MoE base models:
 - **[`ornith-ai/Ornith-1.5-35B-A3B`](https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B)** (`qwen3_5_moe`, 35B / 3B active — `configs/base_model.yaml`, `--model-preset ornith`)
 - **[`google/gemma-4-26B-A4B-it`](https://huggingface.co/google/gemma-4-26B-A4B-it)** (`gemma4`, 26B / 4B active — `configs/models/gemma4_26b_a4b.yaml`, `--model-preset gemma4`)
+- **[`openbmb/MiniCPM5-15B-A2.5B`](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B)** (`minicpm5_moe`, 15B / 2.5B active — `configs/models/minicpm5_15b_a2_5b.yaml`, `--model-preset minicpm5`; fits native BF16 LoRA on Colab A100 40GB)
+- **[`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B)** (`qwen4_moe`, 35B MoE + 20B Engram / 3B active — `configs/models/qwen4_35b_a3b.yaml`; Mac Studio `gBench` baseline target, Colab training deferred)
 
 - **First target harness:** `pi`
 - **Training compute:** Google Colab (`A100 80GB`) via `google-colab-cli` (`colab run`) + Unsloth (`bf16` LoRA, `load_in_4bit: false`)

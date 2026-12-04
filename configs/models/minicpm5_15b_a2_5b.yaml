@@ -1,0 +1,127 @@
+# Base model configuration for openbmb/MiniCPM5-15B-A2.5B (minicpm5_moe)
+# 15B total / 2.5B active parameters (layer 0 dense MLP 8192 + layers 1-27 MoE:
+# 160 routed experts top-16 + 1 shared expert, gated attention 32Q/2KV GQA),
+# 524K native context, Apache-2.0, ungated.
+# ~28GB in BF16 -> fits native BF16 LoRA on Colab A100 40GB (no 4-bit QLoRA needed).
+# ~8.49 GiB in Q4_K_M GGUF / ~14.87 GiB in Q8_0 GGUF / ~27.97 GiB in BF16 GGUF
+# -> massive unified RAM headroom on Mac Studio M1 Max 64GB.
+
+model:
+  id: "openbmb/MiniCPM5-15B-A2.5B"
+  short_name: "MiniCPM5-15B-A2.5B"
+  slug: "minicpm5-15b-a2.5b"
+  architecture: "minicpm5_moe"
+  hf_class: "MiniCPM5MoEForCausalLM"
+  total_params: "15B"
+  active_params: "2.5B"
+  native_context_length: 524288
+  license: "apache-2.0"
+
+chat_template:
+  # Pinned copy of openbmb/MiniCPM5-15B-A2.5B's official chat_template.jinja.
+  # CRITICAL: Uses ChatML (<|im_start|>/<|im_end|>) + <think>...</think> +
+  # XML <function name="..."><param name="...">...</param></function> (with CDATA
+  # for <, &, or newlines) and NO outer <tool_call> wrapper.
+  # Tool responses are wrapped in <|im_start|>user\n<tool_response>...</tool_response><|im_end|>\n.
+  template_style: "minicpm5"
+  bos_token: "<s>"
+  pinned_template_path: "configs/templates/minicpm5_chat_template.jinja"
+  patch_if_missing_or_mismatched: true
+  required_markers:
+    - "<|im_start|>"
+    - "<|im_end|>"
+    - "<think>"
+    - "</think>"
+    - "<function name=\""
+    - "<param name=\""
+    - "</function>"
+    - "<tool_response>"
+    - "</tool_response>"
+  # Delimiters used for response-only loss masking (tool responses live in user turns -> no inline spans needed)
+  response_only_masking:
+    enabled: true
+    instruction_part: "<|im_start|>user\n"
+    response_part: "<|im_start|>assistant\n"
+    inline_masked_spans: []
+  # MiniCPM5's Jinja template raises an exception if tool_call.arguments is a string instead of a dict.
+  require_dict_tool_arguments: true
+
+unsloth_lora:
+  # Native BF16 LoRA via TRL + PEFT on transformers>=5.25.0 (avoids Unsloth's transformers<=5.17 cap
+  # and compat model-code patching while fitting comfortably on a single Colab A100 40GB).
+  backend: "trl_peft"
+  min_transformers_version: "5.25.0"
+  load_in_4bit: false
+  dtype: "bfloat16"
+  max_seq_length: 6144          # Fits Ox-Alpha-Pi-Traces safely in BF16 on A100 40GB w/ grad ckpt + adamw_8bit
+  use_gradient_checkpointing: true
+
+  # LoRA hyperparameters (applied to attention + dense L0 & MoE expert MLP projections; routers stay frozen)
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.0
+  bias: "none"
+  use_rslora: false
+  random_state: 3407
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+
+training:
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 8   # Effective batch size = 8 sequences
+  num_train_epochs: 2
+  max_steps: -1                    # Override >0 for quick capped runs
+  learning_rate: 1.0e-4
+  warmup_ratio: 0.05
+  lr_scheduler_type: "cosine"
+  optim: "adamw_8bit"
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  bf16: true
+  fp16: false
+  packing: false                   # Keep false so turn boundaries and response-only masking stay exact
+  logging_steps: 5
+  eval_strategy: "steps"
+  eval_steps: 25
+  save_strategy: "no"              # Ephemeral Colab VM: push final adapter + GGUF directly to HF Hub
+  seed: 3407
+
+export:
+  # Export both LoRA safetensors and merged GGUF (via upstream llama.cpp >= b12847).
+  # Note: Q4_K_M is ~8.49 GiB; Q8_0 (~14.87 GiB) is also a great high-precision option on Mac Studio 64GB.
+  push_lora_safetensors: true
+  push_merged_gguf: true
+  gguf_quantization: "q4_k_m"
+  include_chat_template_in_repos: true
+  repo_naming:
+    lora_template: "{namespace}/{model_short}-{harness}-lora"
+    gguf_template: "{namespace}/{model_short}-{harness}-GGUF"
+    dataset_template: "{namespace}/{model_slug}-{harness}-sft"
+
+local_serving:
+  target_hardware: "Apple Mac Studio (M1 Max, 64GB unified RAM)"
+  endpoint: "http://localhost:8000/v1"
+  recommended_server: "llama-server"   # Requires llama.cpp >= b12847; pass `--min-p 0 --jinja`
+  min_llama_cpp_build: "b12847"
+  recommended_extra_flags:
+    - "--min-p 0"                      # CRITICAL: llama.cpp default min_p=0.05 triggers repetition loops on MiniCPM5
+    - "-fa on"
+  official_base_gguf_repo: "openbmb/MiniCPM5-15B-A2.5B-GGUF"
+  official_draft_gguf_repo: "openbmb/MiniCPM5-15B-A2.5B-DSpark-GGUF"
+  context_size: 65536
+  sampling_general:
+    # OpenBMB recommended non-thinking settings (for thinking mode use temp=1.0, top_p=0.95, min_p=0.0)
+    temperature: 0.7
+    top_p: 0.80
+    top_k: 20
+    min_p: 0.0
+  sampling_benchmark:
+    temperature: 0.0
+    top_p: 1.0
+    min_p: 0.0

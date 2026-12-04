@@ -1,4 +1,4 @@
-"""Model-agnostic chat_template.jinja loader, renderer, and strict validator (Ornith + Gemma 4)."""
+"""Model-agnostic chat_template.jinja loader, renderer, and strict validator (Ornith, Gemma 4, MiniCPM5, Qwen4)."""
 
 from __future__ import annotations
 
@@ -203,6 +203,43 @@ def render_and_validate_trajectory(
                 if non_empty_thoughts:
                     errors.append(
                         f"reasoning_mode='disabled' violated: found {len(non_empty_thoughts)} non-empty Gemma 4 thought block(s)"
+                    )
+        elif template_style == "minicpm5":
+            # MiniCPM5 (`minicpm5_moe`) ChatML + <think> + XML <function name="..."><param name="...">...</param></function>
+            # (no outer <tool_call> wrapper; tool responses live in `<|im_start|>user\n<tool_response>...</tool_response>`).
+            if rendered.count("<|im_start|>") != rendered.count("<|im_end|>"):
+                errors.append("Unbalanced <|im_start|> / <|im_end|> markers in rendered text")
+
+            assistant_bodies = re.findall(r"<\|im_start\|>assistant\n(.*?)<\|im_end\|>", rendered, flags=re.S)
+            if len(assistant_bodies) != assistant_turns:
+                errors.append(
+                    f"Rendered assistant turns ({len(assistant_bodies)}) != structured assistant turns ({assistant_turns})"
+                )
+
+            combined_assistant = "\n".join(assistant_bodies)
+            open_think = combined_assistant.count("<think>")
+            close_think = combined_assistant.count("</think>")
+            if open_think != close_think:
+                errors.append(f"Unbalanced <think> ({open_think}) vs </think> ({close_think}) in assistant turns")
+            if open_think < assistant_turns:
+                errors.append(
+                    f"Expected at least {assistant_turns} <think> blocks in assistant turns, found {open_think}"
+                )
+
+            open_fn = len(re.findall(r'<function name="[^"]+">', combined_assistant))
+            close_fn = combined_assistant.count("</function>")
+            if open_fn != close_fn:
+                errors.append(f'Unbalanced <function name="..."> ({open_fn}) vs </function> ({close_fn})')
+            if open_fn != tool_count:
+                errors.append(
+                    f'Rendered <function name="..."> count ({open_fn}) != structured tool_calls ({tool_count})'
+                )
+
+            if reasoning_mode == "disabled":
+                non_empty_thinks = re.findall(r"<think>\s*([^\s<][^<]*?)\s*</think>", combined_assistant)
+                if non_empty_thinks:
+                    errors.append(
+                        f"reasoning_mode='disabled' violated: found {len(non_empty_thinks)} non-empty <think> block(s)"
                     )
         else:
             # Ornith (`qwen3_5_moe`) ChatML + XML <tool_call><function=...> checks

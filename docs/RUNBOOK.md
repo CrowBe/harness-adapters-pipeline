@@ -3,9 +3,26 @@
 This runbook walks through every step of fine-tuning, evaluating, and publishing harness-specific LoRA adapters and `Q4_K_M` GGUFs without wasting Google Colab compute units.
 
 ## Choosing a Base Model
-Every script defaults to `ornith-ai/Ornith-1.5-35B-A3B` (`configs/base_model.yaml`, `--model-preset ornith`). To target **`google/gemma-4-26B-A4B-it`** instead (lighter ~52GB BF16 / ~15–16GB `Q4_K_M`, 8192 seq budget, first-class `gBench` support), pass:
-- Local scripts (`01`, `04`, `05`): `--base-config configs/models/gemma4_26b_a4b.yaml`
-- Colab scripts (`02`, `03`): `--model-preset gemma4`
+Every script defaults to `ornith-ai/Ornith-1.5-35B-A3B` (`configs/base_model.yaml`, `--model-preset ornith`). Other configured models:
+- **`google/gemma-4-26B-A4B-it`** (~52GB BF16 / ~16.8GB `Q4_K_M`, 8192 seq budget): `--base-config configs/models/gemma4_26b_a4b.yaml` / `--model-preset gemma4`
+- **`openbmb/MiniCPM5-15B-A2.5B`** (~28GB BF16 — fits native BF16 LoRA on Colab A100 40GB; 8.5GB `Q4_K_M` / 14.9GB `Q8_0`, 524K context): `--base-config configs/models/minicpm5_15b_a2_5b.yaml` / `--model-preset minicpm5`
+- **`Qwen/Qwen4-35B-A3B`** (`gBench` baseline target via `unsloth/Qwen4-35B-A3B-GGUF` `UD-Q4_K_M` 35.2GB; Colab LoRA deferred due to 113.65GB BF16 checkpoint w/ 20B Engram table): `--base-config configs/models/qwen4_35b_a3b.yaml`
+
+```bash
+# Example MiniCPM5-15B-A2.5B end-to-end flow (native BF16 on A100 40GB):
+uv run python scripts/01_prepare_dataset.py --base-config configs/models/minicpm5_15b_a2_5b.yaml --harness pi --from-harness-hub --include-seed --push-to-hub "$HF_NAMESPACE/minicpm5-15b-a2.5b-pi-sft"
+colab run scripts/02_smoke_test_colab.py --model-preset minicpm5 --dataset-repo "$HF_NAMESPACE/minicpm5-15b-a2.5b-pi-sft" --lora-repo "$HF_NAMESPACE/MiniCPM5-15B-A2.5B-pi-lora" --gguf-repo "$HF_NAMESPACE/MiniCPM5-15B-A2.5B-pi-GGUF" --require-hf-auth
+colab run --gpu A100 scripts/03_train_unsloth_colab.py --model-preset minicpm5 --harness pi --dataset-repo "$HF_NAMESPACE/minicpm5-15b-a2.5b-pi-sft" --lora-repo "$HF_NAMESPACE/MiniCPM5-15B-A2.5B-pi-lora" --gguf-repo "$HF_NAMESPACE/MiniCPM5-15B-A2.5B-pi-GGUF"
+# Mac Studio serving (requires llama.cpp >= b12847; always include --min-p 0):
+# llama-server -hf openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M --host 127.0.0.1 --port 8000 -c 65536 -fa on --min-p 0 --jinja
+uv run python scripts/04_run_gbench.py --base-config configs/models/minicpm5_15b_a2_5b.yaml --harness pi --label baseline
+uv run python scripts/04_run_gbench.py --base-config configs/models/minicpm5_15b_a2_5b.yaml --harness pi --label adapted
+uv run python scripts/05_prepare_hf_release.py --base-config configs/models/minicpm5_15b_a2_5b.yaml --harness pi --namespace "$HF_NAMESPACE"
+
+# Example Qwen4-35B-A3B baseline bar on Mac Studio (eval baseline only):
+# llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M --host 127.0.0.1 --port 8000 -c 65536 --jinja
+uv run python scripts/04_run_gbench.py --base-config configs/models/qwen4_35b_a3b.yaml --harness pi --label baseline
+```
 
 ```bash
 # Example Gemma-4-26B-A4B-it end-to-end flow:

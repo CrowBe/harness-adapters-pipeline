@@ -1,0 +1,116 @@
+# Base model configuration stub for Qwen/Qwen4-35B-A3B (qwen4_moe)
+# STATUS: Ready for local Mac Studio `gBench` BASELINE evaluation via `unsloth/Qwen4-35B-A3B-GGUF`
+#         (`UD-Q4_K_M`: 35.18 GB total across 2 shards, or ~20-25 GB RAM w/ Engram SSD offload).
+#         Colab LoRA fine-tuning is DEFERRED: total BF16 checkpoint is ~113.65 GB
+#         (35B MoE backbone + 20B Engram/PLE n-gram table + 2B MTP + vision encoder),
+#         which exceeds single Colab A100 40GB/80GB until 4-bit QLoRA + Engram CPU-offload lands
+#         in Unsloth / transformers>=5.26.
+
+model:
+  id: "Qwen/Qwen4-35B-A3B"
+  short_name: "Qwen4-35B-A3B"
+  slug: "qwen4-35b-a3b"
+  architecture: "qwen4_moe"
+  hf_class: "Qwen4MoeForConditionalGeneration"
+  total_params: "57B (35B MoE + 20B Engram + 2B MTP)"
+  active_params: "3B"
+  native_context_length: 1048576
+  license: "apache-2.0"
+  pipeline_status: "eval_baseline_only"   # Switch to `full` once Colab-compatible LoRA/QLoRA path is verified
+
+chat_template:
+  # Compatibility Jinja copy from Qwen/Qwen4-35B-A3B `tokenizer-compat/chat_template.jinja`.
+  # NOTE: Qwen4's canonical encoder is Python `encoding_qwen4.py` (`tiktoken`, `trust_remote_code=True`),
+  # which enforces `allow_special=False` anti-injection on user/tool text. For future SFT runs,
+  # pre-tokenize `input_ids` with Qwen4's reference tokenizer per Unsloth's Qwen4 training guide.
+  template_style: "qwen4"
+  bos_token: ""
+  pinned_template_path: "configs/templates/qwen4_chat_template.jinja"
+  patch_if_missing_or_mismatched: false
+  required_markers:
+    - "<|im_start|>"
+    - "<|im_end|>"
+    - "<|im_start|>tool"
+    - "<think>"
+    - "</think>"
+    - "<tool_call>"
+    - "</tool_call>"
+    - "<function="
+    - "<parameter="
+  response_only_masking:
+    enabled: true
+    instruction_part: "<|im_start|>user\n"
+    response_part: "<|im_start|>assistant\n"
+    inline_masked_spans: []
+    # Note: Qwen4 emits tool responses as `<|im_start|>tool\n...<|im_end|>\n` (not under `user`)
+    # and includes `{% generation %}` blocks for TRL `assistant_only_loss=True`.
+  require_dict_tool_arguments: true
+
+unsloth_lora:
+  # Placeholder reflecting Unsloth's day-0 Qwen4 preview guide (attention-only LoRA, BF16).
+  # Blocked on single Colab A100 40GB/80GB due to 113.65 GB BF16 checkpoint size.
+  status: "deferred_vram_exceeds_colab_single_a100"
+  min_transformers_version: "5.26.0"
+  load_in_4bit: false
+  dtype: "bfloat16"
+  max_seq_length: 4096
+  use_gradient_checkpointing: "unsloth"
+  r: 16
+  lora_alpha: 16
+  lora_dropout: 0.0
+  bias: "none"
+  use_rslora: false
+  random_state: 3407
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+
+training:
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 8
+  num_train_epochs: 2
+  max_steps: -1
+  learning_rate: 1.0e-4
+  warmup_ratio: 0.05
+  lr_scheduler_type: "cosine"
+  optim: "adamw_8bit"
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  bf16: true
+  fp16: false
+  packing: false
+  logging_steps: 5
+  eval_strategy: "steps"
+  eval_steps: 25
+  save_strategy: "no"
+  seed: 3407
+
+export:
+  push_lora_safetensors: true
+  push_merged_gguf: false          # Deferred until merged Qwen4 + Engram GGUF export is verified
+  gguf_quantization: "q4_k_m"
+  include_chat_template_in_repos: true
+  repo_naming:
+    lora_template: "{namespace}/{model_short}-{harness}-lora"
+    gguf_template: "{namespace}/{model_short}-{harness}-GGUF"
+    dataset_template: "{namespace}/{model_slug}-{harness}-sft"
+
+local_serving:
+  target_hardware: "Apple Mac Studio (M1 Max, 64GB unified RAM)"
+  endpoint: "http://localhost:8000/v1"
+  recommended_server: "llama-server"   # Day-0 llama.cpp / Unsloth Desktop support (Engram SSD offload optional)
+  official_base_gguf_repo: "unsloth/Qwen4-35B-A3B-GGUF"
+  recommended_base_quant: "UD-Q4_K_M"  # 35.18 GB total across 2 shards (~20-25 GB RAM w/ Engram offload)
+  context_size: 65536
+  sampling_general:
+    # Qwen4 recommended non-thinking mode (thinking mode: temp=1.0, top_p=0.95, top_k=20, min_p=0.0)
+    temperature: 0.7
+    top_p: 0.80
+    top_k: 20
+    min_p: 0.0
+  sampling_benchmark:
+    temperature: 0.0
+    top_p: 1.0
+    min_p: 0.0
