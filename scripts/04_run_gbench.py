@@ -159,11 +159,17 @@ def build_gbench_commands(
     skip_campaign: bool,
     skip_golden: bool,
     preflight_only: bool,
+    thinking_override: bool | None = None,
+    max_output_tokens_override: int | None = None,
 ) -> list[dict[str, Any]]:
     gb_cfg = harness_cfg["gbench"]
     tokenizer_id = base_cfg["model"]["id"]
-    max_tokens = int(gb_cfg.get("max_output_tokens", 2048))
-    thinking = bool(gb_cfg.get("thinking", False))
+    max_tokens = int(
+        max_output_tokens_override
+        if max_output_tokens_override is not None
+        else gb_cfg.get("max_output_tokens", 2048)
+    )
+    thinking = bool(gb_cfg.get("thinking", False) if thinking_override is None else thinking_override)
 
     def _base_cmd(step_results_dir: Path) -> list[str]:
         cmd = [
@@ -382,6 +388,24 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--skip-golden", action="store_true", help="Skip `--golden-only` deterministic smoke tests.")
     parser.add_argument("--preflight", action="store_true", help="Run `gbench --preflight` checks only (zero model calls).")
     parser.add_argument("--suites", nargs="*", default=None, help="Override list of gBench eval suites.")
+    parser.add_argument(
+        "--thinking",
+        action="store_true",
+        default=None,
+        help="Enable `--eval-thinking` on capability eval suites (e.g. for Qwen4 thinking-mode evaluation).",
+    )
+    parser.add_argument(
+        "--no-thinking",
+        dest="thinking",
+        action="store_false",
+        help="Force `--eval-thinking` off even if enabled in harness config.",
+    )
+    parser.add_argument(
+        "--max-output-tokens",
+        type=int,
+        default=None,
+        help="Override `--max-output-tokens` (e.g. 8192 or 16384 for thinking-mode evals).",
+    )
     parser.add_argument("--dry-run", action="store_true", help="Print exact gBench commands without running them.")
     parser.add_argument(
         "--compare",
@@ -485,6 +509,8 @@ def main() -> int:
         skip_campaign=args.skip_campaign,
         skip_golden=args.skip_golden,
         preflight_only=args.preflight,
+        thinking_override=args.thinking,
+        max_output_tokens_override=args.max_output_tokens,
     )
 
     step_results = [run_step(step, dry_run=args.dry_run) for step in commands]

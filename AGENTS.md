@@ -4,7 +4,7 @@ This repository implements a repeatable, harness-agnostic LoRA fine-tuning, `gBe
 - **`ornith-ai/Ornith-1.5-35B-A3B`** (`qwen3_5_moe`, default: `configs/base_model.yaml`, `--model-preset ornith`)
 - **`google/gemma-4-26B-A4B-it`** (`gemma4`, `configs/models/gemma4_26b_a4b.yaml`, `--model-preset gemma4`)
 - **`openbmb/MiniCPM5-15B-A2.5B`** (`minicpm5_moe`, `configs/models/minicpm5_15b_a2_5b.yaml`, `--model-preset minicpm5` — native BF16 LoRA on Colab A100 40GB via TRL/PEFT `transformers>=5.25.0`)
-- **`Qwen/Qwen4-35B-A3B`** (`qwen4_moe`, `configs/models/qwen4_35b_a3b.yaml` — Mac Studio `gBench` baseline target via `unsloth/Qwen4-35B-A3B-GGUF`; Colab training deferred due to 113.65 GB BF16 checkpoint incl. 20B Engram table)
+- **`Qwen/Qwen4-35B-A3B`** (`qwen4_moe`, `configs/models/qwen4_35b_a3b.yaml` — Option A single NVIDIA H200 141GB BF16 LoRA via `scripts/03_train_qwen4_h200.py`, dual thinking + non-thinking SFT via `Qwen4ChatEncoder.render_tokens_and_labels`, standalone F16 GGUF LoRA `--lora` for both 36GB MBP M3 Max `UD-IQ4_XS` and 64GB Mac Studio M1 Max `UD-Q4_K_XL` with Engram SSD offload)
 
 ## Mandatory Skill Activation
 Before running dataset preparation, Colab CPU/GPU jobs (`colab`), local `gBench` benchmarks (`gbench`), or Hugging Face releases, read and follow the workspace operator skill:

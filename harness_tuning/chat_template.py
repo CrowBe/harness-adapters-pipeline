@@ -7,10 +7,22 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from jinja2 import Undefined
+from jinja2 import Undefined, nodes
+from jinja2.ext import Extension
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 from harness_tuning.config import resolve_repo_path
+
+
+class _GenerationBlockExtension(Extension):
+    """Support HF Transformers' `{% generation %}...{% endgeneration %}` chat_template tag."""
+
+    tags = {"generation"}
+
+    def parse(self, parser):
+        lineno = next(parser.stream).lineno
+        body = parser.parse_statements(("name:endgeneration",), drop_needle=True)
+        return nodes.Scope(body).set_lineno(lineno)
 
 
 class TemplateRenderError(RuntimeError):
@@ -54,6 +66,7 @@ def build_jinja_template(template_source: str):
         trim_blocks=False,
         lstrip_blocks=False,
         undefined=Undefined,
+        extensions=[_GenerationBlockExtension],
     )
     env.globals["raise_exception"] = _raise_exception
     env.filters["tojson"] = _jinja_tojson
@@ -137,6 +150,8 @@ def render_and_validate_trajectory(
     strict_tool_schema: bool = True,
     template_style: str = "ornith",
     bos_token: str = "",
+    reasoning_effort: str | None = None,
+    preserve_thinking: bool | None = None,
 ) -> ValidationResult:
     """Render a conversation with the pinned chat_template.jinja and run strict model-aware checks."""
     errors: list[str] = []
@@ -151,7 +166,7 @@ def render_and_validate_trajectory(
     if assistant_turns == 0:
         errors.append("Conversation has zero assistant turns")
 
-    # Normalize optional keys for StrictUndefined Jinja safety across both Ornith and Gemma 4 templates
+    # Normalize optional keys for StrictUndefined Jinja safety across all templates
     render_messages: list[dict[str, Any]] = []
     for m in messages:
         copied = dict(m)
@@ -159,6 +174,12 @@ def render_and_validate_trajectory(
             copied.setdefault("reasoning_content", "")
             copied.setdefault("tool_calls", None)
         render_messages.append(copied)
+
+    thinking_enabled = reasoning_mode != "disabled"
+    resolved_effort: str | None = None
+    if template_style == "qwen4":
+        resolved_effort = "off" if not thinking_enabled else (reasoning_effort or "high")
+    resolved_preserve = thinking_enabled if preserve_thinking is None else preserve_thinking
 
     rendered = ""
     if not errors:
@@ -169,8 +190,9 @@ def render_and_validate_trajectory(
                 add_generation_prompt=False,
                 add_vision_id=False,
                 bos_token=bos_token,
-                enable_thinking=(reasoning_mode != "disabled"),
-                preserve_thinking=(reasoning_mode != "disabled"),
+                enable_thinking=thinking_enabled,
+                reasoning_effort=resolved_effort,
+                preserve_thinking=resolved_preserve,
             )
         except Exception as exc:  # noqa: BLE001
             errors.append(f"Jinja template render failed: {exc}")
@@ -203,6 +225,49 @@ def render_and_validate_trajectory(
                 if non_empty_thoughts:
                     errors.append(
                         f"reasoning_mode='disabled' violated: found {len(non_empty_thoughts)} non-empty Gemma 4 thought block(s)"
+                    )
+        elif template_style == "qwen4":
+            # Qwen4 (`qwen4_moe`) ChatML + Reasoning effort header + `<|im_start|>tool\n` turns +
+            # XML `<tool_call>\n<function=...>\n<parameter=...>`.
+            if rendered.count("<|im_start|>") != rendered.count("<|im_end|>"):
+                errors.append("Unbalanced <|im_start|> / <|im_end|> markers in rendered text")
+
+            expected_effort_hdr = f"Reasoning effort is set to {resolved_effort}."
+            if expected_effort_hdr not in rendered[:200]:
+                errors.append(f"Missing Qwen4 reasoning effort header ({expected_effort_hdr!r})")
+
+            assistant_bodies = re.findall(r"<\|im_start\|>assistant\n(.*?)<\|im_end\|>", rendered, flags=re.S)
+            if len(assistant_bodies) != assistant_turns:
+                errors.append(
+                    f"Rendered assistant turns ({len(assistant_bodies)}) != structured assistant turns ({assistant_turns})"
+                )
+
+            combined_assistant = "\n".join(assistant_bodies)
+            open_think = combined_assistant.count("<think>")
+            close_think = combined_assistant.count("</think>")
+            if open_think != close_think:
+                errors.append(f"Unbalanced <think> ({open_think}) vs </think> ({close_think}) in assistant turns")
+            if open_think < assistant_turns:
+                errors.append(
+                    f"Expected at least {assistant_turns} <think> blocks in assistant turns, found {open_think}"
+                )
+
+            open_tc = combined_assistant.count("<tool_call>")
+            close_tc = combined_assistant.count("</tool_call>")
+            open_fn = len(re.findall(r"<function=[^>]+>", combined_assistant))
+            close_fn = combined_assistant.count("</function>")
+            if open_tc != close_tc:
+                errors.append(f"Unbalanced <tool_call> ({open_tc}) vs </tool_call> ({close_tc})")
+            if open_fn != close_fn:
+                errors.append(f"Unbalanced <function=...> ({open_fn}) vs </function> ({close_fn})")
+            if open_tc != tool_count:
+                errors.append(f"Rendered <tool_call> count ({open_tc}) != structured tool_calls ({tool_count})")
+
+            if reasoning_mode == "disabled":
+                non_empty_thinks = re.findall(r"<think>\s*([^\s<][^<]*?)\s*</think>", combined_assistant)
+                if non_empty_thinks:
+                    errors.append(
+                        f"reasoning_mode='disabled' violated: found {len(non_empty_thinks)} non-empty <think> block(s)"
                     )
         elif template_style == "minicpm5":
             # MiniCPM5 (`minicpm5_moe`) ChatML + <think> + XML <function name="..."><param name="...">...</param></function>

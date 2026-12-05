@@ -197,6 +197,40 @@ def parse_args() -> argparse.Namespace:
         help="Override max estimated token filter (default: dataset.max_estimated_tokens).",
     )
     parser.add_argument(
+        "--reasoning-mode",
+        choices=["disabled", "concise", "preserve", "dual"],
+        default=None,
+        help=(
+            "Override harness reasoning_policy.mode. "
+            "`dual` emits thinking trajectories (using --think-base-mode) alongside paired "
+            "non-thinking (`disabled`) variants grouped together so train/val never leaks."
+        ),
+    )
+    parser.add_argument(
+        "--think-base-mode",
+        choices=["concise", "preserve"],
+        default="concise",
+        help="Reasoning mode for the thinking half when --reasoning-mode dual is used (default: concise).",
+    )
+    parser.add_argument(
+        "--reasoning-effort",
+        choices=["off", "low", "high", "xhigh"],
+        default=None,
+        help="Optional Qwen4 reasoning effort header for thinking rows (default: high when thinking, off when disabled).",
+    )
+    parser.add_argument(
+        "--max-think-chars",
+        type=int,
+        default=None,
+        help="Override reasoning_policy.max_think_chars when using concise/dual reasoning modes.",
+    )
+    parser.add_argument(
+        "--non-thinking-ratio",
+        type=float,
+        default=0.30,
+        help="Fraction of trajectories that also emit a paired non-thinking row in --reasoning-mode dual (default: 0.30).",
+    )
+    parser.add_argument(
         "--allow-undeclared-tools",
         action="store_true",
         help="Allow tool calls referencing tools not listed in harness YAML (default: strict reject).",
@@ -220,6 +254,17 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def _strip_reasoning_from_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return a copy of messages with assistant reasoning_content emptied for paired non-thinking rows."""
+    out: list[dict[str, Any]] = []
+    for m in messages:
+        copied = dict(m)
+        if copied.get("role") == "assistant":
+            copied["reasoning_content"] = ""
+        out.append(copied)
+    return out
+
+
 def main() -> int:
     args = parse_args()
     base_cfg = load_base_config(args.base_config)
@@ -227,19 +272,54 @@ def main() -> int:
 
     harness_name = harness_cfg["harness"]["name"]
     parser_name = harness_cfg["harness"]["parser"]
-    reasoning_mode = harness_cfg["reasoning_policy"]["mode"]
+    train_cfg = base_cfg.get("training", {})
+    reasoning_mode = (
+        args.reasoning_mode
+        or train_cfg.get("default_reasoning_mode")
+        or harness_cfg["reasoning_policy"]["mode"]
+    )
+    think_base_mode = (
+        args.think_base_mode
+        if args.reasoning_mode == "dual"
+        else train_cfg.get("default_think_base_mode", args.think_base_mode)
+    )
+    reasoning_effort = (
+        args.reasoning_effort
+        or train_cfg.get("default_reasoning_effort")
+        or ("off" if reasoning_mode == "disabled" else "high")
+    )
+    max_think_chars = (
+        args.max_think_chars
+        or train_cfg.get("default_max_think_chars")
+        or int(harness_cfg["reasoning_policy"].get("max_think_chars", 400))
+    )
+    non_thinking_ratio = (
+        args.non_thinking_ratio
+        if args.reasoning_mode == "dual"
+        else float(train_cfg.get("default_non_thinking_ratio", args.non_thinking_ratio))
+    )
+
+    # Apply effective parser reasoning policy (in `dual` mode, parse with think_base_mode first)
+    effective_harness_cfg = dict(harness_cfg)
+    effective_policy = dict(harness_cfg["reasoning_policy"])
+    effective_policy["mode"] = think_base_mode if reasoning_mode == "dual" else reasoning_mode
+    effective_policy["max_think_chars"] = int(max_think_chars)
+    effective_harness_cfg["reasoning_policy"] = effective_policy
+
     dataset_cfg = harness_cfg["dataset"]
     tpl_cfg = base_cfg["chat_template"]
     mask_cfg = tpl_cfg["response_only_masking"]
     template_style = tpl_cfg.get("template_style", "ornith")
     bos_token = tpl_cfg.get("bos_token", "")
     inline_masked_spans = mask_cfg.get("inline_masked_spans", [])
+    extra_instruction_parts = mask_cfg.get("extra_instruction_parts", [])
     model_id = base_cfg["model"]["id"]
     model_slug = base_cfg["model"].get("slug", model_id.split("/")[-1].lower())
 
     print(
         f"=== Gate 1 Dataset Prep | model={model_id} ({template_style}) | "
-        f"harness={harness_name} | parser={parser_name} | reasoning={reasoning_mode} ==="
+        f"harness={harness_name} | parser={parser_name} | reasoning={reasoning_mode} "
+        f"(effort={reasoning_effort}, max_think_chars={max_think_chars}) ==="
     )
 
     # 1. Verify pinned chat template
@@ -253,7 +333,7 @@ def main() -> int:
 
     # 2. Discover & parse input files
     files = discover_input_files(
-        harness_cfg=harness_cfg,
+        harness_cfg=effective_harness_cfg,
         explicit_inputs=args.input,
         from_harness_hub=args.from_harness_hub,
         hf_datasets=args.hf_dataset,
@@ -279,7 +359,7 @@ def main() -> int:
     parse_errors: list[dict[str, str]] = []
     for f in files:
         try:
-            parsed = trace_parser.parse_file(f, harness_cfg)
+            parsed = trace_parser.parse_file(f, effective_harness_cfg)
             raw_trajectories.extend(parsed)
         except Exception as exc:  # noqa: BLE001
             parse_errors.append({"file": str(f), "error": str(exc)})
@@ -293,80 +373,93 @@ def main() -> int:
     dedup = bool(dataset_cfg.get("deduplicate_by_hash", True))
 
     seen_hashes: set[str] = set()
-    valid_rows: list[dict[str, Any]] = []
+    # Map group_id -> list of emitted rows (1 row normally, or [thinking, non-thinking] in `dual` mode)
+    grouped_rows: dict[str, list[dict[str, Any]]] = {}
     rejected: list[dict[str, Any]] = []
     sample_audits: list[dict[str, Any]] = []
     total_tool_calls = 0
     est_token_counts: list[int] = []
+    thinking_row_count = 0
+    non_thinking_row_count = 0
+    dual_rng = random.Random(int(dataset_cfg.get("split_seed", 3407)) + 17)
 
-    for traj in raw_trajectories:
-        non_system_turns = [m for m in traj.messages if m.get("role") != "system"]
-        if len(non_system_turns) < min_turns:
-            rejected.append({"id": traj.trajectory_id, "reason": f"fewer than {min_turns} non-system turns"})
-            continue
-
-        h = traj.content_hash()
-        if dedup and h in seen_hashes:
-            rejected.append({"id": traj.trajectory_id, "reason": "duplicate_hash"})
-            continue
-
+    def _validate_and_build_row(
+        *,
+        row_id: str,
+        group_id: str,
+        traj,
+        messages: list[dict[str, Any]],
+        row_mode: str,
+        row_effort: str,
+        row_preserve: bool,
+    ) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+        nonlocal total_tool_calls
         val = render_and_validate_trajectory(
-            messages=traj.messages,
+            messages=messages,
             tools=traj.tools,
             template=template,
-            reasoning_mode=reasoning_mode,
+            reasoning_mode=row_mode,
             strict_tool_schema=(not args.allow_undeclared_tools),
             template_style=template_style,
             bos_token=bos_token,
+            reasoning_effort=row_effort if template_style == "qwen4" else None,
+            preserve_thinking=row_preserve,
         )
         if not val.valid:
-            rejected.append({"id": traj.trajectory_id, "reason": "template_or_tool_error", "errors": val.errors})
-            continue
+            return None, {"id": row_id, "reason": "template_or_tool_error", "errors": val.errors}
 
         if val.estimated_tokens > max_tokens:
-            rejected.append(
-                {
-                    "id": traj.trajectory_id,
-                    "reason": f"estimated_tokens ({val.estimated_tokens}) > max_tokens ({max_tokens})",
-                }
-            )
-            continue
+            return None, {
+                "id": row_id,
+                "reason": f"estimated_tokens ({val.estimated_tokens}) > max_tokens ({max_tokens})",
+            }
 
         mask_report = verify_response_only_masking(
             rendered_text=val.rendered_text,
             instruction_part=mask_cfg["instruction_part"],
             response_part=mask_cfg["response_part"],
             inline_masked_spans=inline_masked_spans,
+            extra_instruction_parts=extra_instruction_parts,
         )
         if not mask_report.valid:
-            rejected.append({"id": traj.trajectory_id, "reason": "masking_error", "errors": mask_report.errors})
-            continue
+            return None, {"id": row_id, "reason": "masking_error", "errors": mask_report.errors}
 
-        seen_hashes.add(h)
         total_tool_calls += val.tool_call_count
         est_token_counts.append(val.estimated_tokens)
 
+        row_thinking = row_mode != "disabled"
+        non_empty_think_turns = sum(
+            1
+            for m in messages
+            if m.get("role") == "assistant" and str(m.get("reasoning_content") or "").strip()
+        )
         row = {
-            "id": traj.trajectory_id,
+            "id": row_id,
+            "group_id": group_id,
             "harness": traj.harness,
             "source": traj.source,
-            "messages": traj.messages,
+            "reasoning_mode": row_mode,
+            "enable_thinking": row_thinking,
+            "reasoning_effort": row_effort,
+            "preserve_thinking": row_preserve,
+            "messages": messages,
             "tools": traj.tools,
             "text": val.rendered_text,
             "stats": {
                 "assistant_turns": val.assistant_turn_count,
+                "thinking_turns": non_empty_think_turns,
                 "tool_calls": val.tool_call_count,
                 "estimated_tokens": val.estimated_tokens,
                 "unmasked_char_ratio": round(mask_report.unmasked_ratio, 4),
             },
             "metadata": traj.metadata,
         }
-        valid_rows.append(row)
-
         if len(sample_audits) < args.sample_audit_count:
             sample_audits.append(
                 {
-                    "id": traj.trajectory_id,
+                    "id": row_id,
+                    "reasoning_mode": row_mode,
+                    "reasoning_effort": row_effort,
                     "assistant_spans": mask_report.assistant_spans,
                     "user_or_tool_spans": mask_report.user_or_tool_spans,
                     "unmasked_ratio": round(mask_report.unmasked_ratio, 4),
@@ -381,6 +474,65 @@ def main() -> int:
                     ],
                 }
             )
+        return row, None
+
+    for traj in raw_trajectories:
+        non_system_turns = [m for m in traj.messages if m.get("role") != "system"]
+        if len(non_system_turns) < min_turns:
+            rejected.append({"id": traj.trajectory_id, "reason": f"fewer than {min_turns} non-system turns"})
+            continue
+
+        h = traj.content_hash()
+        if dedup and h in seen_hashes:
+            rejected.append({"id": traj.trajectory_id, "reason": "duplicate_hash"})
+            continue
+
+        group_id = traj.trajectory_id
+        primary_mode = think_base_mode if reasoning_mode == "dual" else reasoning_mode
+        primary_effort = "off" if primary_mode == "disabled" else reasoning_effort
+        primary_preserve = primary_mode != "disabled"
+
+        row, err = _validate_and_build_row(
+            row_id=traj.trajectory_id,
+            group_id=group_id,
+            traj=traj,
+            messages=traj.messages,
+            row_mode=primary_mode,
+            row_effort=primary_effort,
+            row_preserve=primary_preserve,
+        )
+        if err is not None:
+            rejected.append(err)
+            continue
+
+        assert row is not None
+        seen_hashes.add(h)
+        grouped_rows.setdefault(group_id, []).append(row)
+        if row["enable_thinking"]:
+            thinking_row_count += 1
+        else:
+            non_thinking_row_count += 1
+
+        # In `dual` mode, emit a paired non-thinking (`effort=off`) row for a deterministic subset
+        # so the resulting adapter stays sharp with both thinking ON and thinking OFF.
+        if reasoning_mode == "dual" and non_thinking_ratio > 0 and dual_rng.random() < non_thinking_ratio:
+            nt_msgs = _strip_reasoning_from_messages(traj.messages)
+            nt_row, nt_err = _validate_and_build_row(
+                row_id=f"{traj.trajectory_id}__nothink",
+                group_id=group_id,
+                traj=traj,
+                messages=nt_msgs,
+                row_mode="disabled",
+                row_effort="off",
+                row_preserve=False,
+            )
+            if nt_row is not None:
+                grouped_rows[group_id].append(nt_row)
+                non_thinking_row_count += 1
+            elif nt_err is not None:
+                rejected.append(nt_err)
+
+    valid_rows = [r for rows in grouped_rows.values() for r in rows]
 
     # 4. Quarantine malformed raw traces vs fail fast if nothing valid
     quarantined_raw = [
@@ -395,21 +547,23 @@ def main() -> int:
             print(json.dumps(rejected[:5], indent=2), file=sys.stderr)
         return 1
 
-    # 5. Deterministic train / validation split
+    # 5. Group-aware deterministic train / validation split (prevents dual-mode train/val leakage)
     rng = random.Random(int(dataset_cfg.get("split_seed", 3407)))
-    shuffled = list(valid_rows)
-    rng.shuffle(shuffled)
+    group_ids = list(grouped_rows.keys())
+    rng.shuffle(group_ids)
 
     val_ratio = float(dataset_cfg.get("val_ratio", 0.15))
     min_val = int(dataset_cfg.get("min_val_examples", 1))
-    if len(shuffled) >= 2:
-        val_count = max(min_val, int(round(len(shuffled) * val_ratio)))
-        val_count = min(val_count, len(shuffled) - 1)
+    if len(group_ids) >= 2:
+        val_group_count = max(min_val, int(round(len(group_ids) * val_ratio)))
+        val_group_count = min(val_group_count, len(group_ids) - 1)
     else:
-        val_count = 0
+        val_group_count = 0
 
-    val_rows = shuffled[:val_count]
-    train_rows = shuffled[val_count:]
+    val_groups = set(group_ids[:val_group_count])
+    val_rows = [r for gid in group_ids[:val_group_count] for r in grouped_rows[gid]]
+    train_rows = [r for gid in group_ids[val_group_count:] for r in grouped_rows[gid]]
+    rng.shuffle(train_rows)
 
     default_out = Path(dataset_cfg["output_dir"]) / model_slug
     out_dir = resolve_repo_path(args.output_dir or default_out)
@@ -424,20 +578,26 @@ def main() -> int:
             if not raw_line.strip():
                 continue
             row = json.loads(raw_line)
+            row_mode = row.get("reasoning_mode", reasoning_mode)
+            row_effort = row.get("reasoning_effort")
+            row_preserve = row.get("preserve_thinking")
             val_check = render_and_validate_trajectory(
                 messages=row["messages"],
                 tools=row.get("tools"),
                 template=template,
-                reasoning_mode=reasoning_mode,
+                reasoning_mode=row_mode,
                 strict_tool_schema=(not args.allow_undeclared_tools),
                 template_style=template_style,
                 bos_token=bos_token,
+                reasoning_effort=row_effort if template_style == "qwen4" else None,
+                preserve_thinking=row_preserve,
             )
             mask_check = verify_response_only_masking(
                 rendered_text=row.get("text", ""),
                 instruction_part=mask_cfg["instruction_part"],
                 response_part=mask_cfg["response_part"],
                 inline_masked_spans=inline_masked_spans,
+                extra_instruction_parts=extra_instruction_parts,
             )
             if not val_check.valid or not mask_check.valid or val_check.rendered_text != row.get("text"):
                 emitted_errors.append(
@@ -466,11 +626,18 @@ def main() -> int:
         "harness": harness_name,
         "base_model": base_cfg["model"]["id"],
         "reasoning_mode": reasoning_mode,
+        "think_base_mode": think_base_mode if reasoning_mode == "dual" else None,
+        "reasoning_effort": reasoning_effort,
+        "max_think_chars": max_think_chars,
         "input_file_count": len(files),
         "input_files_sample": [str(f) for f in files[:20]],
         "counts": {
             "raw_parsed": len(raw_trajectories),
+            "unique_groups": len(grouped_rows),
+            "val_groups": len(val_groups),
             "valid_total": len(valid_rows),
+            "thinking_rows": thinking_row_count,
+            "non_thinking_rows": non_thinking_row_count,
             "train": len(train_rows),
             "val": len(val_rows),
             "rejected_total": len(rejected),
@@ -498,7 +665,10 @@ def main() -> int:
     )
 
     print(f"\n[ok] Wrote dataset splits to: {out_dir}")
-    print(f"     train.jsonl: {len(train_rows)} rows | val.jsonl: {len(val_rows)} rows")
+    print(
+        f"     train.jsonl: {len(train_rows)} rows | val.jsonl: {len(val_rows)} rows "
+        f"(thinking={thinking_row_count}, non_thinking={non_thinking_row_count}, groups={len(grouped_rows)})"
+    )
     print(
         f"     tool calls validated: {total_tool_calls} | filtered/rejected raw: {len(rejected)} "
         f"(breakdown: {rejected_by_reason})"

@@ -74,6 +74,25 @@ After the pending Mac Studio `gBench` comparison, evaluate base Gemma and the ex
 
 ---
 
+## 2026-12-05 — Promoted `Qwen/Qwen4-35B-A3B` to Option A (Single H200 141GB BF16 LoRA, Dual Thinking + Non-Thinking)
+- **Fixed Qwen4 masking & chat-template validation:**
+  - Added `extra_instruction_parts` support in `harness_tuning/masking.py` so Qwen4's `<|im_start|>tool\n` turns are 100% masked out of training loss (never leaking into assistant spans).
+  - Added HF `{% generation %}...{% endgeneration %}` Jinja2 extension + `qwen4` validation branch (`Reasoning effort is set to <effort>.`, balanced `<think>` / `<tool_call>` / `<function=...>`) in `harness_tuning/chat_template.py`.
+  - Added `--reasoning-mode dual` (`concise` thinking `effort=high` + 30% paired `disabled` `effort=off`, group-split so train/val never leaks) to `scripts/01_prepare_dataset.py` and `--thinking` / `--max-output-tokens` flags to `scripts/04_run_gbench.py`.
+- **Built Option A H200 training & export pipeline (`scripts/03_train_qwen4_h200.py` + `configs/models/qwen4_35b_a3b.yaml`):**
+  - Pre-tokenizes before loading the 105.84 GiB BF16 model using Qwen4's canonical `tiktoken` encoder (`Qwen4ChatEncoder.render_tokens_and_labels`), enforcing `allow_special=False` anti-injection and exact `-100` labels on system, user, `<|im_start|>tool`, and prefilled `<think>`/`</think>` tags.
+  - Targets `GGUF_LORA_TARGET_REGEX` across all 40 language layers (`self_attn.{q,k,v,o}_proj` on 10 QSA layers + `linear_attn.out_proj` on 30 Gated DeltaNet layers + `mlp.shared_expert.{gate,up,down}_proj` on all 40 layers, freezing vision, 256 routed experts, 20B Engram, and Gated DeltaNet fused `_SHARED_INPUT_MERGES` projections).
+- **Gate 1 (Local, $0):** Passed `100%` (`0` emitted errors) on `252` curated `harness-hub` + seed files → **`241` rows (`204` train / `37` val; `192` thinking `effort=high` + `49` paired non-thinking `effort=off`, `192` leak-free trajectory groups, `2,413` validated tool calls)** written to `data/processed/pi/qwen4-35b-a3b/` and uploaded to private dataset `CrowBe/qwen4-35b-a3b-pi-think-sft`.
+- **Gate 2 (Local CPU preflight + synthetic GGUF LoRA check, $0):**
+  - `scripts/03_train_qwen4_h200.py --dry-run-preflight` passed `exit 0` (`transformers>=5.26.0`, `tiktoken`, `xgrammar`): `204/204` train (`min=866 / p50=5,886 / p95=8,192 / max=8,192`, `63.6%` mean trainable ratio) and `37/37` val (`min=3,537 / p50=5,903 / p95=8,182 / max=8,192`, `66.2%` mean trainable ratio), `0` dropped rows.
+  - Synthetic PEFT adapter matching `GGUF_LORA_TARGET_REGEX` converted cleanly (`RC=0`, `22/22` tensors) via mainline `llama.cpp/convert_lora_to_gguf.py --base-model-id Qwen/Qwen4-35B-A3B --outtype f16` → verified standalone `--lora` GGUF path for both 36GB MBP M3 Max (`UD-IQ4_XS`) and 64GB Mac Studio M1 Max (`UD-Q4_K_XL`).
+- **Colab GPU Probe (`360.52` CU remaining, `0` CU spent):**
+  - Verified `Qwen4MoePreTrainedModel._no_placement_params` supports native CPU-offload of the 20B Engram (`~64 GiB` GPU BF16 or `~34 GiB` GPU FP8 on Hopper/Blackwell with all LoRA targets still full BF16); added `--engram-cpu-offload` to `scripts/03_train_qwen4_h200.py`.
+  - Probed Colab accelerators directly: `G4` (96GB Blackwell) and `H100` rejected (no account entitlement / 503); `A100` / `A100 --high-mem` hit intermittent `503 Service Unavailable` (and Colab A100 40GB cannot hold the ~64 GiB BF16 backbone). Confirmed single cloud H200 (141 GB) — or an 80–96 GB GPU with `--engram-cpu-offload` — is the cleanest Option A path.
+- **Next:** Gate 3 confirmation for single H200 141GB run (`CrowBe/Qwen4-35B-A3B-pi-think-lora` + `CrowBe/Qwen4-35B-A3B-pi-think-GGUF`) and/or baseline `gBench` on Mac Studio / MBP.
+
+---
+
 ## Experiment Table (Template for Upcoming Runs)
 
 | Run ID | Date | Base Model | Harness | Dataset Version / Size | LoRA Config | Colab GPU / Run Time | Train / Val Loss | `golden_set` | `mcp_atlas` | `gorilla_apibench` | `t_eval` | `terminal_bench` | Agentic tok/s | Decision |
@@ -84,4 +103,5 @@ After the pending Mac Studio `gBench` comparison, evaluate base Gemma and the ex
 | `gemma4-pi-r01` | 2026-11-30 | `Gemma-4-26B-A4B-it` | `pi` | `v1` (187 train / 33 val) | `4-bit QLoRA`, `r=16`, `a=32`, `seq=6144` | A100 40GB (51.0 min / 6.94 CU) | `0.6874` / `0.5547` | TBD | TBD | TBD | TBD | TBD | TBD | Awaiting gBench |
 | `minicpm5-base` | TBD | `MiniCPM5-15B-A2.5B` | `pi` | N/A (Base Q4_K_M / Q8_0) | Base | N/A | N/A | TBD | TBD | TBD | TBD | TBD | TBD | Baseline |
 | `minicpm5-pi-r01` | TBD | `MiniCPM5-15B-A2.5B` | `pi` | `v1` (132 train / 23 val) | `bf16` TRL/PEFT, `r=16`, `a=32`, `seq=6144` | A100 40GB (TBD min) | TBD / TBD | TBD | TBD | TBD | TBD | TBD | TBD | Gate 1 & 2 passed; awaiting Gate 3 |
-| `qwen4-base` | TBD | `Qwen4-35B-A3B` | `pi` | N/A (`UD-Q4_K_M`) | Base (eval bar only) | N/A | N/A | TBD | TBD | TBD | TBD | TBD | TBD | Baseline bar |
+| `qwen4-base` | TBD | `Qwen4-35B-A3B` | `pi` | N/A (`UD-IQ4_XS` / `UD-Q4_K_XL`) | Base | N/A | N/A | TBD | TBD | TBD | TBD | TBD | TBD | Baseline bar |
+| `qwen4-pi-think-r01` | TBD | `Qwen4-35B-A3B` | `pi` | `v1-dual` (204 train / 37 val; 192 think + 49 no-think) | `bf16` TRL/PEFT `gguf_lora`, `r=32`, `a=64`, `seq=8192` | H200 141GB (TBD min) | TBD / TBD | TBD | TBD | TBD | TBD | TBD | TBD | Gate 1 & 2 passed; awaiting H200 Gate 3 |

@@ -116,21 +116,27 @@ def verify_response_only_masking(
     instruction_part: str = "<|im_start|>user\n",
     response_part: str = "<|im_start|>assistant\n",
     inline_masked_spans: list[tuple[str, str]] | list[list[str]] | None = None,
+    extra_instruction_parts: list[str] | None = None,
 ) -> MaskVerificationReport:
     """
     Simulate Unsloth's `train_on_responses_only(instruction_part, response_part)` plus optional
+    `extra_instruction_parts` (e.g. Qwen4's `<|im_start|>tool\\n` turn header) and
     `inline_masked_spans` (required for Gemma 4's inline `<|tool_response>...<tool_response|>`)
     and verify that:
       1. System prompt / tool declarations before the first user/model delimiter are 100% masked.
       2. Every user prompt and every tool response block is 100% masked.
       3. Only model/assistant generations carry loss.
-      4. Zero `<tool_response>` or `<|tool_response>` leaks into any unmasked span.
+      4. Zero `<tool_response>`, `<|tool_response>`, or masked turn headers leak into any unmasked span.
     """
     errors: list[str] = []
     spans: list[MaskSpan] = []
     norm_inline: list[tuple[str, str]] = [
         (pair[0], pair[1]) for pair in (inline_masked_spans or []) if len(pair) == 2
     ]
+    masked_headers: list[str] = [instruction_part]
+    for part in extra_instruction_parts or []:
+        if part and part not in masked_headers:
+            masked_headers.append(part)
 
     if not rendered_text:
         return MaskVerificationReport(
@@ -145,14 +151,22 @@ def verify_response_only_masking(
         )
 
     events: list[tuple[int, str, int]] = []
-    for kind, needle in (("user", instruction_part), ("assistant", response_part)):
+    for needle in masked_headers:
         start = 0
         while True:
             idx = rendered_text.find(needle, start)
             if idx == -1:
                 break
-            events.append((idx, kind, len(needle)))
+            events.append((idx, "user", len(needle)))
             start = idx + len(needle)
+
+    start = 0
+    while True:
+        idx = rendered_text.find(response_part, start)
+        if idx == -1:
+            break
+        events.append((idx, "assistant", len(response_part)))
+        start = idx + len(response_part)
 
     events.sort(key=lambda item: item[0])
 
@@ -210,10 +224,11 @@ def verify_response_only_masking(
                         errors.append(
                             f"CRITICAL: tool_response leaked into unmasked assistant span [{sp.char_start}:{sp.char_end}]"
                         )
-                    if instruction_part in chunk:
-                        errors.append(
-                            f"CRITICAL: {instruction_part!r} leaked into unmasked assistant span [{sp.char_start}:{sp.char_end}]"
-                        )
+                    for hdr in masked_headers:
+                        if hdr in chunk:
+                            errors.append(
+                                f"CRITICAL: {hdr!r} leaked into unmasked assistant span [{sp.char_start}:{sp.char_end}]"
+                            )
         else:
             segment = rendered_text[pos:end]
             masked_chars += len(segment)

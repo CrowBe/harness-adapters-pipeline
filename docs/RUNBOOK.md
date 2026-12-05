@@ -6,7 +6,50 @@ This runbook walks through every step of fine-tuning, evaluating, and publishing
 Every script defaults to `ornith-ai/Ornith-1.5-35B-A3B` (`configs/base_model.yaml`, `--model-preset ornith`). Other configured models:
 - **`google/gemma-4-26B-A4B-it`** (~52GB BF16 / ~16.8GB `Q4_K_M`, 8192 seq budget): `--base-config configs/models/gemma4_26b_a4b.yaml` / `--model-preset gemma4`
 - **`openbmb/MiniCPM5-15B-A2.5B`** (~28GB BF16 — fits native BF16 LoRA on Colab A100 40GB; 8.5GB `Q4_K_M` / 14.9GB `Q8_0`, 524K context): `--base-config configs/models/minicpm5_15b_a2_5b.yaml` / `--model-preset minicpm5`
-- **`Qwen/Qwen4-35B-A3B`** (`gBench` baseline target via `unsloth/Qwen4-35B-A3B-GGUF` `UD-Q4_K_M` 35.2GB; Colab LoRA deferred due to 113.65GB BF16 checkpoint w/ 20B Engram table): `--base-config configs/models/qwen4_35b_a3b.yaml`
+- **`Qwen/Qwen4-35B-A3B`** (~105.8 GiB BF16 incl. 20B Engram — Option A single **NVIDIA H200 141GB** BF16 LoRA via `scripts/03_train_qwen4_h200.py`; runs locally on **36GB MBP M3 Max** via `UD-IQ4_XS` and **64GB Mac Studio M1 Max** via `UD-Q4_K_XL` w/ Engram SSD offload + MTP): `--base-config configs/models/qwen4_35b_a3b.yaml`
+
+```bash
+# Example Qwen4-35B-A3B end-to-end flow (Option A: H200 141GB BF16 LoRA, dual thinking + non-thinking):
+# 1. Gate 1 (Local, $0): Build dual thinking (70% concise effort=high) + non-thinking (30% effort=off) Pi SFT dataset
+uv run python scripts/01_prepare_dataset.py \
+  --base-config configs/models/qwen4_35b_a3b.yaml \
+  --harness pi --from-harness-hub --include-seed \
+  --push-to-hub "$HF_NAMESPACE/qwen4-35b-a3b-pi-think-sft"
+
+# 2. Gate 2 (Local/CPU preflight, $0): Verify canonical tiktoken Qwen4ChatEncoder & -100 masking
+uv run --with tiktoken --with xgrammar --with "transformers>=5.26.0" python scripts/03_train_qwen4_h200.py \
+  --harness pi --local-dataset-dir data/processed/pi/qwen4-35b-a3b \
+  --lora-repo "$HF_NAMESPACE/Qwen4-35B-A3B-pi-think-lora" \
+  --gguf-repo "$HF_NAMESPACE/Qwen4-35B-A3B-pi-think-GGUF" --dry-run-preflight
+
+# 3. Step 4 (Single NVIDIA H200 141GB on RunPod / Modal / Prime Intellect / HF Jobs — requires Gate 3 confirmation):
+#    pip install -U "transformers>=5.26.0" peft accelerate bitsandbytes datasets huggingface_hub hf_transfer tiktoken xgrammar
+python scripts/03_train_qwen4_h200.py \
+  --harness pi \
+  --dataset-repo "$HF_NAMESPACE/qwen4-35b-a3b-pi-think-sft" \
+  --lora-repo "$HF_NAMESPACE/Qwen4-35B-A3B-pi-think-lora" \
+  --gguf-repo "$HF_NAMESPACE/Qwen4-35B-A3B-pi-think-GGUF" \
+  --max-seq-length 8192 --lora-r 32 --lora-alpha 64 --epochs 2 --batch-size 1 --grad-accum 8 --lr 5e-5
+
+# 4a. Serve on 36GB MacBook Pro M3 Max (UD-IQ4_XS: 20.5GB active + 11.5GB Engram on SSD, MTP on):
+#     Add `--lora Qwen4-35B-A3B-pi-think-lora-F16.gguf` for adapted runs; add `--reasoning off` for non-thinking.
+# llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS \
+#   --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU \
+#   --spec-type draft-mtp --spec-draft-n-max 1 \
+#   --host 127.0.0.1 --port 8000 -c 32768 --jinja \
+#   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+
+# 4b. Serve on 64GB Mac Studio M1 Max (UD-Q4_K_XL: 24.7GB active + Engram on SSD or --ple Q8_0, MTP on):
+# llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL \
+#   --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU \
+#   --spec-type draft-mtp --spec-draft-n-max 1 \
+#   --host 127.0.0.1 --port 8000 -c 65536 --jinja \
+#   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+
+# 5. Paired gBench evaluation (thinking ON and/or thinking OFF):
+uv run python scripts/04_run_gbench.py --base-config configs/models/qwen4_35b_a3b.yaml --harness pi --label baseline --thinking --max-output-tokens 8192
+uv run python scripts/04_run_gbench.py --base-config configs/models/qwen4_35b_a3b.yaml --harness pi --label adapted --thinking --max-output-tokens 8192
+```
 
 ```bash
 # Example MiniCPM5-15B-A2.5B end-to-end flow (native BF16 on A100 40GB):
@@ -18,10 +61,6 @@ colab run --gpu A100 scripts/03_train_unsloth_colab.py --model-preset minicpm5 -
 uv run python scripts/04_run_gbench.py --base-config configs/models/minicpm5_15b_a2_5b.yaml --harness pi --label baseline
 uv run python scripts/04_run_gbench.py --base-config configs/models/minicpm5_15b_a2_5b.yaml --harness pi --label adapted
 uv run python scripts/05_prepare_hf_release.py --base-config configs/models/minicpm5_15b_a2_5b.yaml --harness pi --namespace "$HF_NAMESPACE"
-
-# Example Qwen4-35B-A3B baseline bar on Mac Studio (eval baseline only):
-# llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M --host 127.0.0.1 --port 8000 -c 65536 --jinja
-uv run python scripts/04_run_gbench.py --base-config configs/models/qwen4_35b_a3b.yaml --harness pi --label baseline
 ```
 
 ```bash
