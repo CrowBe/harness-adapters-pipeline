@@ -67,9 +67,10 @@ def is_docker_running() -> bool:
     return proc.returncode == 0
 
 
-def query_local_server_models(endpoint: str) -> list[str]:
+def query_local_server_models(endpoint: str, api_key: str | None = None) -> list[str]:
     url = endpoint.rstrip("/") + "/models"
-    resp = requests.get(url, timeout=5)
+    headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+    resp = requests.get(url, headers=headers, timeout=5)
     resp.raise_for_status()
     payload = resp.json()
     return [item["id"] for item in payload.get("data", []) if isinstance(item, dict) and "id" in item]
@@ -380,6 +381,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--base-config", default="configs/base_model.yaml")
     parser.add_argument("--label", choices=["baseline", "adapted"], default="baseline")
     parser.add_argument("--endpoint", default=None, help="Override OpenAI-compatible server URL.")
+    parser.add_argument("--api-key", default=None, help="Optional Bearer API key for authenticated remote servers (falls back to OPENAI_API_KEY).")
     parser.add_argument("--model-id", default=None, help="Logical model ID for gBench metadata (default: base model or served ID).")
     parser.add_argument("--served-model-id", default=None, help="Exact model ID returned by /v1/models if different from --model-id.")
     parser.add_argument("--eval-limit", type=int, default=None, help="Optional cap on total samples per suite.")
@@ -455,8 +457,9 @@ def main() -> int:
     model_id = args.model_id
     served_model_id = args.served_model_id
     if not args.dry_run:
+        api_key = args.api_key or os.getenv("OPENAI_API_KEY")
         try:
-            served = query_local_server_models(endpoint)
+            served = query_local_server_models(endpoint, api_key=api_key)
             print(f"[ok] Local server reachable at {endpoint} | models={served}")
             if not served:
                 print("[FAIL] Server returned zero models at /v1/models.", file=sys.stderr)

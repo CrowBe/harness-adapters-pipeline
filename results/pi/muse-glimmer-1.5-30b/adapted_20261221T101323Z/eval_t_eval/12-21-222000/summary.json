@@ -1,0 +1,306 @@
+{
+  "timestamp": "12-21-222000",
+  "results_dir": "/home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/adapted_20261221T101323Z/eval_t_eval/12-21-222000",
+  "total_configurations": 1,
+  "successful_configurations": 1,
+  "failed_configurations": 0,
+  "models": [
+    {
+      "eval_limit_plan": {
+        "limit": 25,
+        "samples": 25,
+        "per_setting": {
+          "instruct": 2,
+          "plan_str": 2,
+          "plan_json": 1,
+          "reason_str": 1,
+          "retrieve_str": 2,
+          "understand_str": 2,
+          "rru_json": 2,
+          "review_str": 2,
+          "instruct_zh": 2,
+          "plan_str_zh": 1,
+          "plan_json_zh": 2,
+          "reason_str_zh": 1,
+          "retrieve_str_zh": 1,
+          "understand_str_zh": 1,
+          "rru_json_zh": 2,
+          "review_str_zh": 1
+        },
+        "attempts_per_sample": 1,
+        "generations": 25
+      },
+      "benchmark_type": "eval",
+      "eval_name": "t_eval",
+      "model_name": "Muse-Glimmer-1.5-30B-pi-GGUF-s06",
+      "thinking": true,
+      "total_questions": 25,
+      "correct_answers": 21,
+      "failed_requests": 0,
+      "empty_responses": 0,
+      "truncated_responses": 0,
+      "non_convergent_responses": 0,
+      "genuinely_truncated": 0,
+      "max_tokens_sent": [
+        8192
+      ],
+      "over_context_prompts": 0,
+      "timed_out_requests": 0,
+      "looping_responses": 0,
+      "discarded_outputs": 0,
+      "answer_in_thinking": 0,
+      "answer_in_thinking_of": 25,
+      "answer_in_thinking_rate": 0.0,
+      "request_timeout_s": 2224,
+      "decode_tok_s": {
+        "observed_median": 18.8,
+        "assumed_floor": 8.0
+      },
+      "tool_rounds": null,
+      "scoring_mode": "deterministic",
+      "judge_failures": 0,
+      "judge_outages": 0,
+      "judge_outage_rate": 0.0,
+      "scoring_excluded": 0,
+      "response_health": {
+        "ok": 25
+      },
+      "attempts": null,
+      "accuracy": 85.53,
+      "category_accuracy": {},
+      "status": "success",
+      "status_reason": null,
+      "duration_s": 1558.53,
+      "gemini_cascade": [
+        "gemini-3.8-flash",
+        "gemini-3.7-flash",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash",
+        "gemini-3.1-pro-preview"
+      ],
+      "gemini_cascade_source": "default",
+      "decoding_penalties": null,
+      "temperature": 1.0,
+      "temperature_source": "thinking",
+      "official_sampling": {
+        "reference": "open-compass/T-Eval@58f22406404d test.py infer (llm.chat(..., do_sample=False); HFTransformerCasualLM max_new_tokens=512)",
+        "temperature": 0.0,
+        "send_temperature": true,
+        "params": {},
+        "temperature_source": "thinking",
+        "temperature_matches_official": false,
+        "max_tokens": 512,
+        "max_tokens_applied": false,
+        "max_tokens_note": "official cap not applied to reasoning: it was defined for non-reasoning generation",
+        "max_tokens_sent": 8192
+      },
+      "max_output_tokens_note": "official cap not applied to reasoning: it was defined for non-reasoning generation (the official harness sends max_tokens=512); each request was sent this run's budget, --max-output-tokens 8192",
+      "replies_at_official_max_tokens": 0,
+      "file_status": {
+        "instruct": "success",
+        "plan_str": "success",
+        "plan_json": "success",
+        "reason_str": "success",
+        "retrieve_str": "success",
+        "understand_str": "success",
+        "rru_json": "success",
+        "review_str": "success",
+        "instruct_zh": "success",
+        "plan_str_zh": "success",
+        "plan_json_zh": "success",
+        "reason_str_zh": "success",
+        "retrieve_str_zh": "success",
+        "understand_str_zh": "success",
+        "rru_json_zh": "success",
+        "review_str_zh": "success"
+      },
+      "overall_zh": 79.93,
+      "dimension_scores": {
+        "instruct": 100.0,
+        "plan": 81.31,
+        "reason": 56.85,
+        "retrieve": 100.0,
+        "understand": 75.0,
+        "review": 100.0
+      },
+      "dimension_scores_zh": {
+        "instruct": 100.0,
+        "plan": 70.83,
+        "reason": 58.77,
+        "retrieve": 75.0,
+        "understand": 75.0,
+        "review": 100.0
+      },
+      "t_eval_file_metrics": {
+        "instruct": {
+          "string_format_metric": 1.0,
+          "string_args_em_metric": 1.0,
+          "json_format_metric": NaN,
+          "json_args_em_metric": NaN
+        },
+        "plan_str": {
+          "precision": 0.611111111111111,
+          "recall": 0.6444444444444444,
+          "f1_score": 0.6262626262626262,
+          "parse_rate": 1.0
+        },
+        "plan_json": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "parse_rate": 1.0
+        },
+        "reason_str": {
+          "thought": 0.7317726612091064,
+          "parse_rate": 1.0
+        },
+        "retrieve_str": {
+          "name": 1.0,
+          "parse_rate": 1.0
+        },
+        "understand_str": {
+          "args": 0.5,
+          "parse_rate": 1.0
+        },
+        "rru_json": {
+          "thought": 0.4053043723106384,
+          "name": 1.0,
+          "args": 0.9999950000499995,
+          "parse_rate": 1.0
+        },
+        "review_str": {
+          "parse_rate": 1.0,
+          "review_quality": 1.0
+        }
+      },
+      "t_eval_file_metrics_zh": {
+        "instruct": {
+          "json_format_metric": 1.0,
+          "json_args_em_metric": 1.0,
+          "string_format_metric": 1.0,
+          "string_args_em_metric": 1.0
+        },
+        "plan_str": {
+          "precision": 0.75,
+          "recall": 0.6,
+          "f1_score": 0.6666666666666665,
+          "parse_rate": 1.0
+        },
+        "plan_json": {
+          "precision": 0.7083333333333334,
+          "recall": 0.8125,
+          "f1_score": 0.75,
+          "parse_rate": 1.0
+        },
+        "reason_str": {
+          "thought": 0.9289578199386597,
+          "parse_rate": 1.0
+        },
+        "retrieve_str": {
+          "name": 1.0,
+          "parse_rate": 1.0
+        },
+        "understand_str": {
+          "args": 1.0,
+          "parse_rate": 1.0
+        },
+        "rru_json": {
+          "thought": 0.24653200805187225,
+          "name": 0.5,
+          "args": 0.5,
+          "parse_rate": 1.0
+        },
+        "review_str": {
+          "parse_rate": 1.0,
+          "review_quality": 1.0
+        }
+      },
+      "metric": "T-Eval Overall (English) = mean of 6 dimensions (Instruct/Plan/Reason/Retrieve/Understand/Review), str & json weighted equally; canonical convert_results. The Chinese setting's Overall is overall_zh",
+      "dataset_revision": "lovesnowbest/T-Eval@af355ab2b62cdbae4262ac41c7529ffeae395012 (data/*_v2.json and data/*_v2_zh.json); evaluators open-compass/T-Eval@58f22406404d7e2a4f36856a19c7f4dc28a0a5f0",
+      "embedding_models": {
+        "en": "sentence-transformers/all-mpnet-base-v2@e8c3b32edf5434bc2275fc9bab85f82640a19130",
+        "zh": "thenlper/gte-large-zh@64c364e579de308104a9b2c170ca009502f4f545"
+      },
+      "t_eval_embedder": {
+        "en": {
+          "model": "sentence-transformers/all-mpnet-base-v2",
+          "revision": "e8c3b32edf5434bc2275fc9bab85f82640a19130",
+          "device": "cpu",
+          "fallback": false,
+          "forced": null
+        },
+        "zh": {
+          "model": "thenlper/gte-large-zh",
+          "revision": "64c364e579de308104a9b2c170ca009502f4f545",
+          "device": "cpu",
+          "fallback": false,
+          "forced": null
+        }
+      },
+      "replies_cut_off": 0,
+      "leaderboard_comparable": false,
+      "leaderboard_comparable_reason": "--eval-limit 25 (25 samples over the 16 files in total; files not drawn: none); temperature 1.0 (test.py decodes greedily); the en setting's Plan/Reason embedder ran on cpu (no GPU visible): scores can differ from a GPU run, as test.py runs it, where plan-matching ties resolve differently; the zh setting's Plan/Reason embedder ran on cpu (no GPU visible): scores can differ from a GPU run, as test.py runs it, where plan-matching ties resolve differently",
+      "model_short": "Muse-Glimmer-1.5-30B-pi-GGUF-s06",
+      "format": "remote-endpoint",
+      "served_model_id": "/Users/niki/models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+      "served_model_id_source": "--served-model-id",
+      "canonical_sync": {
+        "status": "reconciled",
+        "synced": "2026-10-10",
+        "upstream": "github.com/open-compass/T-Eval",
+        "revision": "58f22406404d7e2a4f36856a19c7f4dc28a0a5f0",
+        "dataset": "lovesnowbest/T-Eval@af355ab2b62cdbae4262ac41c7529ffeae395012 (8 English v2 files and the 8 _zh files)",
+        "method": "both published settings (EN headline, ZH as overall_zh); origin_prompt sent one message per turn (function -> user); greedy temperature 0.0 as test.py llm.chat(do_sample=False), max_tokens 512 as test.py line 115 HFTransformerCasualLM(max_new_tokens=512) for --model_type hf (OfficialSampling.max_tokens: sent exactly without --thinking, not applied with it; replies at 512 left out of the truncations in the summed status; replies cut off by any other budget counted in replies_cut_off, not comparable); test.py split_special_tokens applied to every prediction, then the vendored upstream evaluators (equal to the pinned commit apart from import shims) per sample on the reasoning-stripped reply; Plan/Reason embedder per setting as test.py bert_score_model: sentence-transformers/all-mpnet-base-v2@e8c3b32e (EN), thenlper/gte-large-zh@64c364e5 (ZH); 6 dimensions combined as convert_results; request/health counters summed over the 16 files, status recomputed, category_accuracy empty (continuous metrics); leaderboard_comparable for a full run at 0.0; a request with no reply is a harness error: never passed to the evaluators, left out of its file's metrics, named per file in status_reason; a file with nothing scored makes its setting's Overall null (accuracy_withheld_reason / overall_zh_withheld_reason)",
+        "code_fp": "1bd22e79189c50ba"
+      },
+      "eval_limit": 25,
+      "run_shape": {
+        "attempt_count": 1,
+        "env": {},
+        "eval_categories": null,
+        "eval_limit": 25,
+        "judge_cascade": [
+          "gemini-3.8-flash",
+          "gemini-3.7-flash",
+          "gemini-3.6-flash",
+          "gemini-3.5-flash",
+          "gemini-3.1-pro-preview"
+        ],
+        "max_output_tokens": 8192,
+        "max_soft_tokens": null,
+        "n_shot": null,
+        "search_cascade": [
+          "gemini-3.8-flash",
+          "gemini-3.7-flash",
+          "gemini-3.6-flash",
+          "gemini-3.5-flash",
+          "gemini-3.1-pro-preview"
+        ],
+        "serve_settings": {
+          "note": "not started by gbench: the remote endpoint's parsers and serve arguments are configured on that server and not known here",
+          "reasoning_parser": null,
+          "server_started_by_gbench": false,
+          "tool_call_parser": null,
+          "vllm_serve_args": []
+        },
+        "served_max_model_len": null,
+        "served_model_id": "/Users/niki/models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+        "shard": null,
+        "temperature": null,
+        "thinking": true
+      },
+      "gbench": {
+        "commit": null,
+        "dirty": null
+      },
+      "scaffold_id": "sc_ceceffc2",
+      "subject_id": "sb_fae9a335",
+      "finished_at": "2026-12-21T11:46:02+00:00",
+      "sample_traces_omitted": {
+        "count": 25,
+        "file": "eval_t_eval_Muse-Glimmer-1.5-30B-pi-GGUF-s06_remote-endpoint.json"
+      }
+    }
+  ],
+  "failures": []
+}

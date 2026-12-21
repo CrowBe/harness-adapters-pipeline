@@ -1,0 +1,46 @@
+2026-12-20 15:53:14 - gbench.utils.log_manager - INFO - Results will be saved to: /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z/eval_t_eval/12-20-155314
+2026-12-20 15:53:14 - gbench.cli - INFO - Using configuration: default
+2026-12-20 15:53:14 - gbench.cli - INFO -   Mode: Evaluation Benchmarks Only
+2026-12-20 15:53:14 - gbench.cli - INFO -   Evals: ['t_eval']
+2026-12-20 15:53:14 - gbench.cli - INFO -   Concurrency: 1 per suite (--batch-sizes[0]; containerized suites: the same via --sandboxes)
+2026-12-20 15:53:14 - gbench.cli - INFO -   Thinking enabled: True
+2026-12-20 15:53:14 - gbench.cli - INFO -   Max output tokens: 8192
+2026-12-20 15:53:14 - gbench.cli - INFO - Results directory: /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z/eval_t_eval/12-20-155314
+2026-12-20 15:53:14 - gbench.core.models - INFO - Registered glimmer_1_5 from glimmer_1_5 (0.0B, dense, text; metadata: defaults)
+2026-12-20 15:53:22 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B "HTTP/1.1 200 OK"
+2026-12-20 15:53:22 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/resolve/4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-12-20 15:53:22 - gbench.cli - INFO - Enriched metadata from --tokenizer 'meta-models/Muse-Glimmer-1.5-30B': 29.8B, dense, multimodal
+2026-12-20 15:53:22 - gbench.cli - INFO - Selected 1 model(s) for benchmarking
+2026-12-20 15:53:22 - gbench.cli - INFO -   - glimmer_1_5 (30B)
+2026-12-20 15:53:22 - gbench.cli - INFO - Remote endpoint specified (http://169.254.188.150:8000/v1); checking if endpoint is functional...
+2026-12-20 15:53:22 - gbench.cli - INFO - Remote endpoint 'http://169.254.188.150:8000/v1' is functional and answering requests.
+2026-12-20 15:53:22 - gbench.cli - INFO - Testing formats: ['remote-endpoint']
+2026-12-20 15:53:22 - gbench.cli - INFO - Benchmark mode: evals only
+2026-12-20 15:53:22 - gbench.cli - INFO - 
+============================================================
+Benchmarking: glimmer_1_5 (remote-endpoint)
+============================================================
+2026-12-20 15:53:22 - gbench.cli - INFO -   Batch sizes for 30B: [1]
+2026-12-20 15:53:22 - gbench.cli - INFO - Running Evaluation benchmarks...
+2026-12-20 15:53:22 - gbench.runners.evals - INFO - Using server model ID for evals: 'glimmer_1_5' (matches 'glimmer_1_5')
+2026-12-20 15:53:22 - gbench.runners.evals - INFO - 
+============================================================
+Running eval: T_EVAL against glimmer_1_5
+============================================================
+2026-12-20 15:53:22 - gbench.runners.eval_suites.swebench_common - ERROR - [INFRA REQUIRED] t_eval cannot run and must not be skipped: requires sentence-transformers and networkx (not installed): the vendored T-Eval evaluators need sentence-transformers (+torch) for the canonical BERTScore semantic matching used by the Plan/Reason/Retrieve/Understand scorers and networkx for the plan graph matching (pip install sentence-transformers networkx). Provision the prerequisites and re-run - see 'docs/evals/t_eval.md'.
+2026-12-20 15:53:22 - gbench.runners.evals - ERROR - Eval 't_eval' failed: [INFRA REQUIRED] t_eval cannot run and must not be skipped: requires sentence-transformers and networkx (not installed): the vendored T-Eval evaluators need sentence-transformers (+torch) for the canonical BERTScore semantic matching used by the Plan/Reason/Retrieve/Understand scorers and networkx for the plan graph matching (pip install sentence-transformers networkx). Provision the prerequisites and re-run - see 'docs/evals/t_eval.md'.
+Traceback (most recent call last):
+  File "/home/crowbe/.local/share/uv/tools/gbench/lib/python3.12/site-packages/gbench/runners/evals.py", line 1036, in run
+    res = self._run_single_eval(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/crowbe/.local/share/uv/tools/gbench/lib/python3.12/site-packages/gbench/runners/evals.py", line 1280, in _run_single_eval
+    return _run_with_timeout(eval_name, runner_fn, kwargs,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/crowbe/.local/share/uv/tools/gbench/lib/python3.12/site-packages/gbench/runners/evals.py", line 414, in _run_with_timeout
+    return runner_fn(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/crowbe/.local/share/uv/tools/gbench/lib/python3.12/site-packages/gbench/third_party/eval_suites/t_eval.py", line 546, in run_t_eval
+    raise infra_required(
+RuntimeError: [INFRA REQUIRED] t_eval cannot run and must not be skipped: requires sentence-transformers and networkx (not installed): the vendored T-Eval evaluators need sentence-transformers (+torch) for the canonical BERTScore semantic matching used by the Plan/Reason/Retrieve/Understand scorers and networkx for the plan graph matching (pip install sentence-transformers networkx). Provision the prerequisites and re-run - see 'docs/evals/t_eval.md'.
+2026-12-20 15:53:22 - gbench.cli - INFO - Saved evaluation CSV report to: /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z/eval_t_eval/12-20-155314/eval_summary.csv
+2026-12-20 15:53:22 - gbench.cli - ERROR - 1 eval suite(s) produced no score: t_eval (INFRA REQUIRED). Exiting 2 (harness error). This is not a verdict on the model.

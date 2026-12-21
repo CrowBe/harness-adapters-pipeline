@@ -1,0 +1,163 @@
+2026-12-20 15:00:53 - gbench.utils.log_manager - INFO - Results will be saved to: /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z/campaign_agentic/12-20-150053
+2026-12-20 15:00:53 - gbench.cli - INFO - Using configuration: default
+2026-12-20 15:00:53 - gbench.cli - INFO -   Iterations: 3 (+1 warmup)
+2026-12-20 15:00:53 - gbench.cli - INFO -   Batch sizes: [1]
+2026-12-20 15:00:53 - gbench.cli - INFO -   Input/Output lengths: [8000]/[400]
+2026-12-20 15:00:53 - gbench.cli - INFO -   Num prompts: serving=30 (auto-sized per config; ~5-min wall-clock target, scales with batch size and output length - NOT --num-prompts), throughput=1000
+2026-12-20 15:00:53 - gbench.cli - INFO -   Stress test: disabled
+2026-12-20 15:00:53 - gbench.cli - INFO - Results directory: /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z/campaign_agentic/12-20-150053
+2026-12-20 15:00:53 - gbench.core.models - INFO - Registered glimmer_1_5 from glimmer_1_5 (0.0B, dense, text; metadata: defaults)
+2026-12-20 15:00:55 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B "HTTP/1.1 200 OK"
+2026-12-20 15:00:55 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/resolve/4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa/processor_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-12-20 15:00:55 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/meta-models/Muse-Glimmer-1.5-30B/4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa/processor_config.json?%2Fmeta-models%2FMuse-Glimmer-1.5-30B%2Fresolve%2F4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa%2Fprocessor_config.json=&etag=%2207d1d8f85c3e7c4539bf8b4ac2f410a68aeaf48c%22 "HTTP/1.1 200 OK"
+2026-12-20 15:00:56 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/models/meta-models/Muse-Glimmer-1.5-30B/4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa/processor_config.json?%2Fmeta-models%2FMuse-Glimmer-1.5-30B%2Fresolve%2F4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa%2Fprocessor_config.json=&etag=%2207d1d8f85c3e7c4539bf8b4ac2f410a68aeaf48c%22 "HTTP/1.1 200 OK"
+2026-12-20 15:00:56 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/resolve/4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-12-20 15:00:56 - gbench.cli - INFO - Enriched metadata from --tokenizer 'meta-models/Muse-Glimmer-1.5-30B': 29.8B, dense, multimodal
+2026-12-20 15:00:56 - gbench.cli - INFO - Selected 1 model(s) for benchmarking
+2026-12-20 15:00:56 - gbench.cli - INFO -   - glimmer_1_5 (30B)
+2026-12-20 15:00:56 - gbench.cli - INFO - Remote endpoint specified (http://169.254.188.150:8000/v1); checking if endpoint is functional...
+2026-12-20 15:00:56 - gbench.cli - INFO - Remote endpoint 'http://169.254.188.150:8000/v1' is functional and answering requests.
+2026-12-20 15:00:56 - gbench.cli - INFO - Testing formats: ['remote-endpoint']
+2026-12-20 15:00:56 - gbench.cli - INFO - Benchmark mode: text and multimodal (for capable models)
+2026-12-20 15:00:56 - gbench.cli - INFO - Probing remote endpoint multimodal capability for glimmer_1_5 (served id glimmer_1_5, timeout 10s)...
+2026-12-20 15:00:56 - gbench.cli - INFO - Remote model glimmer_1_5 (glimmer_1_5): the endpoint rejected the image payload (HTTP 400: the image payload was rejected); text-only, skipping MM. A multimodal model accepts the payload even when a cold vision load makes it slow to respond.
+2026-12-20 15:00:56 - gbench.cli - WARNING - glimmer_1_5 does not support multimodal, skipping multimodal benchmarks
+2026-12-20 15:00:56 - gbench.cli - INFO - 
+============================================================
+Benchmarking: glimmer_1_5 (remote-endpoint)
+============================================================
+2026-12-20 15:00:56 - gbench.cli - INFO -   Batch sizes for 30B: [1]
+2026-12-20 15:00:56 - gbench.cli - INFO - Running serving benchmarks (text) - campaign: agentic...
+2026-12-20 15:00:56 - gbench.runners.serving - INFO - 
+============================================================
+  BENCHMARK CONFIGURATION
+============================================================
+  Type:           Serving
+  Mode:           Text
+  Model:          glimmer_1_5 (remote-endpoint)
+  Batch size:     1
+  Num prompts:    30
+============================================================
+2026-12-20 15:00:56 - gbench.runners.serving - INFO - Running 3 iterations (+1 warmup)
+2026-12-20 15:00:56 - gbench.runners.serving - INFO - Generating sample requests (30 per iteration)...
+2026-12-20 15:00:56 - gbench.runners.serving - INFO - Warmup [█] 1/1 starting...
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-12-20 15:00:57 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B "HTTP/1.1 200 OK"
+2026-12-20 15:00:57 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-12-20 15:00:57 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-12-20 15:00:58 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B "HTTP/1.1 200 OK"
+2026-12-20 15:00:59 - gbench.runners.serving - INFO - Remote endpoint serves glimmer_1_5 as 'glimmer_1_5' (matches 'glimmer_1_5')
+2026-12-20 15:00:59 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:00:59 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:00:59 - gbench.runners.serving - INFO -   Warmup 1 completed in 2.6s
+2026-12-20 15:00:59 - gbench.runners.serving - INFO - Benchmark [█░░] 1/3 starting...
+2026-12-20 15:00:59 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B "HTTP/1.1 200 OK"
+2026-12-20 15:00:59 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-12-20 15:00:59 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-12-20 15:01:00 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B "HTTP/1.1 200 OK"
+2026-12-20 15:01:01 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:01 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:01 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:02 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:03 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:03 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:03 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:03 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:03 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:03 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:03 - gbench.runners.serving - INFO -   Benchmark 1 completed in 4.2s
+2026-12-20 15:01:03 - gbench.runners.serving - INFO - Benchmark [██░] 2/3 starting...
+2026-12-20 15:01:03 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B "HTTP/1.1 200 OK"
+2026-12-20 15:01:03 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-12-20 15:01:03 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-12-20 15:01:04 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B "HTTP/1.1 200 OK"
+2026-12-20 15:01:06 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:06 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:06 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:06 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:06 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:06 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:06 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:06 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:06 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:06 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:06 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:07 - gbench.runners.serving - INFO -   Benchmark 2 completed in 4.6s
+2026-12-20 15:01:07 - gbench.runners.serving - INFO - Benchmark [███] 3/3 starting...
+2026-12-20 15:01:08 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B "HTTP/1.1 200 OK"
+2026-12-20 15:01:08 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-12-20 15:01:08 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-12-20 15:01:09 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B "HTTP/1.1 200 OK"
+2026-12-20 15:01:11 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:11 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:11 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:11 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:11 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:11 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:11 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:11 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:11 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:11 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Remote benchmark request error: HTTP 400
+2026-12-20 15:01:12 - gbench.runners.serving - INFO -   Benchmark 3 completed in 5.0s
+2026-12-20 15:01:12 - gbench.runners.serving - WARNING - Serving glimmer_1_5 batch=1 mm=False: 0/90 ok; 90 error {'http_400': 90}; latency percentiles reflect successful requests only.
+2026-12-20 15:01:12 - gbench.runners.serving - ERROR - Serving config produced no usable latency samples for glimmer_1_5 batch=1 mm=False: no successful requests (ok=0, empty=0, error=90).
+2026-12-20 15:01:12 - gbench.cli - ERROR - 1 pillar configuration(s) produced no result: serving glimmer_1_5 [agentic] (harness). Exiting 2 (harness error). This is not a verdict on the model.

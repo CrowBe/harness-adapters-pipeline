@@ -1,4 +1,4 @@
-"""Model-agnostic chat_template.jinja loader, renderer, and strict validator (Ornith, Gemma 4, MiniCPM5, Qwen4)."""
+"""Model-agnostic chat_template.jinja loader, renderer, and strict validator (Ornith, Gemma 4, MiniCPM5, Qwen4, Muse Glimmer 1.5)."""
 
 from __future__ import annotations
 
@@ -179,21 +179,30 @@ def render_and_validate_trajectory(
     resolved_effort: str | None = None
     if template_style == "qwen4":
         resolved_effort = "off" if not thinking_enabled else (reasoning_effort or "high")
+    elif template_style == "muse_glimmer":
+        # Muse Glimmer 1.5 accepts only: low (8), medium (32), high (256), xhigh (512).
+        if not thinking_enabled or reasoning_effort in (None, "off"):
+            resolved_effort = "low" if not thinking_enabled else "high"
+        else:
+            resolved_effort = reasoning_effort
     resolved_preserve = thinking_enabled if preserve_thinking is None else preserve_thinking
 
     rendered = ""
     if not errors:
         try:
-            rendered = template.render(
-                messages=render_messages,
-                tools=tools or [],
-                add_generation_prompt=False,
-                add_vision_id=False,
-                bos_token=bos_token,
-                enable_thinking=thinking_enabled,
-                reasoning_effort=resolved_effort,
-                preserve_thinking=resolved_preserve,
-            )
+            render_kwargs: dict[str, Any] = {
+                "messages": render_messages,
+                "tools": tools or [],
+                "add_generation_prompt": False,
+                "add_vision_id": False,
+                "bos_token": bos_token,
+                "enable_thinking": thinking_enabled,
+                "reasoning_effort": resolved_effort,
+                "preserve_thinking": resolved_preserve,
+            }
+            if template_style == "muse_glimmer":
+                render_kwargs["current_date"] = None
+            rendered = template.render(**render_kwargs)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"Jinja template render failed: {exc}")
 
@@ -268,6 +277,50 @@ def render_and_validate_trajectory(
                 if non_empty_thinks:
                     errors.append(
                         f"reasoning_mode='disabled' violated: found {len(non_empty_thinks)} non-empty <think> block(s)"
+                    )
+        elif template_style == "muse_glimmer":
+            # Muse Glimmer 1.5 (`muse_glimmer`): `<|begin_of_text|><|start|>...<|message|>...<|eom|>`/`<|eot|>`,
+            # `to=self` private reasoning, `<atem:function_calls><atem:invoke name="..."><atem:parameter name="...">`,
+            # and `<|start|>tool <name><|message|><tool_output name="...">...</tool_output><|eot|>`.
+            effort_map = {"low": 8, "medium": 32, "high": 256, "xhigh": 512}
+            expected_strength = f"Reasoning strength: {effort_map.get(resolved_effort or 'high', 256)}."
+            if expected_strength not in rendered:
+                errors.append(f"Missing Muse Glimmer reasoning strength header ({expected_strength!r})")
+
+            starts = rendered.count("<|start|>")
+            ends = rendered.count("<|eot|>") + rendered.count("<|eom|>")
+            if starts != ends:
+                errors.append(
+                    f"Unbalanced Muse Glimmer <|start|> ({starts}) vs <|eot|>+<|eom|> ({ends})"
+                )
+
+            sys_end = rendered.find("<|eot|>")
+            body = rendered[sys_end + len("<|eot|>") :] if sys_end != -1 else rendered
+
+            open_fc = body.count("<atem:function_calls>")
+            close_fc = body.count("</atem:function_calls>")
+            open_inv = len(re.findall(r'<atem:invoke name="[^"]+">', body))
+            close_inv = body.count("</atem:invoke>")
+            if open_fc != close_fc:
+                errors.append(f"Unbalanced <atem:function_calls> ({open_fc}) vs </atem:function_calls> ({close_fc})")
+            if open_inv != close_inv:
+                errors.append(f"Unbalanced <atem:invoke> ({open_inv}) vs </atem:invoke> ({close_inv})")
+            if open_inv != tool_count:
+                errors.append(f"Rendered <atem:invoke> count ({open_inv}) != structured tool_calls ({tool_count})")
+
+            tool_turns = sum(1 for m in messages if m.get("role") == "tool")
+            open_to = len(re.findall(r'<tool_output name="[^"]+">', body))
+            close_to = body.count("</tool_output>")
+            if open_to != close_to:
+                errors.append(f"Unbalanced <tool_output> ({open_to}) vs </tool_output> ({close_to})")
+            if open_to != tool_turns:
+                errors.append(f"Rendered <tool_output> count ({open_to}) != structured tool turns ({tool_turns})")
+
+            if reasoning_mode == "disabled":
+                self_blocks = re.findall(r"<\|start\|>assistant to=self<\|message\|>(.*?)<\|eom\|>", body, flags=re.S)
+                if self_blocks:
+                    errors.append(
+                        f"reasoning_mode='disabled' violated: found {len(self_blocks)} Muse Glimmer `to=self` block(s)"
                     )
         elif template_style == "minicpm5":
             # MiniCPM5 (`minicpm5_moe`) ChatML + <think> + XML <function name="..."><param name="...">...</param></function>

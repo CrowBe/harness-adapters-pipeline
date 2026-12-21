@@ -93,6 +93,52 @@ After the pending Mac Studio `gBench` comparison, evaluate base Gemma and the ex
 
 ---
 
+## 2026-12-20 — Added `meta-models/Muse-Glimmer-1.5-30B` (`pi` Harness, Dual `high`/`low` Reasoning + Standalone `--lora` GGUF)
+- **Model & Pipeline Design (`configs/models/muse_glimmer_1_5_30b.yaml` + pinned `configs/templates/muse_glimmer_1_5_chat_template.jinja`):**
+  - Dense 29.6B causal transformer (`muse_glimmer`, `MuseGlimmerForConditionalGeneration`, 52 layers `[Local SWA-2048 x3, Global x1] x13`, gated attention `self_attn.gate_proj`, 32Q/2KV GQA, SwiGLU 6656/19968, 1M+ context, Apache-2.0, ungated) + ~1.8B frozen ViT-G/14 perception encoder.
+  - Because Muse Glimmer 1.5 is a **dense** transformer (not a sparse MoE), **4-bit NF4 QLoRA (`--load-in-4bit`) fits comfortably on Colab A100 40GB** while BF16 LoRA (`~59.6 GB` weights) works on 80GB+ GPUs.
+  - Strict language-only LoRA target regex (`model\.language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj|gate_proj)|mlp\.(gate_proj|up_proj|down_proj))`) freezes the ViT-G/14 vision tower and preserves multimodal capability.
+  - Added Muse Glimmer `output_multiplier` (`0.196116...`) + `final_logit_softcapping` (`20.0`, `T * tanh(logits * mult / T)`) inside `ChunkedLossTrainer` in `scripts/03_train_unsloth_colab.py` to match `MuseGlimmerForConditionalGeneration.forward()` identically while saving ~6 GiB VRAM on the 202,048-vocab `lm_head`.
+  - Exports a **standalone F16 `--lora` GGUF** via mainline `llama.cpp/convert_lora_to_gguf.py` (with a 2-line runtime patch to `conversion/muse_glimmer.py` for `LoraTorchTensor.dim()` and skipping base `q_norm`/`k_norm` synthesis) so the adapter stacks directly onto Meta's QAD `Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` (17.4 GB) while preserving Meta's trained INT4 grid, `mmproj` vision/video, and DFlash-2 (`1.9 GB`) speculative decoding.
+- **Gate 1 (Local, $0):** Passed `100%` (`0` emitted validation errors, `0` parse errors) on `252` curated `harness-hub` + seed files → **`213` valid rows (`180` train / `33` val; `169` concise `to=self` `effort=high` + `44` paired direct `effort=low`, `169` leak-free trajectory groups, `1,946` validated `<atem:invoke>` tool calls, `est_tokens` min `1,458` / median `5,837` / max `8,167`)** written to `data/processed/pi/muse-glimmer-1.5-30b/` and uploaded to private dataset `CrowBe/muse-glimmer-1.5-30b-pi-sft`.
+- **Gate 2 (Colab Free CPU, 0 GPU credits):**
+  - Caught & fixed two real bugs before touching any paid GPU: (1) BPE trailing-space merge bug (`"<|start|>tool "` → `"<|start|>tool"` `[200022, 21188]`, eliminating all `tool_output` masking leaks); (2) upstream `llama.cpp/conversion/muse_glimmer.py` `LoraTorchTensor` `.ndim` + `q_norm`/`k_norm` synthesis bug.
+  - Re-ran cleanly with **`exit 0`**: `transformers 5.24.1 -> >=5.27.0`, `model_type=muse_glimmer`, `vocab_size=202048`, **100% byte-for-byte HF `apply_chat_template` parity (`parity_mismatches=0`) across all `213/213` rows**, `0` leaked `<tool_output` tokens, token lengths `min=1,317 / p50=5,954 / p95=8,088 / max=9,898` (`11` rows > `8192`), and **synthetic LoRA→F16 GGUF conversion succeeded (`muse_glimmer-synthetic-lora-F16.gguf`, `3.85 MiB`, `16/16` tensors)**.
+- **Step 4 (Colab A100 40GB, 4-bit NF4 QLoRA — user-approved Gate 3):**
+  - Kept frozen 1.8B ViT-G/14 `vision_tower`/`vision_adapter`/`vision_projection` on CPU via custom `device_map` + `llm_int8_enable_fp32_cpu_offload=True` (`CUDA allocated=17.10 GiB` after load) and halved `ChunkedLossTrainer` chunk size to `128` at `max_seq_length=6144` (`peak_vram=35.06 GiB` on `39.5 GiB` A100-SXM4-40GB).
+  - `104,792,064` trainable params (`0.3507%`, all 52 language layers: `self_attn.{q,k,v,o,gate}_proj` + `mlp.{gate,up,down}_proj`, vision 100% frozen).
+  - `46/46` steps (2 epochs, `r=16`, `alpha=32`, `lr=5e-5`, effective batch size `8`), finished training in `88.6 min` (`step 25`: `train=0.2955 / val=0.3143` → `step 46`: `train=0.2556 / val=0.3125`; overall avg `train_loss=0.3034`, final `eval_loss=0.3125`).
+  - Converted PEFT adapter cleanly to standalone F16 `--lora` GGUF (`Muse-Glimmer-1.5-30B-pi-lora-F16.gguf`, `199.9 MiB`) via mainline `llama.cpp/convert_lora_to_gguf.py` (+ runtime `LoraTorchTensor` patch) and pushed both repos in `94.7 min` total (`0` active Colab VMs remaining):
+    - LoRA: `https://huggingface.co/CrowBe/Muse-Glimmer-1.5-30B-pi-lora`
+    - GGUF (`--lora`): `https://huggingface.co/CrowBe/Muse-Glimmer-1.5-30B-pi-GGUF`
+- **Mac Studio Baseline (`muse-inference` / ExecuTorch `glimmer_1_5`, `http://169.254.188.150:8000/v1`, 2026-12-20):**
+  - Run summary: `results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z.json` (`--thinking --max-output-tokens 8192 --eval-limit 25`).
+  - **`gorilla_apibench` (25 stratified tasks):** **`33.33%` headline accuracy** (`16/25` correct overall; `100%` oracle/TFHub-BM25, `50%` retriever splits, `0%` 0-shot), **`27.8 tok/s` observed median decode**, **`8.0%` `answer_in_thinking_rate`** (`2/25` `empty_reasoned`), `0` failed/looping requests (`48.5 min`).
+  - **`golden_set`:** `9/14` text checks passed (`5` failed due to default `xhigh` thinking exhausting Golden Set's short token cap; `multimodal_vision_landmark` returned `HTTP 400` on ExecuTorch; `audio_transcription_smoketest` N/A).
+  - **`campaign:agentic`:** `HTTP 400` (`0/90` — `muse-inference` ExecuTorch rejects `gbench` serving-campaign requests).
+  - **`t_eval`:** skipped (`INFRA REQUIRED` — `gbench` venv needs `sentence-transformers` + `networkx`).
+- **Mac Studio Apples-to-Apples `llama-server` Evaluation (`b93d298` Metal + DFlash-2 + `mmproj`, `http://169.254.188.150:8000/v1`, `--skip-campaign --thinking --max-output-tokens 8192 --eval-limit 25`, 2026-12-21):**
+  - **Baseline (`Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`, no `--lora`):** `results/pi/muse-glimmer-1.5-30b/baseline_20261220T213728Z.json`
+    - `golden_set`: `11/13` passed (`2` FAIL: `code_canonical`, `template_tool_response_twin`; `2` timeouts, `1` audio N/A)
+    - `gorilla_apibench`: **`66.67%`** 0-shot headline (`16/25` correct, `0%` think-trap, `20.5 tok/s`, `62.1 min`, avg `11,075` chars/trace)
+    - `t_eval`: **`82.81%`** EN / `71.06%` ZH (`19/25` correct, `0%` think-trap, `19.3 tok/s`, `30.0 min`, avg `3,568` chars/trace; dims: `instruct 100`, `plan 80.14`, `reason 66.72`, `retrieve 75`, `understand 75`, `review 100`)
+  - **Adapted (`+ --lora Muse-Glimmer-1.5-30B-pi-lora-F16.gguf`, `832` tensors, `scale=1.0`, DFlash-2 active):** `results/pi/muse-glimmer-1.5-30b/adapted_20261220T231910Z.json`
+    - `golden_set`: **`13/13` passed (`0` FAIL!)** (`2` timeouts, `1` audio N/A — fixed both `code_canonical` and `template_tool_response_twin`)
+    - `gorilla_apibench`: **`50.00%`** 0-shot headline (`15/25` correct — 1 single sample diff on `tensorflowhub/0_shot`, all other 8 splits identical; `0%` think-trap, **`46.9 min` / `-24.5%` wall time**, avg **`7,338` chars/trace / `-33.7%` verbosity**)
+    - `t_eval`: **`72.36%`** EN / **`79.77%`** ZH (+8.71 pts ZH; `18/25` correct with `1` `endpoint_failure` on `rru_json`, `0%` think-trap, **`26.4 tok/s` (+37%)**, **`19.3 min` / `-35.5%` wall time**, avg **`1,765` chars/trace / `-50.5%` verbosity**; dims: `retrieve 75->100`, `understand 75->100`, `plan 80.14->81.05`, `instruct 100->50`, `review 100->50`, `reason 66.72->53.09`)
+  - **Adapted (`--lora-scaled ...:0.6`, FP16 KV, DFlash-2 active, 2026-12-21):** `results/pi/muse-glimmer-1.5-30b/adapted_20261221T101323Z.json`
+    - `golden_set`: `10/12` passed (`2` fail, `3` timeouts, `1` audio N/A)
+    - `gorilla_apibench`: `33.33%` 0-shot headline (`13/25` correct, `0%` think-trap, `18.0 tok/s`, `58.0 min`, avg `9,302` chars/trace / `-16.0%`)
+    - `t_eval`: **`85.53%`** EN (+2.72 pts vs base!) / **`79.93%`** ZH (+8.87 pts vs base!; **`21/25` correct**, `0` errors, `0%` think-trap, `18.8 tok/s`, `26.0 min`, avg `2,644` chars/trace / `-25.9%`; dims: `instruct 100`, `plan 81.31`, `retrieve 100`, `understand 75`, `review 100`, `reason 56.85`)
+  - **Publish Gate (`results/pi/muse-glimmer-1.5-30b/comparison.md`):** **`REVIEW_BEFORE_PUBLISH`** (cards NOT uploaded). `s=0.6` beats base on `t_eval` (`85.53%` EN / `79.93%` ZH, `21/25`), `s=1.0` hits `13/13` Golden Set and `-34%` to `-51%` trace length, while 6-sample `gorilla_apibench` 0-shot API memorization dips without general-API replay data.
+- **Mac Studio Engine Comparison (`TensorFold 1.4.7` `40b2bb87bf` on M1 Max 64 GB, 2026-12-21):**
+  - Updated & built `/Users/niki/Repos/TensorFold` (`ReleaseFast`, MetalToolchain `27C47`).
+  - Confirmed `muse_glimmer` supports **BF16 and EXL3 only** (MLX affine rejected with `error.UnsupportedQuantization`); **no runtime `--lora` for LLMs**; `tensorfold merge` requires MLX affine 4-bit (cannot merge into EXL3/BF16 `muse_glimmer`).
+  - Tested `BobClawblaw/Muse-Glimmer-1.5-30B-EXL3-4bpw-mcg` (20 GiB) + official BF16 DFlash-2 drafter (5.2 GiB): coherent output & strong DFlash-2 acceptance (`32–66%`, `2.7–3.2 tok/round`), but TensorFold's NAX / fused `shared_suh` EXL3 fast paths require **Apple M5 Metal 4 tensor units** (`device.tensorUnits()`). On M1 Max (Metal 3.2), fallback decode is **`1.83–2.51 tok/s`** (`10–15×` slower than `llama-server` Metal + DFlash-2 at `17.3–35.3 tok/s`).
+  - **Engine conclusion on M1 Max 64 GB:** Mainline **`llama.cpp` (`llama-server`, Metal + DFlash-2 + `mmproj`)** is clearly the fastest & highest-scoring engine that supports our `pi` LoRA (next best upgrade: merge LoRA → `Q8_0` / `UD-Q6_K_XL` + hybrid `Q4_1`/`F16` SWA KV cache, or `--lora-scaled 0.6`).
+
+---
+
 ## Experiment Table (Template for Upcoming Runs)
 
 | Run ID | Date | Base Model | Harness | Dataset Version / Size | LoRA Config | Colab GPU / Run Time | Train / Val Loss | `golden_set` | `mcp_atlas` | `gorilla_apibench` | `t_eval` | `terminal_bench` | Agentic tok/s | Decision |
@@ -105,3 +151,6 @@ After the pending Mac Studio `gBench` comparison, evaluate base Gemma and the ex
 | `minicpm5-pi-r01` | TBD | `MiniCPM5-15B-A2.5B` | `pi` | `v1` (132 train / 23 val) | `bf16` TRL/PEFT, `r=16`, `a=32`, `seq=6144` | A100 40GB (TBD min) | TBD / TBD | TBD | TBD | TBD | TBD | TBD | TBD | Gate 1 & 2 passed; awaiting Gate 3 |
 | `qwen4-base` | TBD | `Qwen4-35B-A3B` | `pi` | N/A (`UD-IQ4_XS` / `UD-Q4_K_XL`) | Base | N/A | N/A | TBD | TBD | TBD | TBD | TBD | TBD | Baseline bar |
 | `qwen4-pi-think-r01` | TBD | `Qwen4-35B-A3B` | `pi` | `v1-dual` (204 train / 37 val; 192 think + 49 no-think) | `bf16` TRL/PEFT `gguf_lora`, `r=32`, `a=64`, `seq=8192` | H200 141GB (TBD min) | TBD / TBD | TBD | TBD | TBD | TBD | TBD | TBD | Gate 1 & 2 passed; awaiting H200 Gate 3 |
+| `muse-glimmer-1.5-base` | 2026-12-21 | `Muse-Glimmer-1.5-30B` | `pi` | N/A (`llama-server` QAD `INT4-Q4_K` + DFlash-2, `--eval-limit 25`) | Base | N/A | N/A | `11/13` (`2` fail, `2` TO) | N/A (Docker off) | `66.67%` (16/25) | `82.81%` EN / `71.06%` ZH (19/25) | N/A (Docker off) | `20.5` / `19.3` tok/s | `llama-server` baseline |
+| `muse-glimmer-1.5-pi-r01` | 2026-12-21 | `Muse-Glimmer-1.5-30B` | `pi` | `v1-dual` (180 train / 33 val; 169 `high` + 44 `low`) | `4-bit QLoRA`, `r=16`, `a=32`, `seq=6144`, standalone F16 `--lora` (`199.9 MiB`, `scale=1.0`) | A100 40GB (94.7 min; peak 35.1 GiB) | `0.3034` / `0.3125` | `13/13` (`0` fail, `2` TO) | N/A (Docker off) | `50.00%` (15/25; `-34%` len) | `72.36%` EN / `79.77%` ZH (18/25, 1 err; `-51%` len) | N/A (Docker off) | `17.3` / `26.4` tok/s | `REVIEW_BEFORE_PUBLISH` |
+| `muse-glimmer-1.5-pi-r01-s06` | 2026-12-21 | `Muse-Glimmer-1.5-30B` | `pi` | `v1-dual` (same adapter, `--lora-scaled :0.6`) | Same F16 `--lora` (`scale=0.6`) | N/A (eval only) | `0.3034` / `0.3125` | `10/12` (`2` fail, `3` TO) | N/A (Docker off) | `33.33%` (13/25; `-16%` len) | **`85.53%` EN / `79.93%` ZH** (`21/25`; `-26%` len) | N/A (Docker off) | `18.0` / `18.8` tok/s | `REVIEW_BEFORE_PUBLISH` (best T-Eval) |

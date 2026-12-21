@@ -1,0 +1,1 @@
+2026-12-20 14:59:50 - gbench.runners.eval_suites.swebench_common - ERROR - [INFRA REQUIRED] gorilla_apibench cannot run and must not be skipped: the APIBench AST scorer needs tree_sitter, tree_sitter_python (pip install 'tree-sitter==0.21.3' 'tree-sitter-python==0.21.0'). Provision the prerequisites and re-run - see 'docs/evals/gorilla_apibench.md'.

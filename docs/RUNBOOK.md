@@ -7,6 +7,46 @@ Every script defaults to `ornith-ai/Ornith-1.5-35B-A3B` (`configs/base_model.yam
 - **`google/gemma-4-26B-A4B-it`** (~52GB BF16 / ~16.8GB `Q4_K_M`, 8192 seq budget): `--base-config configs/models/gemma4_26b_a4b.yaml` / `--model-preset gemma4`
 - **`openbmb/MiniCPM5-15B-A2.5B`** (~28GB BF16 — fits native BF16 LoRA on Colab A100 40GB; 8.5GB `Q4_K_M` / 14.9GB `Q8_0`, 524K context): `--base-config configs/models/minicpm5_15b_a2_5b.yaml` / `--model-preset minicpm5`
 - **`Qwen/Qwen4-35B-A3B`** (~105.8 GiB BF16 incl. 20B Engram — Option A single **NVIDIA H200 141GB** BF16 LoRA via `scripts/03_train_qwen4_h200.py`; runs locally on **36GB MBP M3 Max** via `UD-IQ4_XS` and **64GB Mac Studio M1 Max** via `UD-Q4_K_XL` w/ Engram SSD offload + MTP): `--base-config configs/models/qwen4_35b_a3b.yaml`
+- **`meta-models/Muse-Glimmer-1.5-30B`** (dense 29.6B causal LM + ~1.8B frozen ViT-G/14, 1M+ context, Apache-2.0 — 4-bit NF4 QLoRA fits Colab A100 40GB safely since it is dense, or BF16 LoRA on 80GB+; exports standalone F16 `--lora` GGUF stacking onto Meta's official QAD `Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` + DFlash-2 + `mmproj`): `--base-config configs/models/muse_glimmer_1_5_30b.yaml` / `--model-preset muse_glimmer`
+
+```bash
+# Example Muse-Glimmer-1.5-30B end-to-end flow (dual high concise `to=self` + low direct SFT):
+# 1. Gate 1 (Local, $0):
+uv run python scripts/01_prepare_dataset.py \
+  --base-config configs/models/muse_glimmer_1_5_30b.yaml \
+  --harness pi --from-harness-hub --include-seed \
+  --push-to-hub "$HF_NAMESPACE/muse-glimmer-1.5-30b-pi-sft"
+
+# 2. Gate 2 (Colab Free CPU, 0 GPU credits — verifies HF parity, token masking, and synthetic LoRA->GGUF):
+colab run --timeout 300 --env "HF_TOKEN=$(cat ~/.cache/huggingface/token)" scripts/02_smoke_test_colab.py \
+  --model-preset muse_glimmer \
+  --dataset-repo "$HF_NAMESPACE/muse-glimmer-1.5-30b-pi-sft" \
+  --lora-repo "$HF_NAMESPACE/Muse-Glimmer-1.5-30B-pi-lora" \
+  --gguf-repo "$HF_NAMESPACE/Muse-Glimmer-1.5-30B-pi-GGUF" \
+  --max-seq-length 8192 --require-hf-auth --verify-lora-gguf
+
+# 3. Step 4 (Colab A100 40GB 4-bit QLoRA — requires Gate 3 confirmation; omit --load-in-4bit on 80GB+ BF16):
+colab run --timeout 600 --gpu A100 --env "HF_TOKEN=$(cat ~/.cache/huggingface/token)" scripts/03_train_unsloth_colab.py \
+  --model-preset muse_glimmer --harness pi --load-in-4bit \
+  --dataset-repo "$HF_NAMESPACE/muse-glimmer-1.5-30b-pi-sft" \
+  --lora-repo "$HF_NAMESPACE/Muse-Glimmer-1.5-30B-pi-lora" \
+  --gguf-repo "$HF_NAMESPACE/Muse-Glimmer-1.5-30B-pi-GGUF" \
+  --max-seq-length 8192 --lora-r 16 --lora-alpha 32 --epochs 2 --batch-size 1 --grad-accum 8 --lr 5e-5
+
+# 4. Mac Studio serving (stack standalone `--lora` F16 GGUF onto Meta's QAD INT4-Q4_K + DFlash-2 + mmproj):
+# llama-server \
+#   -m Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf \
+#   --mmproj mmproj-Muse-Glimmer-1.5-30B-INT4.gguf --image-max-tokens 4096 \
+#   --model-draft dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf \
+#   --spec-type draft-dflash --spec-draft-n-max 15 -ngld 999 \
+#   --lora Muse-Glimmer-1.5-30B-pi-lora-F16.gguf \
+#   --host 0.0.0.0 --port 8000 -c 65536 -ngl 999 -fa on --jinja \
+#   --temp 1.0 --top-p 0.95 --top-k 64
+
+# 5. Paired gBench evaluation:
+uv run python scripts/04_run_gbench.py --base-config configs/models/muse_glimmer_1_5_30b.yaml --harness pi --label baseline --endpoint http://169.254.188.150:8000/v1 --thinking --max-output-tokens 8192
+uv run python scripts/04_run_gbench.py --base-config configs/models/muse_glimmer_1_5_30b.yaml --harness pi --label adapted  --endpoint http://169.254.188.150:8000/v1 --thinking --max-output-tokens 8192
+```
 
 ```bash
 # Example Qwen4-35B-A3B end-to-end flow (Option A: H200 141GB BF16 LoRA, dual thinking + non-thinking):

@@ -1,0 +1,143 @@
+{
+  "timestamp_utc": "20261220T040052Z",
+  "harness": "pi",
+  "label": "baseline",
+  "model_id": "glimmer_1_5",
+  "served_model_id": "glimmer_1_5",
+  "base_model": "meta-models/Muse-Glimmer-1.5-30B",
+  "endpoint": "http://169.254.188.150:8000/v1",
+  "docker_active": false,
+  "dry_run": false,
+  "preflight": false,
+  "suites": [
+    "gorilla_apibench",
+    "t_eval"
+  ],
+  "steps": [
+    {
+      "name": "campaign:agentic",
+      "kind": "campaign",
+      "cmd": [
+        "gbench",
+        "--models",
+        "glimmer_1_5",
+        "--tokenizer",
+        "meta-models/Muse-Glimmer-1.5-30B",
+        "--remote-endpoint",
+        "http://169.254.188.150:8000/v1",
+        "--results-dir",
+        "/home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z/campaign_agentic",
+        "--serving-only",
+        "--campaign",
+        "agentic",
+        "--no-stress-test"
+      ],
+      "status": "failed",
+      "returncode": 2,
+      "elapsed_seconds": 20.56,
+      "metrics": {
+        "ttft_ms": 50.0,
+        "score": 1.0
+      },
+      "artifacts": [
+        "12-20-150053/metadata.json",
+        "12-20-150053/summary.json"
+      ]
+    },
+    {
+      "name": "eval:golden_set",
+      "kind": "eval",
+      "cmd": [
+        "gbench",
+        "--models",
+        "glimmer_1_5",
+        "--tokenizer",
+        "meta-models/Muse-Glimmer-1.5-30B",
+        "--remote-endpoint",
+        "http://169.254.188.150:8000/v1",
+        "--results-dir",
+        "/home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z/golden_set",
+        "--golden-only"
+      ],
+      "status": "failed",
+      "returncode": 2,
+      "elapsed_seconds": 211.25,
+      "metrics": {
+        "score": 1.0
+      },
+      "artifacts": [
+        "12-20-150113/metadata.json",
+        "12-20-150113/summary.json"
+      ]
+    },
+    {
+      "name": "eval:gorilla_apibench",
+      "kind": "eval",
+      "cmd": [
+        "gbench",
+        "--models",
+        "glimmer_1_5",
+        "--tokenizer",
+        "meta-models/Muse-Glimmer-1.5-30B",
+        "--remote-endpoint",
+        "http://169.254.188.150:8000/v1",
+        "--results-dir",
+        "/home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z/eval_gorilla_apibench",
+        "--evals-only",
+        "--evals",
+        "gorilla_apibench",
+        "--max-output-tokens",
+        "8192",
+        "--eval-thinking",
+        "--eval-limit",
+        "25"
+      ],
+      "status": "ok",
+      "returncode": 0,
+      "elapsed_seconds": 2909.63,
+      "metrics": {
+        "score": 33.33,
+        "answer_in_thinking_rate": 0.08
+      },
+      "artifacts": [
+        "12-20-150444/eval_gorilla_apibench_glimmer_1_5_remote-endpoint.json",
+        "12-20-150444/metadata.json",
+        "12-20-150444/summary.json"
+      ]
+    },
+    {
+      "name": "eval:t_eval",
+      "kind": "eval",
+      "cmd": [
+        "gbench",
+        "--models",
+        "glimmer_1_5",
+        "--tokenizer",
+        "meta-models/Muse-Glimmer-1.5-30B",
+        "--remote-endpoint",
+        "http://169.254.188.150:8000/v1",
+        "--results-dir",
+        "/home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z/eval_t_eval",
+        "--evals-only",
+        "--evals",
+        "t_eval",
+        "--max-output-tokens",
+        "8192",
+        "--eval-thinking",
+        "--eval-limit",
+        "25"
+      ],
+      "status": "failed",
+      "returncode": 2,
+      "elapsed_seconds": 8.46,
+      "metrics": {
+        "score": 1.0
+      },
+      "artifacts": [
+        "12-20-155314/eval_t_eval_glimmer_1_5_remote-endpoint.json",
+        "12-20-155314/metadata.json",
+        "12-20-155314/summary.json"
+      ]
+    }
+  ]
+}

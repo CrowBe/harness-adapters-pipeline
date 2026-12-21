@@ -96,6 +96,7 @@ MODEL_PRESETS: dict[str, dict[str, Any]] = {
         "min_transformers_version": "5.25.0",
         "max_seq_length": 6144,
         "instruction_part": "<|im_start|>user\n",
+        "extra_instruction_parts": [],
         "response_part": "<|im_start|>assistant\n",
         "inline_masked_spans": [],
         "required_markers": [
@@ -108,6 +109,34 @@ MODEL_PRESETS: dict[str, dict[str, Any]] = {
             "</function>",
             "<tool_response>",
             "</tool_response>",
+        ],
+    },
+    "muse_glimmer": {
+        "base_model": "meta-models/Muse-Glimmer-1.5-30B",
+        "expected_model_type": "muse_glimmer",
+        "min_transformers_version": "5.27.0",
+        "max_seq_length": 8192,
+        "instruction_part": "<|start|>user<|message|>",
+        "extra_instruction_parts": [
+            "<|start|>tool",
+            "<|start|>developer<|message|>",
+            "<|start|>system<|message|>",
+        ],
+        "response_part": "<|start|>assistant",
+        "inline_masked_spans": [],
+        "required_markers": [
+            "<|start|>",
+            "<|message|>",
+            "<|eot|>",
+            "<|eom|>",
+            "to=self",
+            "to=commentary",
+            "<|start|>assistant to=",
+            "<atem:function_calls>",
+            "<atem:invoke",
+            "<atem:parameter",
+            "<tool_output",
+            "Reasoning strength:",
         ],
     },
 }
@@ -254,24 +283,34 @@ def find_subsequence(seq: list[int], sub: list[int], start: int = 0) -> int:
 
 def simulate_token_masking(
     input_ids: list[int],
-    instruction_ids: list[int],
+    instruction_ids_list: list[list[int]],
     response_ids: list[int],
     inline_span_id_pairs: list[tuple[list[int], list[int]]],
-) -> tuple[int, int, int, int]:
-    """Return (masked_tokens, unmasked_tokens, assistant_turns, inline_masked_spans_found)."""
+    forbidden_unmasked_id_seqs: list[list[int]] | None = None,
+) -> tuple[int, int, int, int, int]:
+    """Return (masked_tokens, unmasked_tokens, assistant_turns, inline_masked_spans_found, leaked_tool_outputs)."""
     events: list[tuple[int, str, int]] = []
-    for kind, needle in (("user", instruction_ids), ("assistant", response_ids)):
+    for needle in instruction_ids_list:
+        if not needle:
+            continue
         pos = 0
         while True:
             idx = find_subsequence(input_ids, needle, pos)
             if idx == -1:
                 break
-            events.append((idx, kind, len(needle)))
+            events.append((idx, "user", len(needle)))
             pos = idx + len(needle)
+    pos = 0
+    while True:
+        idx = find_subsequence(input_ids, response_ids, pos)
+        if idx == -1:
+            break
+        events.append((idx, "assistant", len(response_ids)))
+        pos = idx + len(response_ids)
     events.sort(key=lambda x: x[0])
 
     if not events:
-        return len(input_ids), 0, 0, 0
+        return len(input_ids), 0, 0, 0, 0
 
     labels = [-100] * len(input_ids)
     assistant_turns = 0
@@ -299,9 +338,22 @@ def simulate_token_masking(
             inline_spans_found += 1
             cursor = e_end
 
+    leaked = 0
+    for bad_seq in forbidden_unmasked_id_seqs or []:
+        if not bad_seq:
+            continue
+        cursor = 0
+        while True:
+            idx = find_subsequence(input_ids, bad_seq, cursor)
+            if idx == -1:
+                break
+            if any(labels[j] != -100 for j in range(idx, idx + len(bad_seq))):
+                leaked += 1
+            cursor = idx + len(bad_seq)
+
     unmasked = sum(1 for x in labels if x != -100)
     masked = len(labels) - unmasked
-    return masked, unmasked, assistant_turns, inline_spans_found
+    return masked, unmasked, assistant_turns, inline_spans_found, leaked
 
 
 def load_rows(
@@ -345,7 +397,7 @@ def parse_args() -> argparse.Namespace:
         "--model-preset",
         choices=sorted(MODEL_PRESETS.keys()),
         default="ornith",
-        help="Base model preset (`ornith`, `gemma4`, or `minicpm5`).",
+        help="Base model preset (`ornith`, `gemma4`, `minicpm5`, or `muse_glimmer`).",
     )
     parser.add_argument("--base-model", default=None, help="Override base HF model ID.")
     parser.add_argument("--expected-model-type", default=None, help="Override expected HF config model_type.")
@@ -356,7 +408,112 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--gguf-repo", default=None, help="Planned target HF GGUF repo ID to validate format/auth")
     parser.add_argument("--max-seq-length", type=int, default=None)
     parser.add_argument("--require-hf-auth", action="store_true", help="Fail if HF_TOKEN is not set/valid")
+    parser.add_argument(
+        "--verify-lora-gguf",
+        action="store_true",
+        help="Run a synthetic CPU-only `llama.cpp/convert_lora_to_gguf.py` conversion check (zero model weight downloads).",
+    )
     return parser.parse_args()
+
+
+def verify_synthetic_lora_gguf(base_model: str, model_preset: str, hf_token: str | None) -> None:
+    """Create a 1-layer synthetic PEFT LoRA adapter on CPU and convert via mainline llama.cpp."""
+    ensure_packages(["torch", "safetensors", "gguf"])
+    import torch
+    from safetensors.torch import save_file
+
+    work_dir = Path("/tmp/synthetic_lora_gguf_check")
+    adapter_dir = work_dir / "adapter"
+    adapter_dir.mkdir(parents=True, exist_ok=True)
+    out_gguf = work_dir / f"{model_preset}-synthetic-lora-F16.gguf"
+
+    r = 16
+    if model_preset == "muse_glimmer":
+        # Exact dimensions from meta-models/Muse-Glimmer-1.5-30B config.json
+        hidden = 6656
+        q_out = 32 * 128
+        kv_out = 2 * 128
+        inter = 19968
+        prefix = "base_model.model.model.language_model.layers.0"
+        specs = [
+            (f"{prefix}.self_attn.q_proj", hidden, q_out),
+            (f"{prefix}.self_attn.k_proj", hidden, kv_out),
+            (f"{prefix}.self_attn.v_proj", hidden, kv_out),
+            (f"{prefix}.self_attn.o_proj", q_out, hidden),
+            (f"{prefix}.self_attn.gate_proj", hidden, q_out),
+            (f"{prefix}.mlp.gate_proj", hidden, inter),
+            (f"{prefix}.mlp.up_proj", hidden, inter),
+            (f"{prefix}.mlp.down_proj", inter, hidden),
+        ]
+        target_modules = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+    else:
+        raise RuntimeError(f"--verify-lora-gguf synthetic check is currently implemented for muse_glimmer, got {model_preset}")
+
+    tensors: dict[str, torch.Tensor] = {}
+    for mod, in_dim, out_dim in specs:
+        tensors[f"{mod}.lora_A.weight"] = torch.zeros((r, in_dim), dtype=torch.float32)
+        tensors[f"{mod}.lora_B.weight"] = torch.zeros((out_dim, r), dtype=torch.float32)
+
+    save_file(tensors, str(adapter_dir / "adapter_model.safetensors"))
+    adapter_cfg = {
+        "peft_type": "LORA",
+        "base_model_name_or_path": base_model,
+        "r": r,
+        "lora_alpha": r * 2,
+        "lora_dropout": 0.0,
+        "bias": "none",
+        "target_modules": target_modules,
+        "task_type": "CAUSAL_LM",
+    }
+    (adapter_dir / "adapter_config.json").write_text(json.dumps(adapter_cfg, indent=2), encoding="utf-8")
+
+    llama_dir = Path("/tmp/llama.cpp")
+    if not llama_dir.exists():
+        print("[gguf-check] Cloning mainline llama.cpp (shallow) ...", flush=True)
+        subprocess.check_call(
+            ["git", "clone", "--depth", "1", "https://github.com/ggml-org/llama.cpp.git", str(llama_dir)]
+        )
+
+    if model_preset == "muse_glimmer":
+        # Patch upstream llama.cpp conversion/muse_glimmer.py for LoraTorchTensor compatibility:
+        # 1) LoraTorchTensor implements `.dim()`, not `.ndim`.
+        # 2) Do not synthesize constant q_norm/k_norm tensors when converting a LoRA adapter.
+        mg_conv = llama_dir / "conversion" / "muse_glimmer.py"
+        if mg_conv.exists():
+            src = mg_conv.read_text(encoding="utf-8")
+            patched = src.replace("tensor.ndim", "tensor.dim()").replace(
+                'if bid is not None and name.endswith(f"model.layers.{bid}.self_attn.q_proj.weight"):',
+                'if not hasattr(data_torch, "get_lora_A_B") and bid is not None and name.endswith(f"model.layers.{bid}.self_attn.q_proj.weight"):',
+            )
+            if patched != src:
+                mg_conv.write_text(patched, encoding="utf-8")
+                print("[gguf-check] Patched llama.cpp conversion/muse_glimmer.py for LoraTorchTensor compatibility.", flush=True)
+
+    cmd = [
+        sys.executable,
+        str(llama_dir / "convert_lora_to_gguf.py"),
+        str(adapter_dir),
+        "--base-model-id",
+        base_model,
+        "--outtype",
+        "f16",
+        "--outfile",
+        str(out_gguf),
+    ]
+    env = os.environ.copy()
+    if hf_token:
+        env["HF_TOKEN"] = hf_token
+    print(f"[gguf-check] Running synthetic LoRA->GGUF conversion ({len(tensors)} tensors) ...", flush=True)
+    proc = subprocess.run(cmd, env=env, capture_output=True, text=True, check=False)
+    if proc.returncode != 0:
+        print(f"[FAIL] convert_lora_to_gguf.py exited {proc.returncode}:", file=sys.stderr, flush=True)
+        if proc.stdout:
+            print(proc.stdout[-3000:], file=sys.stderr, flush=True)
+        if proc.stderr:
+            print(proc.stderr[-3000:], file=sys.stderr, flush=True)
+        raise RuntimeError(f"Synthetic LoRA->GGUF conversion failed (rc={proc.returncode})")
+    size_mb = out_gguf.stat().st_size / (1024**2)
+    print(f"[ok] Synthetic LoRA->GGUF succeeded: {out_gguf.name} ({size_mb:.2f} MiB, {len(tensors)} tensors)", flush=True)
 
 
 def main() -> int:
@@ -366,6 +523,7 @@ def main() -> int:
     expected_model_type = args.expected_model_type or preset["expected_model_type"]
     max_seq_length = args.max_seq_length or int(preset["max_seq_length"])
     instruction_part = preset["instruction_part"]
+    extra_instruction_parts = preset.get("extra_instruction_parts", [])
     response_part = preset["response_part"]
     inline_spans = preset["inline_masked_spans"]
     required_markers = preset["required_markers"]
@@ -424,7 +582,8 @@ def main() -> int:
         return 1
     print(f"[ok] Tokenizer loaded (vocab_size={len(tokenizer)}) and all {args.model_preset} template markers verified.", flush=True)
 
-    instruction_ids = tokenizer.encode(instruction_part, add_special_tokens=False)
+    instruction_parts = [instruction_part, *extra_instruction_parts]
+    instruction_ids_list = [tokenizer.encode(p, add_special_tokens=False) for p in instruction_parts]
     response_ids = tokenizer.encode(response_part, add_special_tokens=False)
     inline_span_id_pairs = [
         (
@@ -433,8 +592,12 @@ def main() -> int:
         )
         for s, e in inline_spans
     ]
+    forbidden_unmasked_id_seqs = [
+        tokenizer.encode(tok, add_special_tokens=False)
+        for tok in ("<tool_output", "<tool_response>")
+    ]
     print(
-        f"[ok] Masking delimiters: user={instruction_ids} ({instruction_part!r}) | "
+        f"[ok] Masking delimiters: user/tool={instruction_ids_list} ({instruction_parts!r}) | "
         f"assistant={response_ids} ({response_part!r}) | inline_spans={len(inline_span_id_pairs)}",
         flush=True,
     )
@@ -447,34 +610,50 @@ def main() -> int:
     token_lengths: list[int] = []
     overflow_count = 0
     total_inline_masked = 0
+    parity_mismatches = 0
     for split, row in all_rows:
         rid = row.get("id", "unknown")
-        rendered = tokenizer.apply_chat_template(
-            row["messages"],
-            tools=row.get("tools") or None,
-            tokenize=False,
-            add_generation_prompt=False,
-            enable_thinking=False,
-        )
+        tpl_kwargs: dict[str, Any] = {
+            "tools": row.get("tools") or None,
+            "tokenize": False,
+            "add_generation_prompt": False,
+        }
+        if args.model_preset == "muse_glimmer":
+            effort = row.get("reasoning_effort") or ("low" if row.get("reasoning_mode") == "disabled" else "high")
+            if effort == "off":
+                effort = "low"
+            tpl_kwargs["reasoning_effort"] = effort
+            tpl_kwargs["current_date"] = None
+        else:
+            tpl_kwargs["enable_thinking"] = bool(row.get("enable_thinking", False))
+
+        rendered = tokenizer.apply_chat_template(row["messages"], **tpl_kwargs)
         if "text" in row and row["text"] != rendered:
-            print(
-                f"[warn] Row {rid} ({split}): local rendered text differs slightly from HF tokenizer render "
-                f"(local={len(row['text'])} chars vs hf={len(rendered)} chars).",
-                flush=True,
-            )
+            parity_mismatches += 1
+            if parity_mismatches <= 5:
+                print(
+                    f"[warn] Row {rid} ({split}): local rendered text differs slightly from HF tokenizer render "
+                    f"(local={len(row['text'])} chars vs hf={len(rendered)} chars).",
+                    flush=True,
+                )
 
         ids = tokenizer.encode(rendered, add_special_tokens=False)
         token_lengths.append(len(ids))
         if len(ids) > max_seq_length:
             overflow_count += 1
 
-        masked, unmasked, turns, inline_found = simulate_token_masking(
-            ids, instruction_ids, response_ids, inline_span_id_pairs
+        masked, unmasked, turns, inline_found, leaked = simulate_token_masking(
+            ids,
+            instruction_ids_list,
+            response_ids,
+            inline_span_id_pairs,
+            forbidden_unmasked_id_seqs=forbidden_unmasked_id_seqs,
         )
         total_inline_masked += inline_found
-        if turns == 0 or unmasked == 0:
+        if turns == 0 or unmasked == 0 or leaked > 0:
             print(
-                f"[FAIL] Row {rid} ({split}): token-level masking found turns={turns}, unmasked={unmasked}",
+                f"[FAIL] Row {rid} ({split}): token-level masking failed: "
+                f"turns={turns}, unmasked={unmasked}, leaked_tool_outputs={leaked}",
                 file=sys.stderr,
             )
             return 1
@@ -486,7 +665,7 @@ def main() -> int:
     print(
         f"[ok] Token lengths across {len(all_rows)} rows: min={token_lengths[0]} | p50={p50} | "
         f"p95={p95} | max={mx} | over {max_seq_length}: {overflow_count} | "
-        f"inline_tool_responses_masked={total_inline_masked}",
+        f"inline_tool_responses_masked={total_inline_masked} | parity_mismatches={parity_mismatches}",
         flush=True,
     )
     if overflow_count > 0:
@@ -494,6 +673,9 @@ def main() -> int:
             f"[warn] {overflow_count} row(s) exceed max_seq_length={max_seq_length} and will be truncated during SFT.",
             flush=True,
         )
+
+    if args.verify_lora_gguf:
+        verify_synthetic_lora_gguf(base_model, args.model_preset, hf_token)
 
     print("\n[PASS] Gate 2 zero-GPU Colab smoke test completed cleanly (exit 0).", flush=True)
     return 0

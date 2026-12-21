@@ -220,9 +220,9 @@ def verify_response_only_masking(
                 else:
                     unmasked_chars += len(chunk)
                     assistant_spans += 1
-                    if "<tool_response>" in chunk or "<|tool_response>" in chunk:
+                    if "<tool_response>" in chunk or "<|tool_response>" in chunk or "<tool_output " in chunk:
                         errors.append(
-                            f"CRITICAL: tool_response leaked into unmasked assistant span [{sp.char_start}:{sp.char_end}]"
+                            f"CRITICAL: tool_response/tool_output leaked into unmasked assistant span [{sp.char_start}:{sp.char_end}]"
                         )
                     for hdr in masked_headers:
                         if hdr in chunk:

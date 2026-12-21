@@ -1,0 +1,70 @@
+{
+  "status": "error",
+  "failed": true,
+  "failure_kind": "infra_required",
+  "error": "[INFRA REQUIRED] t_eval cannot run and must not be skipped: requires sentence-transformers and networkx (not installed): the vendored T-Eval evaluators need sentence-transformers (+torch) for the canonical BERTScore semantic matching used by the Plan/Reason/Retrieve/Understand scorers and networkx for the plan graph matching (pip install sentence-transformers networkx). Provision the prerequisites and re-run - see 'docs/evals/t_eval.md'.",
+  "duration_s": 0.0,
+  "total_questions": 0,
+  "correct_answers": 0,
+  "accuracy": null,
+  "accuracy_withheld_reason": "the suite raised before producing a score (see error)",
+  "benchmark_type": "eval",
+  "eval_name": "t_eval",
+  "model_name": "glimmer_1_5",
+  "model_short": "glimmer_1_5",
+  "format": "remote-endpoint",
+  "served_model_id": "glimmer_1_5",
+  "served_model_id_source": "matches 'glimmer_1_5'",
+  "canonical_sync": {
+    "status": "reconciled",
+    "synced": "2026-10-10",
+    "upstream": "github.com/open-compass/T-Eval",
+    "revision": "58f22406404d7e2a4f36856a19c7f4dc28a0a5f0",
+    "dataset": "lovesnowbest/T-Eval@af355ab2b62cdbae4262ac41c7529ffeae395012 (8 English v2 files and the 8 _zh files)",
+    "method": "both published settings (EN headline, ZH as overall_zh); origin_prompt sent one message per turn (function -> user); greedy temperature 0.0 as test.py llm.chat(do_sample=False), max_tokens 512 as test.py line 115 HFTransformerCasualLM(max_new_tokens=512) for --model_type hf (OfficialSampling.max_tokens: sent exactly without --thinking, not applied with it; replies at 512 left out of the truncations in the summed status; replies cut off by any other budget counted in replies_cut_off, not comparable); test.py split_special_tokens applied to every prediction, then the vendored upstream evaluators (equal to the pinned commit apart from import shims) per sample on the reasoning-stripped reply; Plan/Reason embedder per setting as test.py bert_score_model: sentence-transformers/all-mpnet-base-v2@e8c3b32e (EN), thenlper/gte-large-zh@64c364e5 (ZH); 6 dimensions combined as convert_results; request/health counters summed over the 16 files, status recomputed, category_accuracy empty (continuous metrics); leaderboard_comparable for a full run at 0.0; a request with no reply is a harness error: never passed to the evaluators, left out of its file's metrics, named per file in status_reason; a file with nothing scored makes its setting's Overall null (accuracy_withheld_reason / overall_zh_withheld_reason)",
+    "code_fp": "1bd22e79189c50ba"
+  },
+  "eval_limit": 25,
+  "run_shape": {
+    "attempt_count": 1,
+    "env": {},
+    "eval_categories": null,
+    "eval_limit": 25,
+    "judge_cascade": [
+      "gemini-3.8-flash",
+      "gemini-3.7-flash",
+      "gemini-3.6-flash",
+      "gemini-3.5-flash",
+      "gemini-3.1-pro-preview"
+    ],
+    "max_output_tokens": 8192,
+    "max_soft_tokens": null,
+    "n_shot": null,
+    "search_cascade": [
+      "gemini-3.8-flash",
+      "gemini-3.7-flash",
+      "gemini-3.6-flash",
+      "gemini-3.5-flash",
+      "gemini-3.1-pro-preview"
+    ],
+    "serve_settings": {
+      "note": "not started by gbench: the remote endpoint's parsers and serve arguments are configured on that server and not known here",
+      "reasoning_parser": null,
+      "server_started_by_gbench": false,
+      "tool_call_parser": null,
+      "vllm_serve_args": []
+    },
+    "served_max_model_len": null,
+    "served_model_id": "glimmer_1_5",
+    "shard": null,
+    "temperature": null,
+    "thinking": true
+  },
+  "gbench": {
+    "commit": null,
+    "dirty": null
+  },
+  "scaffold_id": "sc_ceceffc2",
+  "subject_id": "sb_68f1f6f2",
+  "finished_at": "2026-12-20T04:53:22+00:00"
+}

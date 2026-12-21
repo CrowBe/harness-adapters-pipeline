@@ -1,0 +1,157 @@
+# Base model configuration for meta-models/Muse-Glimmer-1.5-30B (muse_glimmer)
+# Dense 29.6B causal transformer + ~1.8B frozen ViT-G/14 perception encoder
+# (52 layers: [Local SWA-2048 x3, Global Full x1] x13, gated attention 32Q/2KV GQA,
+# SwiGLU hidden=6656/intermediate=19968, 1M+ native context, Apache-2.0, ungated).
+#
+# VRAM & Training Notes:
+# - Full BF16 weights are 59.55 GB -> BF16 LoRA needs >= 80 GiB GPU (A100 80GB / H100 / H200).
+# - Because Muse Glimmer 1.5 is a DENSE transformer (not a sparse MoE), 4-bit QLoRA
+#   (`--load-in-4bit`) is safe and fits comfortably on a single Colab A100 40GB (~19-24 GiB peak).
+# - Primary local deployment exports a standalone F16 LoRA GGUF (`--lora`) via mainline
+#   `llama.cpp/convert_lora_to_gguf.py` so it stacks directly onto Meta's official QAD
+#   `Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` (17.4 GB) while preserving the trained INT4 grid,
+#   `mmproj` vision/video encoder, and DFlash-2 speculative decoding (`1.9 GB` drafter).
+
+model:
+  id: "meta-models/Muse-Glimmer-1.5-30B"
+  short_name: "Muse-Glimmer-1.5-30B"
+  slug: "muse-glimmer-1.5-30b"
+  architecture: "muse_glimmer"
+  hf_class: "MuseGlimmerForConditionalGeneration"
+  total_params: "29.6B (dense LM + ~1.8B ViT-G/14 vision)"
+  active_params: "27.8B (dense text)"
+  native_context_length: 1048576
+  license: "apache-2.0"
+
+chat_template:
+  # Pinned copy of meta-models/Muse-Glimmer-1.5-30B's official chat_template.jinja.
+  # CRITICAL: Uses Meta `<|start|>`/`<|message|>`/`<|eom|>`/`<|eot|>` protocol with
+  # explicit recipients (`to=self`, `to=commentary`, `to=<tool_name>`, `to=user`),
+  # `<atem:function_calls><atem:invoke name="..."><atem:parameter name="...">` tool syntax,
+  # and `<|start|>tool <name><|message|><tool_output name="...">` tool-response turns.
+  # Official `reasoning_effort` accepts ONLY `low` (8), `medium` (32), `high` (256), `xhigh` (512).
+  template_style: "muse_glimmer"
+  bos_token: "<|begin_of_text|>"
+  pinned_template_path: "configs/templates/muse_glimmer_1_5_chat_template.jinja"
+  patch_if_missing_or_mismatched: false
+  required_markers:
+    - "<|start|>"
+    - "<|message|>"
+    - "<|eot|>"
+    - "<|eom|>"
+    - "to=self"
+    - "to=commentary"
+    - "<|start|>assistant to="
+    - "<atem:function_calls>"
+    - "<atem:invoke"
+    - "<atem:parameter"
+    - "<tool_output"
+    - "Reasoning strength:"
+  # Delimiters used for response-only loss masking.
+  # CRITICAL: Tool outputs use `<|start|>tool <tool_name><|message|>` (NOT `user`),
+  # so `extra_instruction_parts` MUST mask `<|start|>tool ` (plus system/developer turns).
+  # Assistant turns start with `<|start|>assistant` (generation prompt boundary); the model
+  # generates ` to=<recipient><|message|>...<|eom|>` / `<|eot|>`.
+  response_only_masking:
+    enabled: true
+    instruction_part: "<|start|>user<|message|>"
+    extra_instruction_parts:
+      - "<|start|>tool"
+      - "<|start|>developer<|message|>"
+      - "<|start|>system<|message|>"
+    response_part: "<|start|>assistant"
+    inline_masked_spans: []
+  # Muse Glimmer's Jinja template raises an exception if tool_call.arguments is not a mapping.
+  require_dict_tool_arguments: true
+
+unsloth_lora:
+  # Supports native BF16 LoRA on 80GB+ GPUs AND 4-bit QLoRA (`--load-in-4bit`) on Colab A100 40GB.
+  # Uses native Transformers/PEFT (`transformers>=5.27.0`) or Unsloth FastModel with vision frozen.
+  backend: "trl_peft"
+  min_transformers_version: "5.27.0"
+  load_in_4bit: false               # Default BF16 for 80GB+; pass `--load-in-4bit` on Colab A100 40GB (safe: dense LM)
+  allow_4bit_qlora: true
+  dtype: "bfloat16"
+  min_vram_gib: 72.0                # BF16 floor (4-bit QLoRA floor is 24.0 GiB)
+  max_seq_length: 8192              # Covers full curated Pi traces with concise `to=self` reasoning
+  use_gradient_checkpointing: true
+
+  # LoRA hyperparameters — explicit language-only regex freezes the 1.8B ViT-G/14 vision encoder
+  # while adapting all 52 language layers (gated attention incl. self_attn.gate_proj + SwiGLU MLP).
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.0
+  bias: "none"
+  use_rslora: false
+  random_state: 3407
+  target_modules_regex: 'model\.language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj|gate_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+
+training:
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 8   # Effective batch size = 8 sequences
+  num_train_epochs: 2
+  max_steps: -1
+  learning_rate: 5.0e-5
+  warmup_ratio: 0.05
+  lr_scheduler_type: "cosine"
+  optim: "paged_adamw_8bit"
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  bf16: true
+  fp16: false
+  packing: false
+  logging_steps: 5
+  eval_strategy: "steps"
+  eval_steps: 25
+  save_strategy: "no"
+  seed: 3407
+  # Dual reasoning recipe: concise `to=self` reasoning (`effort=high`, <=1600 chars) +
+  # 30% direct low-latency tool-calling rows (`effort=low`, empty `to=self`), group-split
+  # so train/val never leak across variants.
+  default_reasoning_mode: "dual"
+  default_think_base_mode: "concise"
+  default_reasoning_effort: "high"
+  default_max_think_chars: 1600
+  default_non_thinking_ratio: 0.30
+
+export:
+  push_lora_safetensors: true
+  push_lora_gguf: true             # Standalone F16 LoRA GGUF (`--lora`) stacks on official QAD INT4-Q4_K + DFlash-2
+  push_merged_gguf: false          # Optional fallback (`--export-merged-gguf`); note Q4_K_M re-quant loses QAD grid
+  gguf_quantization: "q4_k_m"
+  include_chat_template_in_repos: true
+  repo_naming:
+    lora_template: "{namespace}/{model_short}-{harness}-lora"
+    gguf_template: "{namespace}/{model_short}-{harness}-GGUF"
+    dataset_template: "{namespace}/{model_slug}-{harness}-sft"
+
+local_serving:
+  target_hardware: "Apple Mac Studio (M1 Max, 64GB unified RAM)"
+  endpoint: "http://localhost:8000/v1"
+  recommended_server: "llama-server"   # Mainline llama.cpp w/ PR #35153 + PR #35154 (or muse-inference)
+  official_base_gguf_repo: "meta-models/Muse-Glimmer-1.5-30B-GGUF"
+  unsloth_base_gguf_repo: "unsloth/Muse-Glimmer-1.5-30B-GGUF"
+  recommended_base_file: "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
+  recommended_draft_file: "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
+  recommended_mmproj_file: "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf"
+  context_size: 65536
+  recommended_extra_flags:
+    - "-ngl 999"
+    - "-fa on"
+    - "--jinja"
+  sampling_general:
+    # Meta official best practices (`reasoning_effort` = high or xhigh for coding/agentic)
+    temperature: 1.0
+    top_p: 0.95
+    top_k: 64
+  sampling_benchmark:
+    temperature: 0.0
+    top_p: 1.0

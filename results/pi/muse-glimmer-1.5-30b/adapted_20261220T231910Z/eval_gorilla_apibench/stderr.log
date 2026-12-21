@@ -1,0 +1,116 @@
+2026-12-21 10:26:27 - gbench.utils.log_manager - INFO - Results will be saved to: /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/adapted_20261220T231910Z/eval_gorilla_apibench/12-21-102627
+2026-12-21 10:26:27 - gbench.cli - INFO - Using configuration: default
+2026-12-21 10:26:27 - gbench.cli - INFO -   Mode: Evaluation Benchmarks Only
+2026-12-21 10:26:27 - gbench.cli - INFO -   Evals: ['gorilla_apibench']
+2026-12-21 10:26:27 - gbench.cli - INFO -   Concurrency: 1 per suite (--batch-sizes[0]; containerized suites: the same via --sandboxes)
+2026-12-21 10:26:27 - gbench.cli - INFO -   Thinking enabled: True
+2026-12-21 10:26:27 - gbench.cli - INFO -   Max output tokens: 8192
+2026-12-21 10:26:27 - gbench.cli - INFO - Results directory: /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/adapted_20261220T231910Z/eval_gorilla_apibench/12-21-102627
+2026-12-21 10:26:31 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/CrowBe/Muse-Glimmer-1.5-30B-pi-GGUF "HTTP/1.1 200 OK"
+2026-12-21 10:26:31 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/CrowBe/Muse-Glimmer-1.5-30B-pi-GGUF/resolve/14b609b6cb509281c294e5e39a899cd9f86d08b4/config.json "HTTP/1.1 404 Not Found"
+2026-12-21 10:26:31 - gbench.core.models - WARNING - Could not read config.json of CrowBe/Muse-Glimmer-1.5-30B-pi-GGUF (RemoteEntryNotFoundError: 404 Client Error. (Request ID: Root=1-6b286427-4001a1fd4db559497641a0ce;65a4fafd-e918-44b7-9d98-caceb063e027)
+
+Entry Not Found for url: https://huggingface.co/CrowBe/Muse-Glimmer-1.5-30B-pi-GGUF/resolve/14b609b6cb509281c294e5e39a899cd9f86d08b4/config.json.): its size, MoE topology, modalities and context length are unknown and keep their defaults. For a gated repo set HF_TOKEN; offline, a cached model works with HF_HUB_OFFLINE=1.
+2026-12-21 10:26:31 - gbench.core.models - INFO - Registered Muse-Glimmer-1.5-30B-pi-GGUF from CrowBe/Muse-Glimmer-1.5-30B-pi-GGUF (0.0B, dense, text; metadata: defaults)
+2026-12-21 10:26:31 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B "HTTP/1.1 200 OK"
+2026-12-21 10:26:31 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/resolve/4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-12-21 10:26:31 - gbench.cli - INFO - Enriched metadata from --tokenizer 'meta-models/Muse-Glimmer-1.5-30B': 29.8B, dense, multimodal
+2026-12-21 10:26:31 - gbench.cli - INFO - Selected 1 model(s) for benchmarking
+2026-12-21 10:26:31 - gbench.cli - INFO -   - Muse-Glimmer-1.5-30B-pi-GGUF (30B)
+2026-12-21 10:26:31 - gbench.cli - INFO - Remote endpoint specified (http://169.254.188.150:8000/v1); checking if endpoint is functional...
+2026-12-21 10:26:31 - gbench.cli - INFO - Remote endpoint 'http://169.254.188.150:8000/v1' is functional and answering requests.
+2026-12-21 10:26:31 - gbench.cli - INFO - Testing formats: ['remote-endpoint']
+2026-12-21 10:26:31 - gbench.cli - INFO - Benchmark mode: evals only
+2026-12-21 10:26:31 - gbench.cli - INFO - 
+============================================================
+Benchmarking: Muse-Glimmer-1.5-30B-pi-GGUF (remote-endpoint)
+============================================================
+2026-12-21 10:26:31 - gbench.cli - INFO -   Batch sizes for 30B: [1]
+2026-12-21 10:26:31 - gbench.cli - INFO - Running Evaluation benchmarks...
+2026-12-21 10:26:31 - gbench.runners.evals - INFO - Using server model ID for evals: '/Users/niki/models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf' (--served-model-id)
+2026-12-21 10:26:31 - gbench.runners.evals - INFO - 
+============================================================
+Running eval: GORILLA_APIBENCH against /Users/niki/models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf
+============================================================
+2026-12-21 10:26:31 - gbench.runners.eval_suites.gorilla_apibench - INFO - Loaded 25 gorilla_apibench samples.
+2026-12-21 10:26:31 - gbench.runners.eval_suites.limit_plan - INFO - [gorilla_apibench] --eval-limit 25: 25 sample(s) x 1 attempt = 25 generations
+2026-12-21 10:26:31 - gbench.runners.eval_suites.base - INFO - [gorilla_apibench] per-request timeout 33968s (max_tokens=None at >=8 tok/s)
+
+Eval [GORILLA_APIBENCH]:   0%|          | 0/25 [00:00<?, ?it/s]
+Eval [GORILLA_APIBENCH]:   4%|▍         | 1/25 [02:46<1:06:26, 166.12s/it]
+Eval [GORILLA_APIBENCH]:   4%|▍         | 1/25 [02:46<1:06:26, 166.12s/it, correct=1/1 (100.0%)]
+Eval [GORILLA_APIBENCH]:   8%|▊         | 2/25 [04:49<54:08, 141.22s/it, correct=1/1 (100.0%)]  
+Eval [GORILLA_APIBENCH]:   8%|▊         | 2/25 [04:49<54:08, 141.22s/it, correct=1/2 (50.0%)] 
+Eval [GORILLA_APIBENCH]:  12%|█▏        | 3/25 [06:09<41:27, 113.05s/it, correct=1/2 (50.0%)]
+Eval [GORILLA_APIBENCH]:  12%|█▏        | 3/25 [06:09<41:27, 113.05s/it, correct=2/3 (66.7%)]
+Eval [GORILLA_APIBENCH]:  16%|█▌        | 4/25 [07:56<38:46, 110.79s/it, correct=2/3 (66.7%)]
+Eval [GORILLA_APIBENCH]:  16%|█▌        | 4/25 [07:56<38:46, 110.79s/it, correct=2/4 (50.0%)]
+Eval [GORILLA_APIBENCH]:  20%|██        | 5/25 [10:18<40:37, 121.87s/it, correct=2/4 (50.0%)]
+Eval [GORILLA_APIBENCH]:  20%|██        | 5/25 [10:18<40:37, 121.87s/it, correct=3/5 (60.0%)]
+Eval [GORILLA_APIBENCH]:  24%|██▍       | 6/25 [11:38<34:06, 107.73s/it, correct=3/5 (60.0%)]
+Eval [GORILLA_APIBENCH]:  24%|██▍       | 6/25 [11:38<34:06, 107.73s/it, correct=3/6 (50.0%)]
+Eval [GORILLA_APIBENCH]:  28%|██▊       | 7/25 [13:40<33:40, 112.23s/it, correct=3/6 (50.0%)]
+Eval [GORILLA_APIBENCH]:  28%|██▊       | 7/25 [13:40<33:40, 112.23s/it, correct=4/7 (57.1%)]
+Eval [GORILLA_APIBENCH]:  32%|███▏      | 8/25 [15:00<28:55, 102.07s/it, correct=4/7 (57.1%)]
+Eval [GORILLA_APIBENCH]:  32%|███▏      | 8/25 [15:00<28:55, 102.07s/it, correct=5/8 (62.5%)]
+Eval [GORILLA_APIBENCH]:  36%|███▌      | 9/25 [16:17<25:06, 94.13s/it, correct=5/8 (62.5%)] 
+Eval [GORILLA_APIBENCH]:  36%|███▌      | 9/25 [16:17<25:06, 94.13s/it, correct=6/9 (66.7%)]
+Eval [GORILLA_APIBENCH]:  40%|████      | 10/25 [17:42<22:51, 91.42s/it, correct=6/9 (66.7%)]
+Eval [GORILLA_APIBENCH]:  40%|████      | 10/25 [17:42<22:51, 91.42s/it, correct=7/10 (70.0%)]
+Eval [GORILLA_APIBENCH]:  44%|████▍     | 11/25 [19:34<22:48, 97.73s/it, correct=7/10 (70.0%)]
+Eval [GORILLA_APIBENCH]:  44%|████▍     | 11/25 [19:34<22:48, 97.73s/it, correct=8/11 (72.7%)]
+Eval [GORILLA_APIBENCH]:  48%|████▊     | 12/25 [20:50<19:43, 91.01s/it, correct=8/11 (72.7%)]
+Eval [GORILLA_APIBENCH]:  48%|████▊     | 12/25 [20:50<19:43, 91.01s/it, correct=9/12 (75.0%)]
+Eval [GORILLA_APIBENCH]:  52%|█████▏    | 13/25 [25:16<28:48, 144.07s/it, correct=9/12 (75.0%)]
+Eval [GORILLA_APIBENCH]:  52%|█████▏    | 13/25 [25:16<28:48, 144.07s/it, correct=9/13 (69.2%)]
+Eval [GORILLA_APIBENCH]:  56%|█████▌    | 14/25 [26:42<23:11, 126.48s/it, correct=9/13 (69.2%)]
+Eval [GORILLA_APIBENCH]:  56%|█████▌    | 14/25 [26:42<23:11, 126.48s/it, correct=9/14 (64.3%)]
+Eval [GORILLA_APIBENCH]:  60%|██████    | 15/25 [28:10<19:09, 115.00s/it, correct=9/14 (64.3%)]
+Eval [GORILLA_APIBENCH]:  60%|██████    | 15/25 [28:10<19:09, 115.00s/it, correct=10/15 (66.7%)]
+Eval [GORILLA_APIBENCH]:  64%|██████▍   | 16/25 [32:55<24:56, 166.29s/it, correct=10/15 (66.7%)]
+Eval [GORILLA_APIBENCH]:  64%|██████▍   | 16/25 [32:55<24:56, 166.29s/it, correct=10/16 (62.5%)]
+Eval [GORILLA_APIBENCH]:  68%|██████▊   | 17/25 [34:18<18:49, 141.18s/it, correct=10/16 (62.5%)]
+Eval [GORILLA_APIBENCH]:  68%|██████▊   | 17/25 [34:18<18:49, 141.18s/it, correct=11/17 (64.7%)]
+Eval [GORILLA_APIBENCH]:  72%|███████▏  | 18/25 [35:44<14:31, 124.54s/it, correct=11/17 (64.7%)]
+Eval [GORILLA_APIBENCH]:  72%|███████▏  | 18/25 [35:44<14:31, 124.54s/it, correct=12/18 (66.7%)]
+Eval [GORILLA_APIBENCH]:  76%|███████▌  | 19/25 [36:15<09:38, 96.47s/it, correct=12/18 (66.7%)] 
+Eval [GORILLA_APIBENCH]:  76%|███████▌  | 19/25 [36:15<09:38, 96.47s/it, correct=12/19 (63.2%)]
+Eval [GORILLA_APIBENCH]:  80%|████████  | 20/25 [37:40<07:45, 93.15s/it, correct=12/19 (63.2%)]
+Eval [GORILLA_APIBENCH]:  80%|████████  | 20/25 [37:40<07:45, 93.15s/it, correct=12/20 (60.0%)]
+Eval [GORILLA_APIBENCH]:  84%|████████▍ | 21/25 [40:31<07:45, 116.36s/it, correct=12/20 (60.0%)]
+Eval [GORILLA_APIBENCH]:  84%|████████▍ | 21/25 [40:31<07:45, 116.36s/it, correct=13/21 (61.9%)]
+Eval [GORILLA_APIBENCH]:  88%|████████▊ | 22/25 [41:41<05:07, 102.57s/it, correct=13/21 (61.9%)]
+Eval [GORILLA_APIBENCH]:  88%|████████▊ | 22/25 [41:41<05:07, 102.57s/it, correct=13/22 (59.1%)]
+Eval [GORILLA_APIBENCH]:  92%|█████████▏| 23/25 [43:19<03:22, 101.01s/it, correct=13/22 (59.1%)]
+Eval [GORILLA_APIBENCH]:  92%|█████████▏| 23/25 [43:19<03:22, 101.01s/it, correct=14/23 (60.9%)]
+Eval [GORILLA_APIBENCH]:  96%|█████████▌| 24/25 [45:00<01:41, 101.21s/it, correct=14/23 (60.9%)]
+Eval [GORILLA_APIBENCH]:  96%|█████████▌| 24/25 [45:00<01:41, 101.21s/it, correct=14/24 (58.3%)]
+Eval [GORILLA_APIBENCH]: 100%|██████████| 25/25 [46:48<00:00, 103.28s/it, correct=14/24 (58.3%)]
+Eval [GORILLA_APIBENCH]: 100%|██████████| 25/25 [46:48<00:00, 103.28s/it, correct=15/25 (60.0%)]
+Eval [GORILLA_APIBENCH]: 100%|██████████| 25/25 [46:48<00:00, 112.36s/it, correct=15/25 (60.0%)]
+2026-12-21 11:13:20 - gbench.runners.evals - INFO - Saved GORILLA_APIBENCH evaluation traces to /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/adapted_20261220T231910Z/eval_gorilla_apibench/12-21-102627/eval_gorilla_apibench_Muse-Glimmer-1.5-30B-pi-GGUF_remote-endpoint.json
+2026-12-21 11:13:20 - gbench.runners.evals - INFO - 
+============ GORILLA_APIBENCH Eval Result ============
+Model:                   Muse-Glimmer-1.5-30B-pi-GGUF (remote-endpoint)
+Served model id:         /Users/niki/models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf
+Status:                  success
+Thinking enabled:        True
+Duration (s):            2809.08
+Total questions:         25
+Correct answers:         -
+Accuracy:                50.00%
+--- By Category ---
+  huggingface/0_shot     1/2 (50.00%)
+  huggingface/bm25       1/2 (50.00%)
+  huggingface/gpt_index  1/2 (50.00%)
+  huggingface/oracle     2/2 (100.00%)
+  tensorflowhub/0_shot   0/2 (0.00%)
+  tensorflowhub/bm25     2/3 (66.67%)
+  tensorflowhub/gpt_index 1/2 (50.00%)
+  tensorflowhub/oracle   2/2 (100.00%)
+  torchhub/0_shot        2/2 (100.00%)
+  torchhub/bm25          0/2 (0.00%)
+  torchhub/gpt_index     1/2 (50.00%)
+  torchhub/oracle        2/2 (100.00%)
+==================================================
+2026-12-21 11:13:20 - gbench.cli - INFO - Saved evaluation CSV report to: /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/adapted_20261220T231910Z/eval_gorilla_apibench/12-21-102627/eval_summary.csv

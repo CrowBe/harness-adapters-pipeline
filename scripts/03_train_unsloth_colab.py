@@ -77,6 +77,7 @@ MODEL_PRESETS: dict[str, dict[str, Any]] = {
         "max_seq_length": 6144,
         "min_vram_gib": 38.0,
         "instruction_part": "<|im_start|>user\n",
+        "extra_instruction_parts": [],
         "response_part": "<|im_start|>assistant\n",
         "inline_masked_spans": [],
         "required_markers": [
@@ -88,6 +89,37 @@ MODEL_PRESETS: dict[str, dict[str, Any]] = {
             '<param name="',
             "</function>",
             "<tool_response>",
+        ],
+    },
+    "muse_glimmer": {
+        "base_model": "meta-models/Muse-Glimmer-1.5-30B",
+        "backend": "trl_peft",
+        "model_loader": "image_text_to_text",
+        "min_transformers_version": "5.27.0",
+        "allow_4bit_qlora": True,
+        "default_export_lora_gguf": True,
+        "max_seq_length": 8192,
+        "min_vram_gib": 72.0,
+        "instruction_part": "<|start|>user<|message|>",
+        "extra_instruction_parts": [
+            "<|start|>tool",
+            "<|start|>developer<|message|>",
+            "<|start|>system<|message|>",
+        ],
+        "response_part": "<|start|>assistant",
+        "inline_masked_spans": [],
+        "target_modules": r"model\.language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj|gate_proj)|mlp\.(gate_proj|up_proj|down_proj))",
+        "required_markers": [
+            "<|start|>",
+            "<|message|>",
+            "<|eot|>",
+            "<|eom|>",
+            "to=self",
+            "<|start|>assistant to=",
+            "<atem:function_calls>",
+            "<atem:invoke",
+            "<atem:parameter",
+            "<tool_output",
         ],
     },
 }
@@ -227,9 +259,13 @@ def tokenize_and_mask_rows(
     instruction_part: str,
     response_part: str,
     inline_spans: list[tuple[str, str]],
+    extra_instruction_parts: list[str] | None = None,
 ) -> list[dict[str, list[int]]]:
     """Tokenize rendered chat rows and apply exact response-only (-100) masking."""
-    instruction_ids = tokenizer.encode(instruction_part, add_special_tokens=False)
+    instruction_parts = [instruction_part, *(extra_instruction_parts or [])]
+    instruction_ids_list = [
+        tokenizer.encode(part, add_special_tokens=False) for part in instruction_parts if part
+    ]
     response_ids = tokenizer.encode(response_part, add_special_tokens=False)
     inline_id_pairs = [
         (
@@ -246,14 +282,21 @@ def tokenize_and_mask_rows(
         labels = [-100] * len(input_ids)
 
         events: list[tuple[int, str, int]] = []
-        for kind, needle in (("user", instruction_ids), ("assistant", response_ids)):
+        for needle in instruction_ids_list:
             pos = 0
             while True:
                 idx = find_subsequence(input_ids, needle, pos)
                 if idx == -1:
                     break
-                events.append((idx, kind, len(needle)))
+                events.append((idx, "user", len(needle)))
                 pos = idx + len(needle)
+        pos = 0
+        while True:
+            idx = find_subsequence(input_ids, response_ids, pos)
+            if idx == -1:
+                break
+            events.append((idx, "assistant", len(response_ids)))
+            pos = idx + len(response_ids)
         events.sort(key=lambda item: item[0])
 
         for i, (pos, kind, nlen) in enumerate(events):
@@ -278,6 +321,81 @@ def tokenize_and_mask_rows(
 
         out.append({"input_ids": input_ids, "attention_mask": attention_mask, "labels": labels})
     return out
+
+
+def export_lora_gguf_via_llamacpp(
+    lora_dir: Path,
+    base_model: str,
+    gguf_repo: str,
+    model_prefix: str,
+    api,
+    chat_tpl_path: Path,
+    summary_path: Path,
+    work_dir: Path,
+    hf_token: str | None = None,
+) -> None:
+    """Convert PEFT LoRA adapter directly to standalone F16 GGUF (`--lora`) via mainline llama.cpp."""
+    llama_dir = Path("/tmp/llama.cpp")
+    if not llama_dir.exists():
+        print("[gguf] Cloning upstream llama.cpp (master) for standalone LoRA GGUF export ...", flush=True)
+        subprocess.check_call(
+            ["git", "clone", "--depth", "1", "https://github.com/ggml-org/llama.cpp.git", str(llama_dir)]
+        )
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "gguf", "mistral_common"])
+
+    mg_conv = llama_dir / "conversion" / "muse_glimmer.py"
+    if mg_conv.exists():
+        src = mg_conv.read_text(encoding="utf-8")
+        patched = src.replace("tensor.ndim", "tensor.dim()").replace(
+            'if bid is not None and name.endswith(f"model.layers.{bid}.self_attn.q_proj.weight"):',
+            'if not hasattr(data_torch, "get_lora_A_B") and bid is not None and name.endswith(f"model.layers.{bid}.self_attn.q_proj.weight"):',
+        )
+        if patched != src:
+            mg_conv.write_text(patched, encoding="utf-8")
+            print("[gguf] Patched llama.cpp conversion/muse_glimmer.py for LoraTorchTensor compatibility.", flush=True)
+
+    out_gguf = work_dir / f"{model_prefix}-lora-F16.gguf"
+    env = os.environ.copy()
+    if hf_token:
+        env["HF_TOKEN"] = hf_token
+    print(f"[gguf] Running convert_lora_to_gguf.py (f16) -> {out_gguf} ...", flush=True)
+    subprocess.check_call(
+        [
+            sys.executable,
+            str(llama_dir / "convert_lora_to_gguf.py"),
+            str(lora_dir),
+            "--base-model-id",
+            base_model,
+            "--outtype",
+            "f16",
+            "--outfile",
+            str(out_gguf),
+        ],
+        env=env,
+    )
+
+    print(f"[push] Uploading {out_gguf.name} ({out_gguf.stat().st_size / (1024**2):.1f} MiB) -> {gguf_repo} ...", flush=True)
+    api.upload_file(
+        path_or_fileobj=str(out_gguf),
+        path_in_repo=out_gguf.name,
+        repo_id=gguf_repo,
+        repo_type="model",
+        commit_message="Upload standalone F16 LoRA GGUF (--lora)",
+    )
+    api.upload_file(
+        path_or_fileobj=str(chat_tpl_path),
+        path_in_repo="chat_template.jinja",
+        repo_id=gguf_repo,
+        repo_type="model",
+        commit_message=f"Include pinned {model_prefix} chat_template.jinja",
+    )
+    api.upload_file(
+        path_or_fileobj=str(summary_path),
+        path_in_repo="training_summary.json",
+        repo_id=gguf_repo,
+        repo_type="model",
+        commit_message="Include training_summary.json",
+    )
 
 
 def export_merged_gguf_via_llamacpp(
@@ -414,7 +532,7 @@ def parse_args() -> argparse.Namespace:
         "--model-preset",
         choices=sorted(MODEL_PRESETS.keys()),
         default="ornith",
-        help="Base model preset (`ornith`, `gemma4`, or `minicpm5`).",
+        help="Base model preset (`ornith`, `gemma4`, `minicpm5`, or `muse_glimmer`).",
     )
     parser.add_argument("--harness", default="pi", help="Target harness name (e.g. pi, opencode, hermes).")
     parser.add_argument("--base-model", default=None, help="Override base HF model ID.")
@@ -436,6 +554,18 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=3407)
     parser.add_argument("--gguf-quant", default="q4_k_m")
     parser.add_argument("--skip-gguf", action="store_true", help="Push LoRA adapter only (skip GGUF export).")
+    parser.add_argument(
+        "--export-lora-gguf",
+        action="store_true",
+        default=None,
+        help="Export standalone F16 LoRA GGUF (`--lora`) instead of merging full weights (default for muse_glimmer).",
+    )
+    parser.add_argument(
+        "--export-merged-gguf",
+        dest="export_lora_gguf",
+        action="store_false",
+        help="Force full merged BF16 -> quantized GGUF export instead of standalone LoRA GGUF.",
+    )
     parser.add_argument(
         "--load-in-4bit",
         action="store_true",
@@ -462,11 +592,18 @@ def main() -> int:
     min_vram_gib = 24.0 if args.load_in_4bit else float(preset["min_vram_gib"])
     mode_label = "4-bit QLoRA" if args.load_in_4bit else "BF16 LoRA"
     instruction_part = preset["instruction_part"]
+    extra_instruction_parts = preset.get("extra_instruction_parts", [])
     response_part = preset["response_part"]
     inline_spans = preset["inline_masked_spans"]
     required_markers = preset["required_markers"]
+    target_modules = preset.get("target_modules", DEFAULT_TARGET_MODULES)
+    export_lora_gguf = (
+        bool(preset.get("default_export_lora_gguf", False))
+        if args.export_lora_gguf is None
+        else bool(args.export_lora_gguf)
+    )
 
-    os.environ["HF_HUB_ENABLE_HF_TRANSFER"] = "1"
+    os.environ["HF_XET_HIGH_PERFORMANCE"] = "1"
     os.environ["TOKENIZERS_PARALLELISM"] = "false"
     os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
@@ -476,7 +613,7 @@ def main() -> int:
         flush=True,
     )
 
-    if backend == "trl_peft" and args.load_in_4bit:
+    if backend == "trl_peft" and args.load_in_4bit and not preset.get("allow_4bit_qlora", False):
         print(
             f"[FAIL] preset={args.model_preset} uses native BF16 LoRA (fits 40GB A100 directly); "
             "omit --load-in-4bit to preserve sparse MoE routing stability.",
@@ -556,23 +693,83 @@ def main() -> int:
             flush=True,
         )
         if backend == "trl_peft":
-            from peft import LoraConfig, get_peft_model
-            from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingArguments
+            from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+            from transformers import (
+                AutoModelForCausalLM,
+                AutoModelForImageTextToText,
+                AutoTokenizer,
+                BitsAndBytesConfig,
+                Trainer,
+                TrainingArguments,
+            )
 
             tokenizer = AutoTokenizer.from_pretrained(base_model, token=hf_token)
             if tokenizer.pad_token is None:
                 tokenizer.pad_token = tokenizer.eos_token
             processor = tokenizer
-            model = AutoModelForCausalLM.from_pretrained(
-                base_model,
-                dtype=torch.bfloat16 if bf16_supported else torch.float16,
-                device_map={"": torch.cuda.current_device()},
-                attn_implementation="sdpa",
-                token=hf_token,
+
+            model_cls = (
+                AutoModelForImageTextToText
+                if preset.get("model_loader") == "image_text_to_text"
+                else AutoModelForCausalLM
             )
+            compute_dtype = torch.bfloat16 if bf16_supported else torch.float16
+            cur_dev = torch.cuda.current_device()
+            if preset.get("model_loader") == "image_text_to_text":
+                # Keep frozen vision encoder/adapter on CPU for text-only SFT (~2.5 GiB VRAM saved,
+                # zero Params4bit CPU-transfer issues, and PEFT still saves identical language LoRA weights).
+                dev_map: dict[str, Any] = {
+                    "model.language_model": cur_dev,
+                    "lm_head": cur_dev,
+                    "model.vision_tower": "cpu",
+                    "model.vision_adapter": "cpu",
+                    "model.vision_projection": "cpu",
+                }
+            else:
+                dev_map = {"": cur_dev}
+            load_kwargs: dict[str, Any] = {
+                "device_map": dev_map,
+                "attn_implementation": "sdpa",
+                "token": hf_token,
+            }
+            if args.load_in_4bit:
+                bnb_kwargs: dict[str, Any] = {
+                    "load_in_4bit": True,
+                    "bnb_4bit_quant_type": "nf4",
+                    "bnb_4bit_use_double_quant": True,
+                    "bnb_4bit_compute_dtype": compute_dtype,
+                }
+                if preset.get("model_loader") == "image_text_to_text":
+                    bnb_kwargs["llm_int8_enable_fp32_cpu_offload"] = True
+                    bnb_kwargs["llm_int8_skip_modules"] = [
+                        "lm_head",
+                        "vision_tower",
+                        "vision_adapter",
+                        "vision_projection",
+                    ]
+                load_kwargs["quantization_config"] = BitsAndBytesConfig(**bnb_kwargs)
+                load_kwargs["dtype"] = compute_dtype
+            else:
+                load_kwargs["dtype"] = compute_dtype
+
+            model = model_cls.from_pretrained(base_model, **load_kwargs)
             model.config.use_cache = False
-            model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
-            model.enable_input_require_grads()
+            if preset.get("model_loader") == "image_text_to_text":
+                alloc_gib = torch.cuda.memory_allocated() / (1024**3)
+                print(
+                    f"[vram] Loaded text backbone on CUDA (vision tower kept on CPU) | "
+                    f"CUDA allocated={alloc_gib:.2f} GiB",
+                    flush=True,
+                )
+            if args.load_in_4bit:
+                model = prepare_model_for_kbit_training(
+                    model,
+                    use_gradient_checkpointing=True,
+                    gradient_checkpointing_kwargs={"use_reentrant": False},
+                )
+            else:
+                model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+                model.enable_input_require_grads()
         elif args.model_preset == "gemma4":
             model, processor = FastModel.from_pretrained(
                 model_name=base_model,
@@ -613,7 +810,7 @@ def main() -> int:
                 lora_alpha=args.lora_alpha,
                 lora_dropout=0.0,
                 bias="none",
-                target_modules=DEFAULT_TARGET_MODULES,
+                target_modules=target_modules,
                 task_type="CAUSAL_LM",
             )
             model = get_peft_model(model, lora_cfg)
@@ -645,9 +842,10 @@ def main() -> int:
             )
         model.print_trainable_parameters()
 
-        # 6. Build HF Datasets using verified rendered text (avoid double-BOS if tokenizer prepends BOS)
+        # 6. Build HF Datasets using verified rendered text (avoid double-BOS only for SFTTrainer;
+        #    trl_peft encodes with add_special_tokens=False so BOS must stay intact in `text`).
         bos_tok = getattr(tokenizer, "bos_token", None) or ""
-        strip_bos = bool(bos_tok and getattr(tokenizer, "add_bos_token", False))
+        strip_bos = bool(backend != "trl_peft" and bos_tok and getattr(tokenizer, "add_bos_token", False))
 
         def _prepare_text_rows(rows: list[dict[str, Any]]) -> list[dict[str, str]]:
             out: list[dict[str, str]] = []
@@ -676,11 +874,23 @@ def main() -> int:
 
         if backend == "trl_peft":
             train_tok = tokenize_and_mask_rows(
-                train_text_rows, tokenizer, max_seq_length, instruction_part, response_part, inline_spans
+                train_text_rows,
+                tokenizer,
+                max_seq_length,
+                instruction_part,
+                response_part,
+                inline_spans,
+                extra_instruction_parts=extra_instruction_parts,
             )
             val_tok = (
                 tokenize_and_mask_rows(
-                    val_text_rows, tokenizer, max_seq_length, instruction_part, response_part, inline_spans
+                    val_text_rows,
+                    tokenizer,
+                    max_seq_length,
+                    instruction_part,
+                    response_part,
+                    inline_spans,
+                    extra_instruction_parts=extra_instruction_parts,
                 )
                 if val_text_rows
                 else None
@@ -743,12 +953,21 @@ def main() -> int:
                         loss = hidden_states.sum() * 0.0
                     else:
                         lm_head = base_lm.lm_head
+                        text_cfg = getattr(base_lm.config, "text_config", base_lm.config)
+                        out_mult = getattr(text_cfg, "output_multiplier", None)
+                        softcap = getattr(text_cfg, "final_logit_softcapping", None)
 
                         def _chunk_ce(h_c: torch.Tensor, y_c: torch.Tensor) -> torch.Tensor:
-                            return F.cross_entropy(lm_head(h_c).float(), y_c, reduction="sum")
+                            logits = lm_head(h_c.to(lm_head.weight.dtype)).float()
+                            if out_mult is not None:
+                                logits = logits * float(out_mult)
+                            if softcap is not None:
+                                cap = float(softcap)
+                                logits = torch.tanh(logits / cap) * cap
+                            return F.cross_entropy(logits, y_c, reduction="sum")
 
                         total_loss = hidden_states.new_zeros((), dtype=torch.float32)
-                        chunk_size = 256
+                        chunk_size = 128
                         for start in range(0, num_valid, chunk_size):
                             h_c = valid_h[start : start + chunk_size]
                             y_c = valid_y[start : start + chunk_size]
@@ -840,14 +1059,25 @@ def main() -> int:
         )
         if unmasked_toks == 0:
             raise RuntimeError("Response-only masking masked 100% of tokens on row 0! Check delimiters.")
+        for bad_tok in ("<tool_output", "<tool_response>"):
+            bad_ids = tokenizer.encode(bad_tok, add_special_tokens=False)
+            pos = 0
+            while bad_ids:
+                idx = find_subsequence(sample_ids, bad_ids, pos)
+                if idx == -1:
+                    break
+                if any(sample_labels[j] != -100 for j in range(idx, idx + len(bad_ids))):
+                    raise RuntimeError(f"CRITICAL: {bad_tok!r} leaked into unmasked labels on row 0!")
+                pos = idx + len(bad_ids)
 
         # 8. Train
         print("[train] Starting BF16 LoRA fine-tuning ...", flush=True)
         train_result = trainer.train()
         eval_metrics = trainer.evaluate() if val_ds is not None else {}
+        peak_vram_gib = torch.cuda.max_memory_allocated() / (1024**3) if torch.cuda.is_available() else 0.0
         elapsed_train_s = time.time() - start_time
         print(
-            f"[train] Finished in {elapsed_train_s / 60:.1f} min | "
+            f"[train] Finished in {elapsed_train_s / 60:.1f} min | peak_vram={peak_vram_gib:.2f} GiB | "
             f"train_loss={train_result.training_loss:.4f} | eval={eval_metrics}",
             flush=True,
         )
@@ -874,7 +1104,8 @@ def main() -> int:
                 "max_seq_length": max_seq_length,
                 "lora_r": args.lora_r,
                 "lora_alpha": args.lora_alpha,
-                "target_modules": DEFAULT_TARGET_MODULES,
+                "target_modules": target_modules,
+                "export_lora_gguf": export_lora_gguf,
                 "epochs": args.epochs,
                 "max_steps": args.max_steps,
                 "batch_size": args.batch_size,
@@ -882,6 +1113,7 @@ def main() -> int:
                 "lr": args.lr,
                 "seed": args.seed,
                 "instruction_part": instruction_part,
+                "extra_instruction_parts": extra_instruction_parts,
                 "response_part": response_part,
                 "inline_masked_spans": inline_spans,
             },
@@ -905,13 +1137,30 @@ def main() -> int:
         )
         print(f"[ok] LoRA pushed: https://huggingface.co/{args.lora_repo}", flush=True)
 
-        # 10. Merge & push GGUF directly to HF Hub before ephemeral VM terminates
+        # 10. Export & push GGUF (standalone F16 --lora GGUF or merged quantized GGUF) before ephemeral VM terminates
         if not args.skip_gguf:
-            print(
-                f"[push] Merging LoRA & pushing {args.gguf_quant.upper()} GGUF -> {args.gguf_repo} ...",
-                flush=True,
-            )
-            if backend == "trl_peft":
+            model_prefix = f"{base_model.split('/')[-1]}-{args.harness}"
+            if export_lora_gguf:
+                print(
+                    f"[push] Converting PEFT LoRA -> standalone F16 GGUF (--lora) & pushing -> {args.gguf_repo} ...",
+                    flush=True,
+                )
+                export_lora_gguf_via_llamacpp(
+                    lora_dir=local_lora_dir,
+                    base_model=base_model,
+                    gguf_repo=args.gguf_repo,
+                    model_prefix=model_prefix,
+                    api=api,
+                    chat_tpl_path=local_lora_dir / "chat_template.jinja",
+                    summary_path=summary_path,
+                    work_dir=output_dir,
+                    hf_token=hf_token,
+                )
+            elif backend == "trl_peft":
+                print(
+                    f"[push] Merging LoRA & pushing {args.gguf_quant.upper()} GGUF -> {args.gguf_repo} ...",
+                    flush=True,
+                )
                 merged_dir = output_dir / "merged_bf16"
                 model.config.use_cache = True
                 merged_model = model.merge_and_unload()
@@ -925,7 +1174,6 @@ def main() -> int:
                 if torch.cuda.is_available():
                     torch.cuda.empty_cache()
 
-                model_prefix = f"{base_model.split('/')[-1]}-{args.harness}"
                 export_merged_gguf_via_llamacpp(
                     merged_dir=merged_dir,
                     gguf_repo=args.gguf_repo,
@@ -937,6 +1185,10 @@ def main() -> int:
                     work_dir=output_dir,
                 )
             else:
+                print(
+                    f"[push] Merging LoRA & pushing {args.gguf_quant.upper()} GGUF -> {args.gguf_repo} ...",
+                    flush=True,
+                )
                 model.push_to_hub_gguf(
                     args.gguf_repo,
                     tokenizer,

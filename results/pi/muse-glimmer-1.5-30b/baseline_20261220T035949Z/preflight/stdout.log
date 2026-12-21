@@ -1,0 +1,11 @@
+
+PREFLIGHT: 3 PASS, 3 FAIL (2 suites, 4 global checks, 0 s)
+  check                                                                                                                     result  reason
+  ------------------------------------------------------------------------------------------------------------------------  ------  ----------------------------------------
+  disk free at /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T035949Z/preflight  PASS    859 GB free (minimum 100, GBENCH_PREFLIGHT_MIN_DISK_GB)
+  docker daemon                                                                                                             FAIL    `docker info` failed: permission denied while trying to connect to the docker API at unix:///var/run/docker.sock
+  endpoint from this host                                                                                                   PASS    serves glimmer_1_5
+  endpoint from a bridge container                                                                                          FAIL    no local image with python3 to probe from (tried: none present); build one of the suites' images
+  gorilla_apibench                                                                                                          FAIL    [INFRA REQUIRED] gorilla_apibench cannot run and must not be skipped: the APIBench AST scorer needs tree_sitter, tree_sitter_python (pip install 't...
+  t_eval                                                                                                                    PASS    
+

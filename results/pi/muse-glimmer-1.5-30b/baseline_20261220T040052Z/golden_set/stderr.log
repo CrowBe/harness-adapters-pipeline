@@ -1,0 +1,36 @@
+2026-12-20 15:01:13 - gbench.utils.log_manager - INFO - Results will be saved to: /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z/golden_set/12-20-150113
+2026-12-20 15:01:13 - gbench.cli - INFO - Using configuration: default
+2026-12-20 15:01:13 - gbench.cli - INFO -   Iterations: 3 (+1 warmup)
+2026-12-20 15:01:13 - gbench.cli - INFO -   Batch sizes: [1]
+2026-12-20 15:01:13 - gbench.cli - INFO -   Input/Output lengths: [128]/[512]
+2026-12-20 15:01:13 - gbench.cli - INFO -   Num prompts: serving=30 (auto-sized per config; ~5-min wall-clock target, scales with batch size and output length - NOT --num-prompts), throughput=1000
+2026-12-20 15:01:13 - gbench.cli - INFO -   Stress test: enabled (ramp-up)
+2026-12-20 15:01:13 - gbench.cli - INFO - Results directory: /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z/golden_set/12-20-150113
+2026-12-20 15:01:13 - gbench.core.models - INFO - Registered glimmer_1_5 from glimmer_1_5 (0.0B, dense, text; metadata: defaults)
+2026-12-20 15:01:19 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B "HTTP/1.1 200 OK"
+2026-12-20 15:01:19 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/resolve/4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-12-20 15:01:19 - gbench.cli - INFO - Enriched metadata from --tokenizer 'meta-models/Muse-Glimmer-1.5-30B': 29.8B, dense, multimodal
+2026-12-20 15:01:19 - gbench.cli - INFO - Selected 1 model(s) for benchmarking
+2026-12-20 15:01:19 - gbench.cli - INFO -   - glimmer_1_5 (30B)
+2026-12-20 15:01:19 - gbench.cli - INFO - Remote endpoint specified (http://169.254.188.150:8000/v1); checking if endpoint is functional...
+2026-12-20 15:01:19 - gbench.cli - INFO - Remote endpoint 'http://169.254.188.150:8000/v1' is functional and answering requests.
+2026-12-20 15:01:19 - gbench.cli - INFO - Testing formats: ['remote-endpoint']
+2026-12-20 15:01:19 - gbench.cli - INFO - Benchmark mode: golden set only
+2026-12-20 15:01:19 - gbench.cli - INFO - 
+============================================================
+Benchmarking: glimmer_1_5 (remote-endpoint)
+============================================================
+2026-12-20 15:01:19 - gbench.cli - INFO -   Batch sizes for 30B: [1]
+2026-12-20 15:01:19 - gbench.cli - INFO - Running Golden Set benchmarks...
+2026-12-20 15:01:19 - gbench.runners.golden - INFO - Remote endpoint with no VLLM_API_KEY / OPENAI_API_KEY; GCP identity-token auto-auth is opt-in (set GBENCH_GCP_AUTH=1). Proceeding unauthenticated.
+2026-12-20 15:01:19 - gbench.runners.golden - INFO - Golden Set will request model 'glimmer_1_5' (matches 'glimmer_1_5')
+2026-12-20 15:01:19 - gbench.runners.golden - INFO - Running Golden Set evaluation for glimmer_1_5 (16 tasks) against http://169.254.188.150:8000/v1
+2026-12-20 15:01:19 - gbench.runners.golden - INFO - Golden case 'audio_transcription_smoketest' N/A for glimmer_1_5: no audio modality; excluded from the gate.
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-12-20 15:02:54 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B "HTTP/1.1 200 OK"
+2026-12-20 15:02:55 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-12-20 15:02:55 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-12-20 15:02:56 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B "HTTP/1.1 200 OK"
+2026-12-20 15:02:56 - gbench.runners.golden - INFO - Golden Set chat-template leak check: 2048 tokens from tokenizer 'meta-models/Muse-Glimmer-1.5-30B' (--tokenizer)
+2026-12-20 15:04:44 - gbench.runners.golden - ERROR - Golden Set ERRORED for glimmer_1_5: 1 of 16 cases never produced an answer. No score is reported.
+2026-12-20 15:04:44 - gbench.cli - ERROR - Golden Set could not complete (harness error); this is not a verdict on the model.

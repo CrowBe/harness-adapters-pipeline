@@ -1,0 +1,243 @@
+{
+  "timestamp": "12-21-080635",
+  "models": [
+    "Muse-Glimmer-1.5-30B"
+  ],
+  "tags": [],
+  "preset": "default",
+  "benchmark_mode": "text and multimodal (for capable models)",
+  "host": "omarchy",
+  "shard": null,
+  "eval_limit": null,
+  "serve_settings": {
+    "tool_call_parser": null,
+    "reasoning_parser": null,
+    "vllm_serve_args": [],
+    "server_started_by_gbench": false,
+    "note": "not started by gbench: the remote endpoint's parsers and serve arguments are configured on that server and not known here"
+  },
+  "served_model_id": "/Users/niki/models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+  "served_model_id_source": "--served-model-id",
+  "model_metadata": [
+    {
+      "name": "Muse-Glimmer-1.5-30B",
+      "short_name": "Muse-Glimmer-1.5-30B",
+      "id": "meta-models/Muse-Glimmer-1.5-30B",
+      "revision": "4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa",
+      "revision_source": "hub",
+      "metadata_source": "config",
+      "metadata_origin": "meta-models/Muse-Glimmer-1.5-30B",
+      "total_params_b": 29.8,
+      "is_moe": false,
+      "num_experts": 0,
+      "num_active_experts": 0,
+      "supports_multimodal": true,
+      "supports_audio": false,
+      "vision_tokens_per_image": null,
+      "vision_tokens_source": null,
+      "category": "multimodal",
+      "max_context_length": 1048576
+    }
+  ],
+  "selected_gpus": null,
+  "parallel": {
+    "tensor_parallel_size": null,
+    "data_parallel_size": null,
+    "note": "not started by gbench: the remote endpoint's parallelism is unknown"
+  },
+  "conditions": [
+    {
+      "pillar": "serving",
+      "model": "Muse-Glimmer-1.5-30B",
+      "format": "remote-endpoint",
+      "scaffold": {
+        "scaffold_id": "sc_53fc7f3b",
+        "contract_version": "2",
+        "pillar": "serving",
+        "covers": [
+          "serving_environment",
+          "load_shape",
+          "dataset_snapshot",
+          "prompt_version"
+        ],
+        "unpinned": [
+          "schema_version",
+          "scoring_version",
+          "tool_permissions",
+          "attempts",
+          "decode"
+        ],
+        "pinned": {
+          "serving_environment": {
+            "gbench_started_server": false,
+            "endpoint": "ep_5b451537",
+            "num_gpus": null,
+            "tensor_parallel_size": null,
+            "data_parallel_size": null,
+            "gpu_memory_utilization": null,
+            "max_num_seqs": null,
+            "enable_chunked_prefill": null,
+            "max_num_batched_tokens": null,
+            "max_model_len": null,
+            "serve_args": null,
+            "engine": null,
+            "gpu_models": null
+          },
+          "load_shape": {
+            "batch_sizes": [
+              1
+            ],
+            "input_lengths": [
+              8000
+            ],
+            "output_lengths": [
+              400
+            ],
+            "images_per_request": null,
+            "num_prompts": null,
+            "num_prompts_per_batch": [
+              30
+            ],
+            "request_rate": "inf",
+            "num_iterations": 3,
+            "warmup_iterations": 1,
+            "concurrency": null,
+            "sandboxes": null,
+            "container_concurrency": null,
+            "reps": null,
+            "max_qps": null,
+            "max_prompts": null,
+            "min_samples": null
+          },
+          "dataset_snapshot": {
+            "dataset": "random",
+            "dataset_path": null,
+            "content_hashed": false,
+            "workload_version": "cache_telemetry2.payload3.reporting2.serving_transport2.tpot_metric2"
+          },
+          "prompt_version": {
+            "thinking": false,
+            "no_think_system_sha256": "e8f3780e7fa4864e4385ff2862662bf4f686e1d769043e7b14aa90297c952d3a",
+            "no_think_request_fields": {
+              "chat_template_kwargs": {
+                "enable_thinking": false
+              },
+              "reasoning_effort": "none"
+            }
+          }
+        }
+      },
+      "subject": {
+        "subject_id": "sb_d247846c",
+        "name": "Muse-Glimmer-1.5-30B",
+        "short_name": "Muse-Glimmer-1.5-30B",
+        "model": "meta-models/Muse-Glimmer-1.5-30B",
+        "serving_format": "remote-endpoint",
+        "covers": [],
+        "unpinned": [
+          "model_checkpoint",
+          "quantization"
+        ]
+      }
+    },
+    {
+      "pillar": "serving_multimodal",
+      "model": "Muse-Glimmer-1.5-30B",
+      "format": "remote-endpoint",
+      "scaffold": {
+        "scaffold_id": "sc_037015ff",
+        "contract_version": "2",
+        "pillar": "serving_multimodal",
+        "covers": [
+          "serving_environment",
+          "load_shape",
+          "dataset_snapshot",
+          "prompt_version"
+        ],
+        "unpinned": [
+          "schema_version",
+          "scoring_version",
+          "tool_permissions",
+          "attempts",
+          "decode"
+        ],
+        "pinned": {
+          "serving_environment": {
+            "gbench_started_server": false,
+            "endpoint": "ep_5b451537",
+            "num_gpus": null,
+            "tensor_parallel_size": null,
+            "data_parallel_size": null,
+            "gpu_memory_utilization": null,
+            "max_num_seqs": null,
+            "enable_chunked_prefill": null,
+            "max_num_batched_tokens": null,
+            "max_model_len": null,
+            "serve_args": null,
+            "engine": null,
+            "gpu_models": null
+          },
+          "load_shape": {
+            "batch_sizes": [
+              1
+            ],
+            "input_lengths": [
+              8000
+            ],
+            "output_lengths": [
+              400
+            ],
+            "images_per_request": [
+              4
+            ],
+            "num_prompts": null,
+            "num_prompts_per_batch": [
+              30
+            ],
+            "request_rate": "inf",
+            "num_iterations": 3,
+            "warmup_iterations": 1,
+            "concurrency": null,
+            "sandboxes": null,
+            "container_concurrency": null,
+            "reps": null,
+            "max_qps": null,
+            "max_prompts": null,
+            "min_samples": null
+          },
+          "dataset_snapshot": {
+            "dataset": "generated",
+            "content_hashed": false,
+            "workload_version": "cache_telemetry2.payload3.reporting2.serving_transport2.tpot_metric2"
+          },
+          "prompt_version": {
+            "thinking": false,
+            "no_think_system_sha256": "e8f3780e7fa4864e4385ff2862662bf4f686e1d769043e7b14aa90297c952d3a",
+            "no_think_request_fields": {
+              "chat_template_kwargs": {
+                "enable_thinking": false
+              },
+              "reasoning_effort": "none"
+            }
+          }
+        }
+      },
+      "subject": {
+        "subject_id": "sb_d247846c",
+        "name": "Muse-Glimmer-1.5-30B",
+        "short_name": "Muse-Glimmer-1.5-30B",
+        "model": "meta-models/Muse-Glimmer-1.5-30B",
+        "serving_format": "remote-endpoint",
+        "covers": [],
+        "unpinned": [
+          "model_checkpoint",
+          "quantization"
+        ]
+      }
+    }
+  ],
+  "gbench": {
+    "commit": null,
+    "dirty": null
+  }
+}

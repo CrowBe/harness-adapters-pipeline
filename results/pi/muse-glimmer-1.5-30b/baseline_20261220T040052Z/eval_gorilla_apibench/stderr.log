@@ -1,0 +1,130 @@
+2026-12-20 15:04:44 - gbench.utils.log_manager - INFO - Results will be saved to: /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z/eval_gorilla_apibench/12-20-150444
+2026-12-20 15:04:44 - gbench.cli - INFO - Using configuration: default
+2026-12-20 15:04:44 - gbench.cli - INFO -   Mode: Evaluation Benchmarks Only
+2026-12-20 15:04:44 - gbench.cli - INFO -   Evals: ['gorilla_apibench']
+2026-12-20 15:04:44 - gbench.cli - INFO -   Concurrency: 1 per suite (--batch-sizes[0]; containerized suites: the same via --sandboxes)
+2026-12-20 15:04:44 - gbench.cli - INFO -   Thinking enabled: True
+2026-12-20 15:04:44 - gbench.cli - INFO -   Max output tokens: 8192
+2026-12-20 15:04:44 - gbench.cli - INFO - Results directory: /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z/eval_gorilla_apibench/12-20-150444
+2026-12-20 15:04:44 - gbench.core.models - INFO - Registered glimmer_1_5 from glimmer_1_5 (0.0B, dense, text; metadata: defaults)
+2026-12-20 15:04:48 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B "HTTP/1.1 200 OK"
+2026-12-20 15:04:48 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/resolve/4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-12-20 15:04:48 - gbench.cli - INFO - Enriched metadata from --tokenizer 'meta-models/Muse-Glimmer-1.5-30B': 29.8B, dense, multimodal
+2026-12-20 15:04:48 - gbench.cli - INFO - Selected 1 model(s) for benchmarking
+2026-12-20 15:04:48 - gbench.cli - INFO -   - glimmer_1_5 (30B)
+2026-12-20 15:04:48 - gbench.cli - INFO - Remote endpoint specified (http://169.254.188.150:8000/v1); checking if endpoint is functional...
+2026-12-20 15:04:48 - gbench.cli - INFO - Remote endpoint 'http://169.254.188.150:8000/v1' is functional and answering requests.
+2026-12-20 15:04:48 - gbench.cli - INFO - Testing formats: ['remote-endpoint']
+2026-12-20 15:04:48 - gbench.cli - INFO - Benchmark mode: evals only
+2026-12-20 15:04:48 - gbench.cli - INFO - 
+============================================================
+Benchmarking: glimmer_1_5 (remote-endpoint)
+============================================================
+2026-12-20 15:04:48 - gbench.cli - INFO -   Batch sizes for 30B: [1]
+2026-12-20 15:04:48 - gbench.cli - INFO - Running Evaluation benchmarks...
+2026-12-20 15:04:48 - gbench.runners.evals - INFO - Using server model ID for evals: 'glimmer_1_5' (matches 'glimmer_1_5')
+2026-12-20 15:04:48 - gbench.runners.evals - INFO - 
+============================================================
+Running eval: GORILLA_APIBENCH against glimmer_1_5
+============================================================
+2026-12-20 15:04:48 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/datasets/gorilla-llm/APIBench/resolve/ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d/torchhub_eval.json "HTTP/1.1 307 Temporary Redirect"
+2026-12-20 15:04:49 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/datasets/gorilla-llm/APIBench/ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d/torchhub_eval.json?%2Fdatasets%2Fgorilla-llm%2FAPIBench%2Fresolve%2Fac21e1892e634dfa25f8ad75f16cbdbfb0a5736d%2Ftorchhub_eval.json=&etag=%222a93f10f6b9646183093b90ceaf0f28ea744c10f%22 "HTTP/1.1 200 OK"
+2026-12-20 15:04:49 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/datasets/gorilla-llm/APIBench/ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d/torchhub_eval.json?%2Fdatasets%2Fgorilla-llm%2FAPIBench%2Fresolve%2Fac21e1892e634dfa25f8ad75f16cbdbfb0a5736d%2Ftorchhub_eval.json=&etag=%222a93f10f6b9646183093b90ceaf0f28ea744c10f%22 "HTTP/1.1 200 OK"
+2026-12-20 15:04:49 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/datasets/gorilla-llm/APIBench/resolve/ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d/torchhub_api.jsonl "HTTP/1.1 307 Temporary Redirect"
+2026-12-20 15:04:49 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/datasets/gorilla-llm/APIBench/ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d/torchhub_api.jsonl?%2Fdatasets%2Fgorilla-llm%2FAPIBench%2Fresolve%2Fac21e1892e634dfa25f8ad75f16cbdbfb0a5736d%2Ftorchhub_api.jsonl=&etag=%22a4bf421f18b1fad3afe7196a350b24e0058770b2%22 "HTTP/1.1 200 OK"
+2026-12-20 15:04:50 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/datasets/gorilla-llm/APIBench/ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d/torchhub_api.jsonl?%2Fdatasets%2Fgorilla-llm%2FAPIBench%2Fresolve%2Fac21e1892e634dfa25f8ad75f16cbdbfb0a5736d%2Ftorchhub_api.jsonl=&etag=%22a4bf421f18b1fad3afe7196a350b24e0058770b2%22 "HTTP/1.1 200 OK"
+2026-12-20 15:05:13 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/datasets/gorilla-llm/APIBench/resolve/ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d/huggingface_eval.json "HTTP/1.1 307 Temporary Redirect"
+2026-12-20 15:05:14 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/datasets/gorilla-llm/APIBench/ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d/huggingface_eval.json?%2Fdatasets%2Fgorilla-llm%2FAPIBench%2Fresolve%2Fac21e1892e634dfa25f8ad75f16cbdbfb0a5736d%2Fhuggingface_eval.json=&etag=%2265a4ecb74739c61af93877b3bd37e31a43ebfd91%22 "HTTP/1.1 200 OK"
+2026-12-20 15:05:14 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/datasets/gorilla-llm/APIBench/ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d/huggingface_eval.json?%2Fdatasets%2Fgorilla-llm%2FAPIBench%2Fresolve%2Fac21e1892e634dfa25f8ad75f16cbdbfb0a5736d%2Fhuggingface_eval.json=&etag=%2265a4ecb74739c61af93877b3bd37e31a43ebfd91%22 "HTTP/1.1 200 OK"
+2026-12-20 15:05:14 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/datasets/gorilla-llm/APIBench/resolve/ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d/huggingface_api.jsonl "HTTP/1.1 307 Temporary Redirect"
+2026-12-20 15:05:14 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/datasets/gorilla-llm/APIBench/ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d/huggingface_api.jsonl?%2Fdatasets%2Fgorilla-llm%2FAPIBench%2Fresolve%2Fac21e1892e634dfa25f8ad75f16cbdbfb0a5736d%2Fhuggingface_api.jsonl=&etag=%220735a2216778c76df46e01f91ddac5e329b5c5e9%22 "HTTP/1.1 200 OK"
+2026-12-20 15:05:15 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/datasets/gorilla-llm/APIBench/ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d/huggingface_api.jsonl?%2Fdatasets%2Fgorilla-llm%2FAPIBench%2Fresolve%2Fac21e1892e634dfa25f8ad75f16cbdbfb0a5736d%2Fhuggingface_api.jsonl=&etag=%220735a2216778c76df46e01f91ddac5e329b5c5e9%22 "HTTP/1.1 200 OK"
+2026-12-20 15:05:41 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/datasets/gorilla-llm/APIBench/resolve/ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d/tensorflow_eval.json "HTTP/1.1 307 Temporary Redirect"
+2026-12-20 15:05:42 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/datasets/gorilla-llm/APIBench/ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d/tensorflow_eval.json?%2Fdatasets%2Fgorilla-llm%2FAPIBench%2Fresolve%2Fac21e1892e634dfa25f8ad75f16cbdbfb0a5736d%2Ftensorflow_eval.json=&etag=%22b87b6c4fc1689f0ba3dee8ee9f38c8bf09327f5b%22 "HTTP/1.1 200 OK"
+2026-12-20 15:05:42 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/datasets/gorilla-llm/APIBench/ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d/tensorflow_eval.json?%2Fdatasets%2Fgorilla-llm%2FAPIBench%2Fresolve%2Fac21e1892e634dfa25f8ad75f16cbdbfb0a5736d%2Ftensorflow_eval.json=&etag=%22b87b6c4fc1689f0ba3dee8ee9f38c8bf09327f5b%22 "HTTP/1.1 200 OK"
+2026-12-20 15:05:42 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/datasets/gorilla-llm/APIBench/resolve/ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d/tensorflowhub_api.jsonl "HTTP/1.1 307 Temporary Redirect"
+2026-12-20 15:05:42 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/datasets/gorilla-llm/APIBench/ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d/tensorflowhub_api.jsonl?%2Fdatasets%2Fgorilla-llm%2FAPIBench%2Fresolve%2Fac21e1892e634dfa25f8ad75f16cbdbfb0a5736d%2Ftensorflowhub_api.jsonl=&etag=%2212c7a43baf5be0dd7590bc938d019734642a8a2c%22 "HTTP/1.1 200 OK"
+2026-12-20 15:05:43 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/resolve-cache/datasets/gorilla-llm/APIBench/ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d/tensorflowhub_api.jsonl?%2Fdatasets%2Fgorilla-llm%2FAPIBench%2Fresolve%2Fac21e1892e634dfa25f8ad75f16cbdbfb0a5736d%2Ftensorflowhub_api.jsonl=&etag=%2212c7a43baf5be0dd7590bc938d019734642a8a2c%22 "HTTP/1.1 200 OK"
+2026-12-20 15:06:04 - gbench.runners.eval_suites.gorilla_apibench - INFO - Loaded 25 gorilla_apibench samples.
+2026-12-20 15:06:04 - gbench.runners.eval_suites.limit_plan - INFO - [gorilla_apibench] --eval-limit 25: 25 sample(s) x 1 attempt = 25 generations
+2026-12-20 15:06:04 - gbench.runners.eval_suites.base - INFO - [gorilla_apibench] per-request timeout 33968s (max_tokens=None at >=8 tok/s)
+
+Eval [GORILLA_APIBENCH]:   0%|          | 0/25 [00:00<?, ?it/s]
+Eval [GORILLA_APIBENCH]:   4%|▍         | 1/25 [01:10<28:21, 70.89s/it]
+Eval [GORILLA_APIBENCH]:   4%|▍         | 1/25 [01:10<28:21, 70.89s/it, correct=1/1 (100.0%)]
+Eval [GORILLA_APIBENCH]:   8%|▊         | 2/25 [02:21<27:08, 70.81s/it, correct=1/1 (100.0%)]
+Eval [GORILLA_APIBENCH]:   8%|▊         | 2/25 [02:21<27:08, 70.81s/it, correct=1/2 (50.0%)] 
+Eval [GORILLA_APIBENCH]:  12%|█▏        | 3/25 [03:57<30:06, 82.10s/it, correct=1/2 (50.0%)]
+Eval [GORILLA_APIBENCH]:  12%|█▏        | 3/25 [03:57<30:06, 82.10s/it, correct=2/3 (66.7%)]
+Eval [GORILLA_APIBENCH]:  16%|█▌        | 4/25 [05:20<28:56, 82.68s/it, correct=2/3 (66.7%)]
+Eval [GORILLA_APIBENCH]:  16%|█▌        | 4/25 [05:20<28:56, 82.68s/it, correct=3/4 (75.0%)]
+Eval [GORILLA_APIBENCH]:  20%|██        | 5/25 [10:06<51:57, 155.89s/it, correct=3/4 (75.0%)]
+Eval [GORILLA_APIBENCH]:  20%|██        | 5/25 [10:06<51:57, 155.89s/it, correct=3/5 (60.0%)]
+Eval [GORILLA_APIBENCH]:  24%|██▍       | 6/25 [11:27<41:17, 130.40s/it, correct=3/5 (60.0%)]
+Eval [GORILLA_APIBENCH]:  24%|██▍       | 6/25 [11:27<41:17, 130.40s/it, correct=3/6 (50.0%)]
+Eval [GORILLA_APIBENCH]:  28%|██▊       | 7/25 [13:34<38:49, 129.43s/it, correct=3/6 (50.0%)]
+Eval [GORILLA_APIBENCH]:  28%|██▊       | 7/25 [13:34<38:49, 129.43s/it, correct=4/7 (57.1%)]
+Eval [GORILLA_APIBENCH]:  32%|███▏      | 8/25 [16:19<39:48, 140.52s/it, correct=4/7 (57.1%)]
+Eval [GORILLA_APIBENCH]:  32%|███▏      | 8/25 [16:19<39:48, 140.52s/it, correct=5/8 (62.5%)]
+Eval [GORILLA_APIBENCH]:  36%|███▌      | 9/25 [20:19<45:48, 171.75s/it, correct=5/8 (62.5%)]
+Eval [GORILLA_APIBENCH]:  36%|███▌      | 9/25 [20:19<45:48, 171.75s/it, correct=6/9 (66.7%)]
+Eval [GORILLA_APIBENCH]:  40%|████      | 10/25 [22:21<39:05, 156.38s/it, correct=6/9 (66.7%)]
+Eval [GORILLA_APIBENCH]:  40%|████      | 10/25 [22:21<39:05, 156.38s/it, correct=6/10 (60.0%)]
+Eval [GORILLA_APIBENCH]:  44%|████▍     | 11/25 [23:36<30:39, 131.41s/it, correct=6/10 (60.0%)]
+Eval [GORILLA_APIBENCH]:  44%|████▍     | 11/25 [23:36<30:39, 131.41s/it, correct=7/11 (63.6%)]
+Eval [GORILLA_APIBENCH]:  48%|████▊     | 12/25 [24:50<24:41, 113.98s/it, correct=7/11 (63.6%)]
+Eval [GORILLA_APIBENCH]:  48%|████▊     | 12/25 [24:50<24:41, 113.98s/it, correct=8/12 (66.7%)]
+Eval [GORILLA_APIBENCH]:  52%|█████▏    | 13/25 [25:51<19:34, 97.89s/it, correct=8/12 (66.7%)] 
+Eval [GORILLA_APIBENCH]:  52%|█████▏    | 13/25 [25:51<19:34, 97.89s/it, correct=8/13 (61.5%)]
+Eval [GORILLA_APIBENCH]:  56%|█████▌    | 14/25 [27:10<16:54, 92.20s/it, correct=8/13 (61.5%)]
+Eval [GORILLA_APIBENCH]:  56%|█████▌    | 14/25 [27:10<16:54, 92.20s/it, correct=8/14 (57.1%)]
+Eval [GORILLA_APIBENCH]:  60%|██████    | 15/25 [28:25<14:30, 87.05s/it, correct=8/14 (57.1%)]
+Eval [GORILLA_APIBENCH]:  60%|██████    | 15/25 [28:25<14:30, 87.05s/it, correct=9/15 (60.0%)]
+Eval [GORILLA_APIBENCH]:  64%|██████▍   | 16/25 [29:39<12:28, 83.20s/it, correct=9/15 (60.0%)]
+Eval [GORILLA_APIBENCH]:  64%|██████▍   | 16/25 [29:39<12:28, 83.20s/it, correct=9/16 (56.2%)]
+Eval [GORILLA_APIBENCH]:  68%|██████▊   | 17/25 [31:32<12:16, 92.04s/it, correct=9/16 (56.2%)]
+Eval [GORILLA_APIBENCH]:  68%|██████▊   | 17/25 [31:32<12:16, 92.04s/it, correct=10/17 (58.8%)]
+Eval [GORILLA_APIBENCH]:  72%|███████▏  | 18/25 [33:59<12:40, 108.67s/it, correct=10/17 (58.8%)]
+Eval [GORILLA_APIBENCH]:  72%|███████▏  | 18/25 [33:59<12:40, 108.67s/it, correct=11/18 (61.1%)]
+Eval [GORILLA_APIBENCH]:  76%|███████▌  | 19/25 [36:20<11:49, 118.21s/it, correct=11/18 (61.1%)]
+Eval [GORILLA_APIBENCH]:  76%|███████▌  | 19/25 [36:20<11:49, 118.21s/it, correct=12/19 (63.2%)]
+Eval [GORILLA_APIBENCH]:  80%|████████  | 20/25 [39:09<11:07, 133.51s/it, correct=12/19 (63.2%)]
+Eval [GORILLA_APIBENCH]:  80%|████████  | 20/25 [39:09<11:07, 133.51s/it, correct=12/20 (60.0%)]
+Eval [GORILLA_APIBENCH]:  84%|████████▍ | 21/25 [41:13<08:42, 130.62s/it, correct=12/20 (60.0%)]
+Eval [GORILLA_APIBENCH]:  84%|████████▍ | 21/25 [41:13<08:42, 130.62s/it, correct=13/21 (61.9%)]
+Eval [GORILLA_APIBENCH]:  88%|████████▊ | 22/25 [43:05<06:15, 125.17s/it, correct=13/21 (61.9%)]
+Eval [GORILLA_APIBENCH]:  88%|████████▊ | 22/25 [43:05<06:15, 125.17s/it, correct=14/22 (63.6%)]
+Eval [GORILLA_APIBENCH]:  92%|█████████▏| 23/25 [44:40<03:52, 116.21s/it, correct=14/22 (63.6%)]
+Eval [GORILLA_APIBENCH]:  92%|█████████▏| 23/25 [44:40<03:52, 116.21s/it, correct=14/23 (60.9%)]
+Eval [GORILLA_APIBENCH]:  96%|█████████▌| 24/25 [46:00<01:45, 105.36s/it, correct=14/23 (60.9%)]
+Eval [GORILLA_APIBENCH]:  96%|█████████▌| 24/25 [46:00<01:45, 105.36s/it, correct=15/24 (62.5%)]
+Eval [GORILLA_APIBENCH]: 100%|██████████| 25/25 [47:09<00:00, 94.27s/it, correct=15/24 (62.5%)] 
+Eval [GORILLA_APIBENCH]: 100%|██████████| 25/25 [47:09<00:00, 94.27s/it, correct=16/25 (64.0%)]
+Eval [GORILLA_APIBENCH]: 100%|██████████| 25/25 [47:09<00:00, 113.17s/it, correct=16/25 (64.0%)]
+2026-12-20 15:53:13 - gbench.runners.eval_suites.base - INFO - [gorilla_apibench] 2/25 replies stopped with the answer inside the thinking channel (reasoning, no content): the model's outcome, scored as an empty answer, as an upstream harness reading content scores it (answer_in_thinking).
+2026-12-20 15:53:13 - gbench.runners.evals - INFO - Saved GORILLA_APIBENCH evaluation traces to /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z/eval_gorilla_apibench/12-20-150444/eval_gorilla_apibench_glimmer_1_5_remote-endpoint.json
+2026-12-20 15:53:13 - gbench.runners.evals - INFO - 
+============ GORILLA_APIBENCH Eval Result ============
+Model:                   glimmer_1_5 (remote-endpoint)
+Served model id:         glimmer_1_5
+Status:                  success
+Thinking enabled:        True
+Duration (s):            2905.33
+Total questions:         25
+Correct answers:         -
+Accuracy:                33.33%
+--- By Category ---
+  huggingface/0_shot     0/2 (0.00%)
+  huggingface/bm25       1/2 (50.00%)
+  huggingface/gpt_index  1/2 (50.00%)
+  huggingface/oracle     2/2 (100.00%)
+  tensorflowhub/0_shot   0/2 (0.00%)
+  tensorflowhub/bm25     3/3 (100.00%)
+  tensorflowhub/gpt_index 1/2 (50.00%)
+  tensorflowhub/oracle   2/2 (100.00%)
+  torchhub/0_shot        2/2 (100.00%)
+  torchhub/bm25          1/2 (50.00%)
+  torchhub/gpt_index     1/2 (50.00%)
+  torchhub/oracle        2/2 (100.00%)
+==================================================
+2026-12-20 15:53:13 - gbench.cli - INFO - Saved evaluation CSV report to: /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z/eval_gorilla_apibench/12-20-150444/eval_summary.csv

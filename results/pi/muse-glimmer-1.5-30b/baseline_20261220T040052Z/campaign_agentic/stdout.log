@@ -1,0 +1,60 @@
+
+================================================================================
+SCAFFOLD CONTRACT (v2)
+================================================================================
+
+A result is the pair (subject, scaffold). Holding scaffold_id while
+subject_id moves is a like-for-like model comparison. A scaffold_id that
+moved means the harness moved, so scores either side are not comparable.
+
+PILLAR              MODEL        FORMAT           SUBJECT      SCAFFOLD
+serving             glimmer_1_5  remote-endpoint  sb_68f1f6f2  sc_53fc7f3b
+serving_multimodal  glimmer_1_5  remote-endpoint  sb_68f1f6f2  sc_037015ff
+
+sc_53fc7f3b  pins 4/9: dataset_snapshot, load_shape, prompt_version,
+             serving_environment
+             unpinned: schema_version, scoring_version, tool_permissions,
+             attempts, decode
+
+sc_037015ff  pins 4/9: dataset_snapshot, load_shape, prompt_version,
+             serving_environment
+             unpinned: schema_version, scoring_version, tool_permissions,
+             attempts, decode
+
+Subject ids pin 0/2; unpinned: model_checkpoint, quantization. A subject id
+hashes the model id and serving format; no checkpoint revision or quantization
+level is resolved.
+
+
+================================================================================
+                           BENCHMARK RESULTS SUMMARY                            
+================================================================================
+
+SERVING - single-stream latency, batch=1 (one request at a time; latency IS the metric)
+--------------------------------------------------------------------------------------------
+Model                Campaign       Mode  Input    TTFT p50   TPOT p50   ITL p50   
+--------------------------------------------------------------------------------------------
+glimmer_1_5          agentic        text  -        FAILED     -          -          FAIL
+  note: pooled across iterations, shown as P50 (median). batch=1 = single-stream,
+        so P99~P50 (no queueing) - use --batch-sizes for tail-under-load latency.
+        TPOT = per token (server token count); ITL = gap between streamed chunks
+        (a chunk can carry several tokens).
+
+================================================================================
+RESULTS & LOGS
+================================================================================
+
+Results Directory: /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z/campaign_agentic/12-20-150053
+
+================================================================================
+STATISTICAL VALIDATION
+================================================================================
+
+Total Configurations: 1
+Successful: 0
+Failed: 1
+
+================================================================================
+Benchmark suite complete! 0 passed, 1 failed.
+================================================================================
+

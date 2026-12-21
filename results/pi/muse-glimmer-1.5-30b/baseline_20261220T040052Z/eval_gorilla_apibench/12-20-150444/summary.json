@@ -1,0 +1,326 @@
+{
+  "timestamp": "12-20-150444",
+  "results_dir": "/home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z/eval_gorilla_apibench/12-20-150444",
+  "total_configurations": 1,
+  "successful_configurations": 1,
+  "failed_configurations": 0,
+  "models": [
+    {
+      "eval_limit_plan": {
+        "limit": 25,
+        "samples": 25,
+        "per_setting": null,
+        "attempts_per_sample": 1,
+        "generations": 25
+      },
+      "benchmark_type": "eval",
+      "eval_name": "gorilla_apibench",
+      "model_name": "glimmer_1_5",
+      "thinking": true,
+      "total_questions": 25,
+      "correct_answers": 16,
+      "failed_requests": 0,
+      "empty_responses": 0,
+      "truncated_responses": 0,
+      "non_convergent_responses": 0,
+      "genuinely_truncated": 0,
+      "max_tokens_sent": null,
+      "over_context_prompts": 0,
+      "timed_out_requests": 0,
+      "looping_responses": 0,
+      "discarded_outputs": 0,
+      "answer_in_thinking": 2,
+      "answer_in_thinking_of": 25,
+      "answer_in_thinking_rate": 0.08,
+      "request_timeout_s": 33968,
+      "decode_tok_s": {
+        "observed_median": 27.8,
+        "assumed_floor": 8.0
+      },
+      "tool_rounds": null,
+      "scoring_mode": "deterministic",
+      "judge_failures": 0,
+      "judge_outages": 0,
+      "judge_outage_rate": 0.0,
+      "scoring_excluded": 0,
+      "response_health": {
+        "ok": 23,
+        "empty_reasoned": 2
+      },
+      "attempts": null,
+      "accuracy": 33.33,
+      "category_accuracy": {
+        "torchhub/oracle": {
+          "correct": 2,
+          "total": 2,
+          "accuracy": 100.0
+        },
+        "torchhub/bm25": {
+          "correct": 1,
+          "total": 2,
+          "accuracy": 50.0
+        },
+        "huggingface/gpt_index": {
+          "correct": 1,
+          "total": 2,
+          "accuracy": 50.0
+        },
+        "tensorflowhub/bm25": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 100.0
+        },
+        "huggingface/0_shot": {
+          "correct": 0,
+          "total": 2,
+          "accuracy": 0.0
+        },
+        "torchhub/gpt_index": {
+          "correct": 1,
+          "total": 2,
+          "accuracy": 50.0
+        },
+        "huggingface/oracle": {
+          "correct": 2,
+          "total": 2,
+          "accuracy": 100.0
+        },
+        "tensorflowhub/gpt_index": {
+          "correct": 1,
+          "total": 2,
+          "accuracy": 50.0
+        },
+        "huggingface/bm25": {
+          "correct": 1,
+          "total": 2,
+          "accuracy": 50.0
+        },
+        "tensorflowhub/0_shot": {
+          "correct": 0,
+          "total": 2,
+          "accuracy": 0.0
+        },
+        "torchhub/0_shot": {
+          "correct": 2,
+          "total": 2,
+          "accuracy": 100.0
+        },
+        "tensorflowhub/oracle": {
+          "correct": 2,
+          "total": 2,
+          "accuracy": 100.0
+        }
+      },
+      "status": "success",
+      "status_reason": null,
+      "duration_s": 2905.33,
+      "gemini_cascade": [
+        "gemini-3.8-flash",
+        "gemini-3.7-flash",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash",
+        "gemini-3.1-pro-preview"
+      ],
+      "gemini_cascade_source": "default",
+      "decoding_penalties": null,
+      "temperature": 1.0,
+      "temperature_source": "thinking",
+      "official_sampling": {
+        "reference": "ShishirPatil/gorilla@6ea57973c7a6 gorilla/eval/get_llm_responses.py get_response (n=1, temperature=0)",
+        "temperature": 0.0,
+        "send_temperature": true,
+        "params": {},
+        "temperature_source": "thinking",
+        "temperature_matches_official": false,
+        "send_max_tokens": false,
+        "max_tokens": "not sent (server default: rest of the context window)"
+      },
+      "max_output_tokens_note": "not sent: the official harness sends no max_tokens, so the server's default applies (the room left in the context window); --max-output-tokens 8192 not applied",
+      "per_hub": {
+        "torchhub": {
+          "n": 2,
+          "accuracy": 100.0,
+          "hallucination": 0.0,
+          "error": 0.0
+        },
+        "huggingface": {
+          "n": 2,
+          "accuracy": 0.0,
+          "hallucination": 100.0,
+          "error": 0.0
+        },
+        "tensorflowhub": {
+          "n": 2,
+          "accuracy": 0.0,
+          "hallucination": 100.0,
+          "error": 0.0
+        }
+      },
+      "per_setting": {
+        "0_shot": {
+          "per_hub": {
+            "torchhub": {
+              "n": 2,
+              "accuracy": 100.0,
+              "hallucination": 0.0,
+              "error": 0.0
+            },
+            "huggingface": {
+              "n": 2,
+              "accuracy": 0.0,
+              "hallucination": 100.0,
+              "error": 0.0
+            },
+            "tensorflowhub": {
+              "n": 2,
+              "accuracy": 0.0,
+              "hallucination": 100.0,
+              "error": 0.0
+            }
+          },
+          "mean_accuracy": 33.33,
+          "mean_hallucination": 66.67
+        },
+        "bm25": {
+          "per_hub": {
+            "torchhub": {
+              "n": 2,
+              "accuracy": 50.0,
+              "hallucination": 0.0,
+              "error": 50.0
+            },
+            "huggingface": {
+              "n": 2,
+              "accuracy": 50.0,
+              "hallucination": 0.0,
+              "error": 50.0
+            },
+            "tensorflowhub": {
+              "n": 3,
+              "accuracy": 100.0,
+              "hallucination": 0.0,
+              "error": 0.0
+            }
+          },
+          "mean_accuracy": 66.67,
+          "mean_hallucination": 0.0
+        },
+        "gpt_index": {
+          "per_hub": {
+            "torchhub": {
+              "n": 2,
+              "accuracy": 50.0,
+              "hallucination": 0.0,
+              "error": 50.0
+            },
+            "huggingface": {
+              "n": 2,
+              "accuracy": 50.0,
+              "hallucination": 50.0,
+              "error": 0.0
+            },
+            "tensorflowhub": {
+              "n": 2,
+              "accuracy": 50.0,
+              "hallucination": 0.0,
+              "error": 50.0
+            }
+          },
+          "mean_accuracy": 50.0,
+          "mean_hallucination": 16.67
+        },
+        "oracle": {
+          "per_hub": {
+            "torchhub": {
+              "n": 2,
+              "accuracy": 100.0,
+              "hallucination": 0.0,
+              "error": 0.0
+            },
+            "huggingface": {
+              "n": 2,
+              "accuracy": 100.0,
+              "hallucination": 0.0,
+              "error": 0.0
+            },
+            "tensorflowhub": {
+              "n": 2,
+              "accuracy": 100.0,
+              "hallucination": 0.0,
+              "error": 0.0
+            }
+          },
+          "mean_accuracy": 100.0,
+          "mean_hallucination": 0.0
+        }
+      },
+      "headline_n": 6,
+      "hallucination": 66.67,
+      "metric": "0-shot setting: mean over the 3 hubs of APIBench functionality accuracy (ast_eval 'Final Functionality accuracy'); per_hub accuracy / hallucination / error are the per-hub 0-shot numbers Gorilla reports, per_setting the same for 0-shot and the BM25, GPT-Index and Oracle retriever settings",
+      "dataset_revision": "gorilla-llm/APIBench@ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d; questions and scorer ShishirPatil/gorilla@6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "leaderboard_comparable": false,
+      "leaderboard_comparable_reason": "Gorilla reports each hub separately; the headline is gbench's unweighted mean of the three 0-shot hub accuracies (per_hub and per_setting hold the comparable numbers); --eval-limit 25 (APIBench scores all 1775 questions in each of the 4 settings); temperature 1.0 (upstream samples at 0)",
+      "model_short": "glimmer_1_5",
+      "format": "remote-endpoint",
+      "served_model_id": "glimmer_1_5",
+      "served_model_id_source": "matches 'glimmer_1_5'",
+      "canonical_sync": {
+        "status": "reconciled",
+        "synced": "2026-10-09",
+        "upstream": "github.com/ShishirPatil/gorilla (eval/)",
+        "revision": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+        "dataset": "gorilla-llm/APIBench@ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d + eval-data/questions/*_{0_shot,bm25,gpt_index,oracle}.jsonl (3 hubs x 4 settings, 1775 questions per setting, 7100 total; 12 question files blob-checked)",
+        "method": "all four settings Gorilla ships (0-shot; BM25, GPT-Index and Oracle question files as shipped, the retrieved document already in the question: the inputs of the repo's own eval-data/responses/*_{bm25,gpt_index,oracle}.jsonl; the README's live-retrieval path get_llm_responses_retriever.py, with another prompt suffix and an OpenAI-embedding index for gpt, is not run); encode_question prompt verbatim; sampling as get_llm_responses.py (n=1, temperature=0, no max_tokens; OfficialSampling send_max_tokens=False); ast_eval_{th,hf,tf}.py ported (tree-sitter sub-tree match vs the hub API database; correct = matched entry's domain, else hallucination/error; tree-sitter 0.21.x + tree-sitter-python 0.21.0 checked before the run); per-hub and per-setting reported on reasoning-stripped text, headline = unweighted 0-shot hub mean (leaderboard_comparable=False); verified vs upstream scripts on synthetic replies",
+        "code_fp": "78ef61b770f1404e"
+      },
+      "eval_limit": 25,
+      "run_shape": {
+        "attempt_count": 1,
+        "env": {},
+        "eval_categories": null,
+        "eval_limit": 25,
+        "judge_cascade": [
+          "gemini-3.8-flash",
+          "gemini-3.7-flash",
+          "gemini-3.6-flash",
+          "gemini-3.5-flash",
+          "gemini-3.1-pro-preview"
+        ],
+        "max_output_tokens": 8192,
+        "max_soft_tokens": null,
+        "n_shot": null,
+        "search_cascade": [
+          "gemini-3.8-flash",
+          "gemini-3.7-flash",
+          "gemini-3.6-flash",
+          "gemini-3.5-flash",
+          "gemini-3.1-pro-preview"
+        ],
+        "serve_settings": {
+          "note": "not started by gbench: the remote endpoint's parsers and serve arguments are configured on that server and not known here",
+          "reasoning_parser": null,
+          "server_started_by_gbench": false,
+          "tool_call_parser": null,
+          "vllm_serve_args": []
+        },
+        "served_max_model_len": null,
+        "served_model_id": "glimmer_1_5",
+        "shard": null,
+        "temperature": null,
+        "thinking": true
+      },
+      "gbench": {
+        "commit": null,
+        "dirty": null
+      },
+      "scaffold_id": "sc_35867fe6",
+      "subject_id": "sb_68f1f6f2",
+      "finished_at": "2026-12-20T04:53:13+00:00",
+      "sample_traces_omitted": {
+        "count": 25,
+        "file": "eval_gorilla_apibench_glimmer_1_5_remote-endpoint.json"
+      }
+    }
+  ],
+  "failures": []
+}

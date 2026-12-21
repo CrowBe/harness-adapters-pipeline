@@ -1,0 +1,31 @@
+{
+  "timestamp": "12-20-150053",
+  "results_dir": "/home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/baseline_20261220T040052Z/campaign_agentic/12-20-150053",
+  "total_configurations": 1,
+  "successful_configurations": 0,
+  "failed_configurations": 1,
+  "models": [],
+  "failures": [
+    {
+      "failed": true,
+      "error": "no usable serving samples: no successful requests (ok=0, empty=0, error=90)",
+      "completed_requests": 0,
+      "empty_requests": 0,
+      "failed_requests": 90,
+      "error_reasons": {
+        "http_400": 90
+      },
+      "model": "glimmer_1_5",
+      "model_short": "glimmer_1_5",
+      "model_name": "glimmer_1_5",
+      "format": "remote-endpoint",
+      "batch_size": 1,
+      "multimodal": false,
+      "failure_kind": "harness",
+      "low_confidence": true,
+      "num_prompts": 30,
+      "benchmark_type": "serving",
+      "campaign": "agentic"
+    }
+  ]
+}

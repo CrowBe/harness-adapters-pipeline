@@ -214,9 +214,9 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--reasoning-effort",
-        choices=["off", "low", "high", "xhigh"],
+        choices=["off", "low", "medium", "high", "xhigh"],
         default=None,
-        help="Optional Qwen4 reasoning effort header for thinking rows (default: high when thinking, off when disabled).",
+        help="Optional reasoning effort header for thinking rows (Qwen4: off/low/high/xhigh; Muse Glimmer 1.5: low/medium/high/xhigh).",
     )
     parser.add_argument(
         "--max-think-chars",
@@ -402,7 +402,7 @@ def main() -> int:
             strict_tool_schema=(not args.allow_undeclared_tools),
             template_style=template_style,
             bos_token=bos_token,
-            reasoning_effort=row_effort if template_style == "qwen4" else None,
+            reasoning_effort=row_effort if template_style in ("qwen4", "muse_glimmer") else None,
             preserve_thinking=row_preserve,
         )
         if not val.valid:
@@ -489,7 +489,8 @@ def main() -> int:
 
         group_id = traj.trajectory_id
         primary_mode = think_base_mode if reasoning_mode == "dual" else reasoning_mode
-        primary_effort = "off" if primary_mode == "disabled" else reasoning_effort
+        disabled_effort = "low" if template_style == "muse_glimmer" else "off"
+        primary_effort = disabled_effort if primary_mode == "disabled" else reasoning_effort
         primary_preserve = primary_mode != "disabled"
 
         row, err = _validate_and_build_row(
@@ -523,7 +524,7 @@ def main() -> int:
                 traj=traj,
                 messages=nt_msgs,
                 row_mode="disabled",
-                row_effort="off",
+                row_effort=disabled_effort,
                 row_preserve=False,
             )
             if nt_row is not None:
@@ -589,7 +590,7 @@ def main() -> int:
                 strict_tool_schema=(not args.allow_undeclared_tools),
                 template_style=template_style,
                 bos_token=bos_token,
-                reasoning_effort=row_effort if template_style == "qwen4" else None,
+                reasoning_effort=row_effort if template_style in ("qwen4", "muse_glimmer") else None,
                 preserve_thinking=row_preserve,
             )
             mask_check = verify_response_only_masking(
