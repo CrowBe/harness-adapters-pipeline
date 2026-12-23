@@ -1,0 +1,14 @@
+Pillar,Model,Format,Eval Suite,Subcategory,Thinking,Questions,Effective N,Correct,Accuracy (%),Headline Metrics,Status,Duration (s)
+TOOL USE & AGENTIC WORKFLOWS,Gemma-4-26B-A4B-it-pi-GGUF,remote-endpoint,GORILLA_APIBENCH,OVERALL,No,25,25,-,16.67,,success,95.21
+TOOL USE & AGENTIC WORKFLOWS,Gemma-4-26B-A4B-it-pi-GGUF,remote-endpoint,GORILLA_APIBENCH,huggingface/0_shot,No,2,2,0,0.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Gemma-4-26B-A4B-it-pi-GGUF,remote-endpoint,GORILLA_APIBENCH,huggingface/bm25,No,2,2,0,0.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Gemma-4-26B-A4B-it-pi-GGUF,remote-endpoint,GORILLA_APIBENCH,huggingface/gpt_index,No,2,2,0,0.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Gemma-4-26B-A4B-it-pi-GGUF,remote-endpoint,GORILLA_APIBENCH,huggingface/oracle,No,2,2,1,50.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Gemma-4-26B-A4B-it-pi-GGUF,remote-endpoint,GORILLA_APIBENCH,tensorflowhub/0_shot,No,2,2,0,0.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Gemma-4-26B-A4B-it-pi-GGUF,remote-endpoint,GORILLA_APIBENCH,tensorflowhub/bm25,No,3,3,1,33.33,,success,
+TOOL USE & AGENTIC WORKFLOWS,Gemma-4-26B-A4B-it-pi-GGUF,remote-endpoint,GORILLA_APIBENCH,tensorflowhub/gpt_index,No,2,2,0,0.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Gemma-4-26B-A4B-it-pi-GGUF,remote-endpoint,GORILLA_APIBENCH,tensorflowhub/oracle,No,2,2,2,100.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Gemma-4-26B-A4B-it-pi-GGUF,remote-endpoint,GORILLA_APIBENCH,torchhub/0_shot,No,2,2,1,50.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Gemma-4-26B-A4B-it-pi-GGUF,remote-endpoint,GORILLA_APIBENCH,torchhub/bm25,No,2,2,0,0.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Gemma-4-26B-A4B-it-pi-GGUF,remote-endpoint,GORILLA_APIBENCH,torchhub/gpt_index,No,2,2,1,50.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Gemma-4-26B-A4B-it-pi-GGUF,remote-endpoint,GORILLA_APIBENCH,torchhub/oracle,No,2,2,2,100.00,,success,

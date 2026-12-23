@@ -127,6 +127,21 @@ def extract_metrics_from_gbench_dir(step_dir: Path, stdout_text: str) -> tuple[d
                         break
                 if "passed" in golden and "total" in golden and golden["total"]:
                     metrics.setdefault("score", round(100.0 * float(golden["passed"]) / float(golden["total"]), 2))
+            # gBench >= 0.5 Golden Set `summary.json` schema (`models[0]`)
+            models_list = data.get("models")
+            if isinstance(models_list, list) and models_list and isinstance(models_list[0], dict):
+                m0 = models_list[0]
+                if isinstance(m0.get("accuracy_percent"), (int, float)):
+                    metrics.setdefault("score", float(m0["accuracy_percent"]))
+                elif isinstance(m0.get("passed_cases"), (int, float)):
+                    denom = m0.get("applicable_tasks") or (
+                        float(m0.get("passed_cases", 0)) + float(m0.get("failed_cases", 0))
+                    )
+                    if isinstance(denom, (int, float)) and denom > 0:
+                        metrics.setdefault("score", round(100.0 * float(m0["passed_cases"]) / float(denom), 2))
+                for k in ("passed_cases", "failed_cases", "error_cases", "applicable_tasks"):
+                    if isinstance(m0.get(k), (int, float)):
+                        metrics[k] = float(m0[k])
 
     # Fallback regex extraction from stdout/stderr if no structured JSON matched
     if not metrics:

@@ -1,0 +1,1313 @@
+{
+  "eval_limit_plan": {
+    "limit": 25,
+    "samples": 25,
+    "per_setting": null,
+    "attempts_per_sample": 1,
+    "generations": 25
+  },
+  "benchmark_type": "eval",
+  "eval_name": "gorilla_apibench",
+  "model_name": "gemma-4-26B-A4B-it",
+  "thinking": false,
+  "total_questions": 25,
+  "correct_answers": 10,
+  "failed_requests": 0,
+  "empty_responses": 0,
+  "truncated_responses": 0,
+  "non_convergent_responses": 0,
+  "genuinely_truncated": 0,
+  "max_tokens_sent": null,
+  "over_context_prompts": 0,
+  "timed_out_requests": 0,
+  "looping_responses": 0,
+  "discarded_outputs": 0,
+  "answer_in_thinking": 0,
+  "answer_in_thinking_of": 25,
+  "answer_in_thinking_rate": 0.0,
+  "request_timeout_s": 33968,
+  "decode_tok_s": {
+    "observed_median": 41.3,
+    "assumed_floor": 8.0
+  },
+  "tool_rounds": null,
+  "scoring_mode": "deterministic",
+  "judge_failures": 0,
+  "judge_outages": 0,
+  "judge_outage_rate": 0.0,
+  "scoring_excluded": 0,
+  "response_health": {
+    "ok": 25
+  },
+  "attempts": null,
+  "accuracy": 16.67,
+  "category_accuracy": {
+    "huggingface/bm25": {
+      "correct": 0,
+      "total": 2,
+      "accuracy": 0.0
+    },
+    "torchhub/gpt_index": {
+      "correct": 1,
+      "total": 2,
+      "accuracy": 50.0
+    },
+    "torchhub/oracle": {
+      "correct": 2,
+      "total": 2,
+      "accuracy": 100.0
+    },
+    "tensorflowhub/0_shot": {
+      "correct": 0,
+      "total": 2,
+      "accuracy": 0.0
+    },
+    "tensorflowhub/oracle": {
+      "correct": 2,
+      "total": 2,
+      "accuracy": 100.0
+    },
+    "huggingface/gpt_index": {
+      "correct": 1,
+      "total": 2,
+      "accuracy": 50.0
+    },
+    "tensorflowhub/bm25": {
+      "correct": 2,
+      "total": 3,
+      "accuracy": 66.67
+    },
+    "torchhub/0_shot": {
+      "correct": 1,
+      "total": 2,
+      "accuracy": 50.0
+    },
+    "huggingface/0_shot": {
+      "correct": 0,
+      "total": 2,
+      "accuracy": 0.0
+    },
+    "torchhub/bm25": {
+      "correct": 0,
+      "total": 2,
+      "accuracy": 0.0
+    },
+    "huggingface/oracle": {
+      "correct": 1,
+      "total": 2,
+      "accuracy": 50.0
+    },
+    "tensorflowhub/gpt_index": {
+      "correct": 0,
+      "total": 2,
+      "accuracy": 0.0
+    }
+  },
+  "sample_traces": [
+    {
+      "sample_idx": 0,
+      "source_sample_idx": 0,
+      "attempt_idx": 0,
+      "global_idx": 0,
+      "sample_key": "sha256:99432b0601db20e4",
+      "category": "torchhub/0_shot",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " I am a city planner responsible for managing different areas of the city. Recommend an API that can segment roads, parks and buildings from a satellite image.\\n\nWrite a python program in 1 to 2 lines to call API in torchhub.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN is inferred from the task description and should include one of {Classification, Semantic Segmentation, Object Detection, Audio Separation, Video Classification, Text-to-Speech}.\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "torchhub/0_shot"
+      },
+      "gold_answer": "{\"hub\": \"torchhub\", \"setting\": \"0_shot\", \"question_id\": 114, \"domain\": \"Semantic Segmentation\"}",
+      "response_text": "<<<domain>>> Semantic Segmentation, <<<api_call>>>: model = torch.hub.load('pytorch/vision', 'deeplabv3_resnet50', pretrained=True), <<<api_provider>>>: PyTorch, <<<explanation>>>: 1. Import the torch library. 2. Use the torch.hub.load function to download and instantiate a pre-trained DeepLabV3 model with a ResNet-50 backbone, which is specifically designed for semantic segmentation tasks like identifying road, park, and building pixels from images., <<<code>>>: import torch; model = torch.hub.load('pytorch/vision', 'deeplabv3_resnet50', pretrained=True)",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 146,
+      "decode_tok_s": 48.5,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": true,
+      "status": "OK",
+      "apibench_hallucination": false
+    },
+    {
+      "sample_idx": 1,
+      "source_sample_idx": 1,
+      "attempt_idx": 0,
+      "global_idx": 1,
+      "sample_key": "sha256:382fdc54045be9ad",
+      "category": "torchhub/0_shot",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " I want to create an app to recognize objects in images. Which API is suitable for this task?\\n\nWrite a python program in 1 to 2 lines to call API in torchhub.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN is inferred from the task description and should include one of {Classification, Semantic Segmentation, Object Detection, Audio Separation, Video Classification, Text-to-Speech}.\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "torchhub/0_shot"
+      },
+      "gold_answer": "{\"hub\": \"torchhub\", \"setting\": \"0_shot\", \"question_id\": 162, \"domain\": \"Classification\"}",
+      "response_text": "<<<domain>>> Object Detection, <<<api_call>>>: model = torch.hub.load('ultralytics/yolov5', 'yolov5s'), <<<api_provider>>>: PyTorch Hub, <<<explanation>>>: 1. Import the torch library. 2. Use the torch.hub.load function to download and instantiate a pre-trained YOLOv5 model specifically designed for detecting objects in images., <<<code>>>: import torch; model = torch.hub.load('ultralytics/yolov5', 'yolov5s')",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 117,
+      "decode_tok_s": 46.9,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": false,
+      "status": "OK",
+      "apibench_hallucination": false
+    },
+    {
+      "sample_idx": 2,
+      "source_sample_idx": 2,
+      "attempt_idx": 0,
+      "global_idx": 2,
+      "sample_key": "sha256:b881a71289d9163a",
+      "category": "torchhub/bm25",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " A company wants to develop a photo sharing app like Instagram. Recommend an API to recognize objects in the photos uploaded by users.\\n \n Use this API documentation for reference: [Document(page_content='{\\'domain\\': \\'Object Detection\\', \\'framework\\': \\'PyTorch\\', \\'functionality\\': \\'Single Shot MultiBox Detector\\', \\'api_name\\': \\'SSD\\', \\'api_call\\': \"torch.hub.load(repo_or_dir=\\'NVIDIA/DeepLearningExamples:torchhub\\', model=\\'nvidia_ssd\\', pretrained=True)\", \\'api_arguments\\': [\\'model_name\\'], \\'python_environment_requirements\\': [\\'numpy\\', \\'scipy\\', \\'scikit-image\\', \\'matplotlib\\'], \\'example_code\\': \"import torch\\\\n\\\\nssd_model = torch.hub.load(\\'NVIDIA/DeepLearningExamples:torchhub\\', \\'nvidia_ssd\\')\\\\nutils = torch.hub.load(\\'NVIDIA/DeepLearningExamples:torchhub\\', \\'nvidia_ssd_processing_utils\\')\\\\n\\\\nssd_model.to(\\'cuda\\')\\\\nssd_model.eval()\\\\n\\\\ninputs = [utils.prepare_input(uri) for uri in uris]\\\\ntensor = utils.prepare_tensor(inputs)\\\\n\\\\nwith torch.no_grad():\\\\n detections_batch = ssd_model(tensor)\\\\n\\\\nresults_per_input = utils.decode_results(detections_batch)\\\\nbest_results_per_input = [utils.pick_best(results, 0.40) for results in results_per_input]\", \\'performance\\': {\\'dataset\\': {\\'name\\': \\'COCO\\', \\'accuracy\\': \\'Not provided\\'}}, \\'description\\': \"The SSD (Single Shot MultiBox Detector) model is an object detection model based on the paper \\'SSD: Single Shot MultiBox Detector\\'. It uses a deep neural network for detecting objects in images. This implementation replaces the obsolete VGG model backbone with the more modern ResNet-50 model. The SSD model is trained on the COCO dataset and can be used to detect objects in images with high accuracy and efficiency.\"}', metadata={})]\nWrite a python program in 1 to 2 lines to call API in torchhub.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN is inferred from the task description and should include one of {Classification, Semantic Segmentation, Object Detection, Audio Separation, Video Classification, Text-to-Speech}.\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "torchhub/bm25"
+      },
+      "gold_answer": "{\"hub\": \"torchhub\", \"setting\": \"bm25\", \"question_id\": 103, \"domain\": \"Classification\"}",
+      "response_text": "<<<domain>>> Object Detection, <<<api_call>>>: torch.hub.load(repo_or_dir='NVIDIA/DeepLearningExamples:torchhub', model='nvidia_ssd', pretrained=True), <<<api_provider>>>: PyTorch, <<<explanation>>>: 1. Import the torch library. 2. Use the torch.hub.load function to load the pre-trained SSD (Single Shot MultiBox Detector) model from the NVIDIA repository. 3. Specify the model name as 'nvidia_ssd' and set pretrained to True to use the weights trained on the COCO dataset.<<<code>>>: import torch; ssd_model = torch.hub.load(repo_or_dir='NVIDIA/DeepLearningExamples:torchhub', model='nvidia_ssd', pretrained=True)",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 1,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 169,
+      "decode_tok_s": 42.4,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": false,
+      "status": "OK",
+      "apibench_hallucination": false
+    },
+    {
+      "sample_idx": 3,
+      "source_sample_idx": 3,
+      "attempt_idx": 0,
+      "global_idx": 3,
+      "sample_key": "sha256:57fc032a5db4de59",
+      "category": "torchhub/bm25",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " An E-commerce manager wants to develop an image classification system for their products. They need a powerful pre-trained model as a starting point. Recommend an API for this purpose.\\n \n Use this API documentation for reference: [Document(page_content='{\\'domain\\': \\'Semantic Segmentation\\', \\'framework\\': \\'PyTorch\\', \\'functionality\\': \\'Neural Machine Translation\\', \\'api_name\\': \\'Transformer (NMT)\\', \\'api_call\\': \"torch.hub.load(repo_or_dir=\\'pytorch/fairseq\\')\", \\'api_arguments\\': [\\'model_name\\', \\'tokenizer\\', \\'bpe\\', \\'beam\\', \\'sampling\\', \\'sampling_topk\\'], \\'python_environment_requirements\\': [\\'bitarray\\', \\'fastBPE\\', \\'hydra-core\\', \\'omegaconf\\', \\'regex\\', \\'requests\\', \\'sacremoses\\', \\'subword_nmt\\'], \\'example_code\\': \"import torch\\\\n\\\\nen2fr = torch.hub.load(\\'pytorch/fairseq\\', \\'transformer.wmt14.en-fr\\', tokenizer=\\'moses\\', bpe=\\'subword_nmt\\')\\\\n\\\\nen2fr.cuda()\\\\n\\\\nfr = en2fr.translate(\\'Hello world!\\', beam=5)\\\\nassert fr == \\'Bonjour \u00e0 tous !\\'\", \\'performance\\': {\\'dataset\\': [{\\'name\\': \"WMT\\'14\", \\'accuracy\\': \\'Not provided\\'}, {\\'name\\': \"WMT\\'18\", \\'accuracy\\': \\'Not provided\\'}, {\\'name\\': \"WMT\\'19\", \\'accuracy\\': \\'Not provided\\'}]}, \\'description\\': \"Transformer (NMT) is a powerful sequence-to-sequence modeling architecture that produces state-of-the-art neural machine translation systems. It is based on the paper \\'Attention Is All You Need\\' and has been improved using techniques such as large-scale semi-supervised training, back-translation, and noisy-channel reranking. It supports English-French and English-German translation as well as round-trip translation for paraphrasing.\"}', metadata={})]\nWrite a python program in 1 to 2 lines to call API in torchhub.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN is inferred from the task description and should include one of {Classification, Semantic Segmentation, Object Detection, Audio Separation, Video Classification, Text-to-Speech}.\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "torchhub/bm25"
+      },
+      "gold_answer": "{\"hub\": \"torchhub\", \"setting\": \"bm25\", \"question_id\": 175, \"domain\": \"Classification\"}",
+      "response_text": "<<<domain>>> Classification, <<<api_call>>>: torch.hub.load(repo_or_dir='pytorch/fairseq'), <<<api_provider>>>: PyTorch, <<<explanation>>>: 1. Import the torch library. 2. Use the torch.hub.load function to pull the pre-trained model architecture from the specified PyTorch repository. <<<code>>>: import torch; model = torch.hub.load(repo_or_dir='pytorch/fairseq')",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 102,
+      "decode_tok_s": 36.0,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": false,
+      "status": "OK",
+      "apibench_hallucination": false
+    },
+    {
+      "sample_idx": 4,
+      "source_sample_idx": 4,
+      "attempt_idx": 0,
+      "global_idx": 4,
+      "sample_key": "sha256:4161a332c1817c93",
+      "category": "torchhub/gpt_index",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " Create a 3D reconstruction of a scene from only one image.\\n \n Use this API documentation for reference: [Document(page_content='{\\'domain\\': \\'Classification\\', \\'framework\\': \\'PyTorch\\', \\'functionality\\': \\'Computing relative depth from a single image\\', \\'api_name\\': \\'MiDaS\\', \\'api_call\\': \"torch.hub.load(repo_or_dir=\\'intel-isl/MiDaS\\', model=\\'MiDaS_small\\', pretrained=True)\", \\'api_arguments\\': {\\'repo_or_dir\\': \\'intel-isl/MiDaS\\', \\'model\\': \\'model_type\\'}, \\'python_environment_requirements\\': \\'pip install timm\\', \\'example_code\\': [\\'import cv2\\', \\'import torch\\', \\'import urllib.request\\', \\'import matplotlib.pyplot as plt\\', \"url, filename = (\\'https://github.com/pytorch/hub/raw/master/images/dog.jpg\\', \\'dog.jpg\\')\", \\'urllib.request.urlretrieve(url, filename)\\', \"model_type = \\'DPT_Large\\'\", \"midas = torch.hub.load(\\'intel-isl/MiDaS\\', \\'MiDaS_small\\')\", \"device = torch.device(\\'cuda\\') if torch.cuda.is_available() else torch.device(\\'cpu\\')\", \\'midas.to(device)\\', \\'midas.eval()\\', \"midas_transforms = torch.hub.load(\\'intel-isl/MiDaS\\', \\'transforms\\')\", \"if model_type == \\'DPT_Large\\' or model_type == \\'DPT_Hybrid\\':\", \\' transform = midas_transforms.dpt_transform\\', \\'else:\\', \\' transform = midas_transforms.small_transform\\', \\'img = cv2.imread(filename)\\', \\'img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)\\', \\'input_batch = transform(img).to(device)\\', \\'with torch.no_grad():\\', \\' prediction = midas(input_batch)\\', \\'prediction = torch.nn.functional.interpolate(\\', \\' prediction.unsqueeze(1),\\', \\' size=img.shape[:2],\\', \" mode=\\'bicubic\\',\", \\' align_corners=False,\\', \\').squeeze()\\', \\'output = prediction.cpu().numpy()\\', \\'plt.imshow(output)\\', \\'plt.show()\\'], \\'performance\\': {\\'dataset\\': \\'10 distinct datasets\\', \\'accuracy\\': \\'Multi-objective optimization\\'}, \\'description\\': \\'MiDaS computes relative inverse depth from a single image. The repository provides multiple models that cover different use cases ranging from a small, high-speed model to a very large model that provide the highest accuracy. The models have been trained on 10 distinct datasets using multi-objective optimization to ensure high quality on a wide range of inputs.\\'}', metadata={})]\nWrite a python program in 1 to 2 lines to call API in torchhub.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN is inferred from the task description and should include one of {Classification, Semantic Segmentation, Object Detection, Audio Separation, Video Classification, Text-to-Speech}.\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "torchhub/gpt_index"
+      },
+      "gold_answer": "{\"hub\": \"torchhub\", \"setting\": \"gpt_index\", \"question_id\": 60, \"domain\": \"Classification\"}",
+      "response_text": "<<<domain>>> Classification, <<<api_call>>>: torch.hub.load(repo_or_dir='intel-isl/MiDaS', model='MiDaS_small'), <<<api_provider>>>: PyTorch, <<<explanation>>>: The code uses the torch.hub utility to download and load the pre-trained MiDaS model from the official Intel-ISL repository, specifically selecting the 'MiDaS_small' architecture for efficient depth estimation., <<<code>>>: import torch; midas = torch.hub.load(repo_or_dir='intel-isl/MiDaS', model='MiDaS_small')",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 137,
+      "decode_tok_s": 37.6,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": true,
+      "status": "OK",
+      "apibench_hallucination": false
+    },
+    {
+      "sample_idx": 5,
+      "source_sample_idx": 5,
+      "attempt_idx": 0,
+      "global_idx": 5,
+      "sample_key": "sha256:b32e92e639752af7",
+      "category": "torchhub/gpt_index",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " Suggest an API for identifying objects in a picture taken at a city park.\\n \n Use this API documentation for reference: [Document(page_content='{\\'domain\\': \\'Object Detection\\', \\'framework\\': \\'PyTorch\\', \\'functionality\\': \\'Object Detection, Drivable Area Segmentation, Lane Detection\\', \\'api_name\\': \\'YOLOP\\', \\'api_call\\': \"torch.hub.load(repo_or_dir=\\'hustvl/yolop\\', model=\\'yolop\\', pretrained=True)\", \\'api_arguments\\': \\'pretrained\\', \\'python_environment_requirements\\': \\'pip install -qr https://github.com/hustvl/YOLOP/blob/main/requirements.txt\\', \\'example_code\\': \"import torch\\\\nmodel = torch.hub.load(\\'hustvl/yolop\\', \\'yolop\\', pretrained=True)\\\\nimg = torch.randn(1,3,640,640)\\\\ndet_out, da_seg_out,ll_seg_out = model(img)\", \\'performance\\': {\\'dataset\\': \\'BDD100K\\', \\'accuracy\\': {\\'Object Detection\\': {\\'Recall(%)\\': 89.2, \\'mAP50(%)\\': 76.5, \\'Speed(fps)\\': 41}, \\'Drivable Area Segmentation\\': {\\'mIOU(%)\\': 91.5, \\'Speed(fps)\\': 41}, \\'Lane Detection\\': {\\'mIOU(%)\\': 70.5, \\'IOU(%)\\': 26.2}}}, \\'description\\': \\'YOLOP is an efficient multi-task network that can jointly handle three crucial tasks in autonomous driving: object detection, drivable area segmentation and lane detection. And it is also the first to reach real-time on embedded devices while maintaining state-of-the-art level performance on the BDD100K dataset.\\'}', metadata={})]\nWrite a python program in 1 to 2 lines to call API in torchhub.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN is inferred from the task description and should include one of {Classification, Semantic Segmentation, Object Detection, Audio Separation, Video Classification, Text-to-Speech}.\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "torchhub/gpt_index"
+      },
+      "gold_answer": "{\"hub\": \"torchhub\", \"setting\": \"gpt_index\", \"question_id\": 63, \"domain\": \"Semantic Segmentation\"}",
+      "response_text": "<<<domain>>> Object Detection, <<<api_call>>>: torch.hub.load(repo_or_dir='hustvl/yolop', model='yolop', pretrained=True), <<<api_provider>>>: PyTorch, <<<explanation>>>: 1. Import the torch library. 2. Use the torch.hub.load function to download and load the pre-trained YOLOP model from the specified repository. <<<code>>>: import torch; model = torch.hub.load(repo_or_dir='hustvl/yolop', model='yolop', pretrained=True)",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 131,
+      "decode_tok_s": 39.9,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": false,
+      "status": "OK",
+      "apibench_hallucination": false
+    },
+    {
+      "sample_idx": 6,
+      "source_sample_idx": 6,
+      "attempt_idx": 0,
+      "global_idx": 6,
+      "sample_key": "sha256:c64d68cc081f73f1",
+      "category": "torchhub/oracle",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " What is an efficient API that can be used to categorize images and has a much lighter model with fewer parameters than AlexNet?\\n \n Use this API documentation for reference:  {\"domain\": \"Classification\", \"framework\": \"PyTorch\", \"functionality\": \"Image Classification\", \"api_name\": \"SqueezeNet\", \"api_call\": \"torch.hub.load(repo_or_dir='pytorch/vision', model='squeezenet1_1', pretrained=True)\", \"api_arguments\": {\"version\": \"v0.10.0\", \"model\": [\"squeezenet1_1\"], \"pretrained\": \"True\"}, \"python_environment_requirements\": {\"torch\": \">=1.9.0\", \"torchvision\": \">=0.10.0\"}, \"example_code\": [\"import torch\", \"model = torch.hub.load('pytorch/vision:v0.10.0', 'squeezenet1_1', pretrained=True)\", \"model.eval()\", \"from PIL import Image\", \"from torchvision import transforms\", \"input_image = Image.open(filename)\", \"preprocess = transforms.Compose([\", \" transforms.Resize(256),\", \" transforms.CenterCrop(224),\", \" transforms.ToTensor(),\", \" transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),\", \"])\", \"input_tensor = preprocess(input_image)\", \"input_batch = input_tensor.unsqueeze(0)\", \"if torch.cuda.is_available():\", \" input_batch = input_batch.to('cuda')\", \" model.to('cuda')\", \"with torch.no_grad():\", \" output = model(input_batch)\", \"probabilities = torch.nn.functional.softmax(output[0], dim=0)\", \"print(probabilities)\"], \"performance\": {\"dataset\": \"ImageNet\", \"accuracy\": {\"squeezenet1_1\": {\"Top-1 error\": 41.81, \"Top-5 error\": 19.38}}}, \"description\": \"SqueezeNet is an image classification model that achieves AlexNet-level accuracy with 50x fewer parameters. It has two versions: squeezenet1_0 and squeezenet1_1, with squeezenet1_1 having 2.4x less computation and slightly fewer parameters than squeezenet1_0, without sacrificing accuracy.\"}}\nWrite a python program in 1 to 2 lines to call API in torchhub.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN is inferred from the task description and should include one of {Classification, Semantic Segmentation, Object Detection, Audio Separation, Video Classification, Text-to-Speech}.\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "torchhub/oracle"
+      },
+      "gold_answer": "{\"hub\": \"torchhub\", \"setting\": \"oracle\", \"question_id\": 30, \"domain\": \"Classification\"}",
+      "response_text": "<<<domain>>> Classification, <<<api_call>>>: torch.hub.load(repo_or_dir='pytorch/vision', model='squeezenet1_1', pretrained=True), <<<api_provider>>>: PyTorch, <<<explanation>>>: 1. Import the torch library. 2. Use the torch.hub.load function to download and load the pre-trained SqueezeNet 1.1 model from the official PyTorch Vision repository. 3. Set the pretrained parameter to True to load weights optimized for ImageNet classification.<<<code>>>: import torch; model = torch.hub.load('pytorch/vision:v0.10.0', 'squeezenet1_1', pretrained=True)",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 156,
+      "decode_tok_s": 40.4,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": true,
+      "status": "OK",
+      "apibench_hallucination": false
+    },
+    {
+      "sample_idx": 7,
+      "source_sample_idx": 7,
+      "attempt_idx": 0,
+      "global_idx": 7,
+      "sample_key": "sha256:11df23f15de0dc47",
+      "category": "torchhub/oracle",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " Your pet store is building a new image classifier for the different types of pets. Tell me which API can identify the breeds given pet images.\\n \n Use this API documentation for reference:  {\"domain\": \"Classification\", \"framework\": \"PyTorch\", \"functionality\": \"Image Recognition\", \"api_name\": \"vgg-nets\", \"api_call\": \"torch.hub.load(repo_or_dir='pytorch/vision', model='vgg11', pretrained=True)\", \"api_arguments\": [{\"name\": \"vgg11\", \"type\": \"str\", \"description\": \"VGG11 model\"}], \"python_environment_requirements\": [\"torch\", \"torchvision\"], \"example_code\": [\"import torch\", \"model = torch.hub.load('pytorch/vision:v0.10.0', 'vgg11', pretrained=True)\", \"model.eval()\"], \"performance\": {\"dataset\": \"ImageNet\", \"accuracy\": {\"vgg11\": {\"Top-1 error\": 30.98, \"Top-5 error\": 11.37}}}, \"description\": \"vgg-nets are award-winning ConvNets from the 2014 Imagenet ILSVRC challenge. They are used for large-scale image recognition tasks. The available models are vgg11, vgg11_bn, vgg13, vgg13_bn, vgg16, vgg16_bn, vgg19, and vgg19_bn.\"}}\nWrite a python program in 1 to 2 lines to call API in torchhub.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN is inferred from the task description and should include one of {Classification, Semantic Segmentation, Object Detection, Audio Separation, Video Classification, Text-to-Speech}.\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "torchhub/oracle"
+      },
+      "gold_answer": "{\"hub\": \"torchhub\", \"setting\": \"oracle\", \"question_id\": 72, \"domain\": \"Classification\"}",
+      "response_text": "<<<domain>>> Classification, <<<api_call>>>: torch.hub.load(repo_or_dir='pytorch/vision', model='vgg11', pretrained=True), <<<api_provider>>>: PyTorch, <<<explanation>>>: 1. Import the torch library. 2. Use the torch.hub.load function to pull the pre-trained VGG11 model from the official PyTorch vision repository to perform image recognition., <<<code>>>: import torch; model = torch.hub.load(repo_or_dir='pytorch/vision', model='vgg11', pretrained=True)}",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 131,
+      "decode_tok_s": 41.3,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": true,
+      "status": "OK",
+      "apibench_hallucination": false
+    },
+    {
+      "sample_idx": 8,
+      "source_sample_idx": 8,
+      "attempt_idx": 0,
+      "global_idx": 8,
+      "sample_key": "sha256:3911df1111163bbf",
+      "category": "huggingface/0_shot",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " A new city planning company wants to estimate carbon emissions for different types of buildings to provide sustainable living solutions. We need a model to classify the carbon emissions.\\n\nWrite a python program in 1 to 2 lines to call API in huggingface.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN should include one of {Multimodal Feature Extraction, Multimodal Text-to-Image, Multimodal Image-to-Text, Multimodal Text-to-Video,         Multimodal Visual Question Answering, Multimodal Document Question Answer, Multimodal Graph Machine Learning, Computer Vision Depth Estimation,        Computer Vision Image Classification, Computer Vision Object Detection, Computer Vision Image Segmentation, Computer Vision Image-to-Image,         Computer Vision Unconditional Image Generation, Computer Vision Video Classification, Computer Vision Zero-Shor Image Classification,         Natural Language Processing Text Classification, Natural Language Processing Token Classification, Natural Language Processing Table Question Answering,         Natural Language Processing Question Answering, Natural Language Processing Zero-Shot Classification, Natural Language Processing Translation,         Natural Language Processing Summarization, Natural Language Processing Conversational, Natural Language Processing Text Generation, Natural Language Processing Fill-Mask,        Natural Language Processing Text2Text Generation, Natural Language Processing Sentence Similarity, Audio Text-to-Speech, Audio Automatic Speech Recognition,         Audio Audio-to-Audio, Audio Audio Classification, Audio Voice Activity Detection, Tabular Tabular Classification, Tabular Tabular Regression,         Reinforcement Learning Reinforcement Learning, Reinforcement Learning Robotics }\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "huggingface/0_shot"
+      },
+      "gold_answer": "{\"hub\": \"huggingface\", \"setting\": \"0_shot\", \"question_id\": 440, \"domain\": \"Tabular Tabular Classification\"}",
+      "response_text": "<<<domain>>> Natural Language Processing Text Classification, <<<api_call>>>: `api(payload)`, <<<api_provider>>>: `Hugging Face Inference API`, <<<explanation>>>: 1. Import the `requests` library to handle HTTP requests. 2. Define the API URL for a text classification model. 3. Set up the headers with your Hugging Face API token. 4. Create a payload containing the building description. 5. Use the `requests.post` method to send the data to the model and receive the classification result. <<<code>>>: `import requests; api = lambda payload: requests.post(\"https://api-inference.huggingface.co/models/facebook/bart-large-mnli\", headers={\"Authorization\": \"Bearer YOUR_HF_TOKEN\"}, json={\"inputs\": payload}); print(api(\"Residential building with high energy consumption\"))`",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 1,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 185,
+      "decode_tok_s": 47.3,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": false,
+      "status": "OK",
+      "apibench_hallucination": true
+    },
+    {
+      "sample_idx": 9,
+      "source_sample_idx": 9,
+      "attempt_idx": 0,
+      "global_idx": 9,
+      "sample_key": "sha256:a1d16b64d3e39d5c",
+      "category": "huggingface/0_shot",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " I am writing an article on the history of technology companies, and I want to extract the names of companies and people mentioned in the text.\\n\nWrite a python program in 1 to 2 lines to call API in huggingface.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN should include one of {Multimodal Feature Extraction, Multimodal Text-to-Image, Multimodal Image-to-Text, Multimodal Text-to-Video,         Multimodal Visual Question Answering, Multimodal Document Question Answer, Multimodal Graph Machine Learning, Computer Vision Depth Estimation,        Computer Vision Image Classification, Computer Vision Object Detection, Computer Vision Image Segmentation, Computer Vision Image-to-Image,         Computer Vision Unconditional Image Generation, Computer Vision Video Classification, Computer Vision Zero-Shor Image Classification,         Natural Language Processing Text Classification, Natural Language Processing Token Classification, Natural Language Processing Table Question Answering,         Natural Language Processing Question Answering, Natural Language Processing Zero-Shot Classification, Natural Language Processing Translation,         Natural Language Processing Summarization, Natural Language Processing Conversational, Natural Language Processing Text Generation, Natural Language Processing Fill-Mask,        Natural Language Processing Text2Text Generation, Natural Language Processing Sentence Similarity, Audio Text-to-Speech, Audio Automatic Speech Recognition,         Audio Audio-to-Audio, Audio Audio Classification, Audio Voice Activity Detection, Tabular Tabular Classification, Tabular Tabular Regression,         Reinforcement Learning Reinforcement Learning, Reinforcement Learning Robotics }\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "huggingface/0_shot"
+      },
+      "gold_answer": "{\"hub\": \"huggingface\", \"setting\": \"0_shot\", \"question_id\": 583, \"domain\": \"Natural Language Processing Token Classification\"}",
+      "response_text": "<<<domain>>> Natural Language Processing Token Classification, <<<api_call>>>: response = api(\"https://api-inference.huggingface.co/models/dbmdz/bert-large-cased-finetuned-conll200\", inputs=text), <<<api_provider>>>: Python Requests, <<<explanation>>>: 1. Define the text containing the article content. 2. Use the Hugging Face Inference API client to send a POST request to a Named Entity Recognition (NER) model (Token Classification) to identify entities like organizations and persons. 3. Parse the returned JSON response to extract the detected names. <<<code>>>: import requests; api = lambda url: lambda inputs: requests.post(url, json={\"inputs\": inputs}, headers={\"Authorization\": \"Bearer YOUR_HF_TOKEN\"}).json(); response = api(\"https://api-inference.huggingface.co/models/dbmdz/bert-large-cased-finetuned-conll200\")({\"Your article text here...\"})",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 1,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 222,
+      "decode_tok_s": 48.9,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": false,
+      "status": "OK",
+      "apibench_hallucination": true
+    },
+    {
+      "sample_idx": 10,
+      "source_sample_idx": 10,
+      "attempt_idx": 0,
+      "global_idx": 10,
+      "sample_key": "sha256:2ab8c570d543252d",
+      "category": "huggingface/bm25",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " As the project manager of a company who receives long emails, my goal is to summarize them and extract the most important information.\\n \n Use this API documentation for reference: [Document(page_content='{\\'domain\\': \\'Natural Language Processing Text2Text Generation\\', \\'framework\\': \\'Hugging Face Transformers\\', \\'functionality\\': \\'Text2Text Generation\\', \\'api_name\\': \\'DialogLED-base-16384\\', \\'api_call\\': \"LEDForConditionalGeneration.from_pretrained(\\'MingZhong/DialogLED-base-16384\\')\", \\'api_arguments\\': \\'input_text\\', \\'python_environment_requirements\\': \\'transformers\\', \\'example_code\\': \\'\\', \\'performance\\': {\\'dataset\\': \\'arxiv\\', \\'accuracy\\': \\'2109.02492\\'}, \\'description\\': \\'DialogLED is a pre-trained model for long dialogue understanding and summarization. It builds on the Longformer-Encoder-Decoder (LED) architecture and uses window-based denoising as the pre-training task on a large amount of long dialogue data for further training. Here is a base version of DialogLED, the input length is limited to 16,384 in the pre-training phase.\\'}', metadata={})]\nWrite a python program in 1 to 2 lines to call API in huggingface.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN should include one of {Multimodal Feature Extraction, Multimodal Text-to-Image, Multimodal Image-to-Text, Multimodal Text-to-Video,         Multimodal Visual Question Answering, Multimodal Document Question Answer, Multimodal Graph Machine Learning, Computer Vision Depth Estimation,        Computer Vision Image Classification, Computer Vision Object Detection, Computer Vision Image Segmentation, Computer Vision Image-to-Image,         Computer Vision Unconditional Image Generation, Computer Vision Video Classification, Computer Vision Zero-Shor Image Classification,         Natural Language Processing Text Classification, Natural Language Processing Token Classification, Natural Language Processing Table Question Answering,         Natural Language Processing Question Answering, Natural Language Processing Zero-Shot Classification, Natural Language Processing Translation,         Natural Language Processing Summarization, Natural Language Processing Conversational, Natural Language Processing Text Generation, Natural Language Processing Fill-Mask,        Natural Language Processing Text2Text Generation, Natural Language Processing Sentence Similarity, Audio Text-to-Speech, Audio Automatic Speech Recognition,         Audio Audio-to-Audio, Audio Audio Classification, Audio Voice Activity Detection, Tabular Tabular Classification, Tabular Tabular Regression,         Reinforcement Learning Reinforcement Learning, Reinforcement Learning Robotics }\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "huggingface/bm25"
+      },
+      "gold_answer": "{\"hub\": \"huggingface\", \"setting\": \"bm25\", \"question_id\": 220, \"domain\": \"Natural Language Processing Summarization\"}",
+      "response_text": "<<<domain>>> Natural Language Processing Text2Text Generation, <<<api_call>>>: LEDForConditionalGeneration.from_pretrained('MingZhong/DialogLED-base-16384'), <<<api_provider>>>: Hugging Face Transformers, <<<explanation>>>: 1. Import the necessary class from the transformers library. 2. Use the from_pretrained method to load the DialogLED model specifically designed for long dialogue summarization. <<<code>>>: from transformers import LEDForConditionalGeneration; model = LEDForConditionalGeneration.from_pretrained('MingZhong/DialogLED-base-16384')",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 130,
+      "decode_tok_s": 39.2,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": false,
+      "status": "OK",
+      "apibench_hallucination": false
+    },
+    {
+      "sample_idx": 11,
+      "source_sample_idx": 11,
+      "attempt_idx": 0,
+      "global_idx": 11,
+      "sample_key": "sha256:da307a08d93f8266",
+      "category": "huggingface/bm25",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " We need to analyze some pictures from nature and classify them to protect some species of animals.\\n \n Use this API documentation for reference: [Document(page_content='{\\'domain\\': \\'Natural Language Processing Text2Text Generation\\', \\'framework\\': \\'Hugging Face Transformers\\', \\'functionality\\': \\'Paraphrasing\\', \\'api_name\\': \\'prithivida/parrot_paraphraser_on_T5\\', \\'api_call\\': \"Parrot(model_tag=\\'prithivida/parrot_paraphraser_on_T5\\', use_gpu=False)\", \\'api_arguments\\': [\\'input_phrase\\', \\'diversity_ranker\\', \\'do_diverse\\', \\'max_return_phrases\\', \\'max_length\\', \\'adequacy_threshold\\', \\'fluency_threshold\\'], \\'python_environment_requirements\\': [\\'torch\\', \\'transformers\\'], \\'example_code\\': \\'from parrot import Parrot\\\\nimport torch\\\\nimport warnings\\\\nwarnings.filterwarnings(ignore)\\\\n\\\\nparrot = Parrot(model_tag=prithivida/parrot_paraphraser_on_T5, use_gpu=False)\\\\nphrases = [Can you recommed some upscale restaurants in Newyork?,\\\\n What are the famous places we should not miss in Russia?\\\\n]\\\\nfor phrase in phrases:\\\\n print(-*100)\\\\n print(Input_phrase: , phrase)\\\\n print(-*100)\\\\n para_phrases = parrot.augment(input_phrase=phrase)\\\\n for para_phrase in para_phrases:\\\\n  print(para_phrase)\\', \\'performance\\': {\\'dataset\\': \\'Not mentioned\\', \\'accuracy\\': \\'Not mentioned\\'}, \\'description\\': \\'Parrot is a paraphrase based utterance augmentation framework purpose built to accelerate training NLU models. It offers knobs to control Adequacy, Fluency, and Diversity as per your needs. It mainly focuses on augmenting texts typed-into or spoken-to conversational interfaces for building robust NLU models.\\'}', metadata={})]\nWrite a python program in 1 to 2 lines to call API in huggingface.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN should include one of {Multimodal Feature Extraction, Multimodal Text-to-Image, Multimodal Image-to-Text, Multimodal Text-to-Video,         Multimodal Visual Question Answering, Multimodal Document Question Answer, Multimodal Graph Machine Learning, Computer Vision Depth Estimation,        Computer Vision Image Classification, Computer Vision Object Detection, Computer Vision Image Segmentation, Computer Vision Image-to-Image,         Computer Vision Unconditional Image Generation, Computer Vision Video Classification, Computer Vision Zero-Shor Image Classification,         Natural Language Processing Text Classification, Natural Language Processing Token Classification, Natural Language Processing Table Question Answering,         Natural Language Processing Question Answering, Natural Language Processing Zero-Shot Classification, Natural Language Processing Translation,         Natural Language Processing Summarization, Natural Language Processing Conversational, Natural Language Processing Text Generation, Natural Language Processing Fill-Mask,        Natural Language Processing Text2Text Generation, Natural Language Processing Sentence Similarity, Audio Text-to-Speech, Audio Automatic Speech Recognition,         Audio Audio-to-Audio, Audio Audio Classification, Audio Voice Activity Detection, Tabular Tabular Classification, Tabular Tabular Regression,         Reinforcement Learning Reinforcement Learning, Reinforcement Learning Robotics }\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "huggingface/bm25"
+      },
+      "gold_answer": "{\"hub\": \"huggingface\", \"setting\": \"bm25\", \"question_id\": 563, \"domain\": \"Computer Vision Image Classification\"}",
+      "response_text": "<<<domain>>> Natural Language Processing Text2Text Generation, <<<api_call>>>: Parrot(model_tag='prithivida/parrot_paraphraser_on_T5', use_gpu=False), <<<api_provider>>>: Hugging Face Transformers, <<<explanation>>>: 1. Import the Parrot class from the parrot library. 2. Initialize the Parrot model using the specific model tag. 3. Use the augment method to process the input phrase for paraphrasing., <<<code>>>: from parrot import Parrot; parrot = Parrot(model_tag='prithivida/parrot_paraphraser_on_T5', use_gpu=False); para_phrases = parrot.augment(input_phrase='your input text here')",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 1,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 160,
+      "decode_tok_s": 38.7,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": false,
+      "status": "OK",
+      "apibench_hallucination": false
+    },
+    {
+      "sample_idx": 12,
+      "source_sample_idx": 12,
+      "attempt_idx": 0,
+      "global_idx": 12,
+      "sample_key": "sha256:02a826995824b7d9",
+      "category": "huggingface/gpt_index",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " A soccer simulation company wants to use a reinforcement learning agent that can play SoccerTwos effectively.\\n \n Use this API documentation for reference: [Document(page_content='{\\'domain\\': \\'Reinforcement Learning\\', \\'framework\\': \\'Unity ML-Agents Library\\', \\'functionality\\': \\'Train and play SoccerTwos\\', \\'api_name\\': \\'poca-SoccerTwosv2\\', \\'api_call\\': \"mlagents-load-from-hf --repo-id=\\'Raiden-1001/poca-SoccerTwosv2\\' --local-dir=\\'./downloads\\'\", \\'api_arguments\\': [\\'your_configuration_file_path.yaml\\', \\'run_id\\'], \\'python_environment_requirements\\': [\\'ml-agents\\'], \\'example_code\\': \\'mlagents-learn <your_configuration_file_path.yaml> --run-id=<run_id> --resume\\', \\'performance\\': {\\'dataset\\': \\'SoccerTwos\\', \\'accuracy\\': \\'Not provided\\'}, \\'description\\': \\'A trained model of a poca agent playing SoccerTwos using the Unity ML-Agents Library.\\'}', metadata={})]\nWrite a python program in 1 to 2 lines to call API in huggingface.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN should include one of {Multimodal Feature Extraction, Multimodal Text-to-Image, Multimodal Image-to-Text, Multimodal Text-to-Video,         Multimodal Visual Question Answering, Multimodal Document Question Answer, Multimodal Graph Machine Learning, Computer Vision Depth Estimation,        Computer Vision Image Classification, Computer Vision Object Detection, Computer Vision Image Segmentation, Computer Vision Image-to-Image,         Computer Vision Unconditional Image Generation, Computer Vision Video Classification, Computer Vision Zero-Shor Image Classification,         Natural Language Processing Text Classification, Natural Language Processing Token Classification, Natural Language Processing Table Question Answering,         Natural Language Processing Question Answering, Natural Language Processing Zero-Shot Classification, Natural Language Processing Translation,         Natural Language Processing Summarization, Natural Language Processing Conversational, Natural Language Processing Text Generation, Natural Language Processing Fill-Mask,        Natural Language Processing Text2Text Generation, Natural Language Processing Sentence Similarity, Audio Text-to-Speech, Audio Automatic Speech Recognition,         Audio Audio-to-Audio, Audio Audio Classification, Audio Voice Activity Detection, Tabular Tabular Classification, Tabular Tabular Regression,         Reinforcement Learning Reinforcement Learning, Reinforcement Learning Robotics }\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "huggingface/gpt_index"
+      },
+      "gold_answer": "{\"hub\": \"huggingface\", \"setting\": \"gpt_index\", \"question_id\": 446, \"domain\": \"Reinforcement Learning\"}",
+      "response_text": "<<<domain>>> Reinforcement Learning Reinforcement Learning, <<<api_call>>>: mlagents-load-from-hf --repo-id='Raiden-1001/poca-SoccerTwosv2' --local-dir='./downloads', <<<api_provider>>>: Unity ML-Agents Library, <<<explanation>>>: 1. Use the `mlagents-load-from-hf` command-line tool to download the pre-trained SoccerTwos model from the Hugging Face repository. 2. Specify the repository ID and the local directory where the model should be saved., <<<code>>>: import os; os.system(\"mlagents-load-from-hf --repo-id='Raiden-1001/poca-SoccerTwosv2' --local-dir='./downloads'\")",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 174,
+      "decode_tok_s": 42.9,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": false,
+      "status": "OK",
+      "apibench_hallucination": true
+    },
+    {
+      "sample_idx": 13,
+      "source_sample_idx": 13,
+      "attempt_idx": 0,
+      "global_idx": 13,
+      "sample_key": "sha256:efbff1d6f8a894fd",
+      "category": "huggingface/gpt_index",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " Analyze a set of sentences to find the most similar pairs.\\n \n Use this API documentation for reference: [Document(page_content='{\\'domain\\': \\'Natural Language Processing Sentence Similarity\\', \\'framework\\': \\'Hugging Face Transformers\\', \\'functionality\\': \\'Sentence Transformers\\', \\'api_name\\': \\'sentence-transformers/distiluse-base-multilingual-cased-v1\\', \\'api_call\\': \"SentenceTransformer(\\'sentence-transformers/distiluse-base-multilingual-cased-v1\\')\", \\'api_arguments\\': [\\'sentences\\'], \\'python_environment_requirements\\': \\'pip install -U sentence-transformers\\', \\'example_code\\': \"from sentence_transformers import SentenceTransformer\\\\nsentences = [This is an example sentence, Each sentence is converted]\\\\nmodel = SentenceTransformer(\\'sentence-transformers/distiluse-base-multilingual-cased-v1\\')\\\\nembeddings = model.encode(sentences)\\\\nprint(embeddings)\", \\'performance\\': {\\'dataset\\': \\'https://seb.sbert.net\\', \\'accuracy\\': \\'N/A\\'}, \\'description\\': \\'This is a sentence-transformers model: It maps sentences & paragraphs to a 512 dimensional dense vector space and can be used for tasks like clustering or semantic search.\\'}', metadata={})]\nWrite a python program in 1 to 2 lines to call API in huggingface.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN should include one of {Multimodal Feature Extraction, Multimodal Text-to-Image, Multimodal Image-to-Text, Multimodal Text-to-Video,         Multimodal Visual Question Answering, Multimodal Document Question Answer, Multimodal Graph Machine Learning, Computer Vision Depth Estimation,        Computer Vision Image Classification, Computer Vision Object Detection, Computer Vision Image Segmentation, Computer Vision Image-to-Image,         Computer Vision Unconditional Image Generation, Computer Vision Video Classification, Computer Vision Zero-Shor Image Classification,         Natural Language Processing Text Classification, Natural Language Processing Token Classification, Natural Language Processing Table Question Answering,         Natural Language Processing Question Answering, Natural Language Processing Zero-Shot Classification, Natural Language Processing Translation,         Natural Language Processing Summarization, Natural Language Processing Conversational, Natural Language Processing Text Generation, Natural Language Processing Fill-Mask,        Natural Language Processing Text2Text Generation, Natural Language Processing Sentence Similarity, Audio Text-to-Speech, Audio Automatic Speech Recognition,         Audio Audio-to-Audio, Audio Audio Classification, Audio Voice Activity Detection, Tabular Tabular Classification, Tabular Tabular Regression,         Reinforcement Learning Reinforcement Learning, Reinforcement Learning Robotics }\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "huggingface/gpt_index"
+      },
+      "gold_answer": "{\"hub\": \"huggingface\", \"setting\": \"gpt_index\", \"question_id\": 634, \"domain\": \"Natural Language Processing Sentence Similarity\"}",
+      "response_text": "<<<domain>>> Natural Language Processing Sentence Similarity, <<<api_call>>>: SentenceTransformer('sentence-transformers/distiluse-base-multilingual-cased-v1').encode(sentences), <<<api_provider>>>: Hugging Face Transformers, <<<explanation>>>: 1. Import the SentenceTransformer class from the sentence_transformers library. 2. Initialize the specific pre-trained model 'sentence-transformers/distiluse-base-multilingual-cased-v1'. 3. Use the encode method on the input list of sentences to generate dense vector embeddings for similarity comparison. <<<code>>>: from sentence_transformers import SentenceTransformer; model = SentenceTransformer('sentence-transformers/distiluse-base-multilingual-cased-v1'); embeddings = model.encode(sentences)",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 168,
+      "decode_tok_s": 42.3,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": true,
+      "status": "OK",
+      "apibench_hallucination": false
+    },
+    {
+      "sample_idx": 14,
+      "source_sample_idx": 14,
+      "attempt_idx": 0,
+      "global_idx": 14,
+      "sample_key": "sha256:c285a3616ee69724",
+      "category": "huggingface/oracle",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " There is a new small restaurant opening and they need a store sign featuring a kangaroo eating pizza.\\n \n Use this API documentation for reference:  {\"domain\": \"Multimodal Text-to-Image\", \"framework\": \"Hugging Face\", \"functionality\": \"Image Generation\", \"api_name\": \"runwayml/stable-diffusion-inpainting\", \"api_call\": \"StableDiffusionInpaintPipeline.from_pretrained('runwayml/stable-diffusion-inpainting', revision=fp16, torch_dtype=torch.float16)\", \"api_arguments\": {\"prompt\": \"Text prompt\", \"image\": \"PIL image\", \"mask_image\": \"PIL image (mask)\"}, \"python_environment_requirements\": {\"diffusers\": \"from diffusers import StableDiffusionInpaintPipeline\"}, \"example_code\": {\"import_code\": \"from diffusers import StableDiffusionInpaintPipeline\", \"instantiate_code\": \"pipe = StableDiffusionInpaintPipeline.from_pretrained(runwayml/stable-diffusion-inpainting, revision=fp16, torch_dtype=torch.float16)\", \"generate_image_code\": \"image = pipe(prompt=prompt, image=image, mask_image=mask_image).images[0]\", \"save_image_code\": \"image.save(./yellow_cat_on_park_bench.png)\"}, \"performance\": {\"dataset\": {\"name\": \"LAION-2B (en)\", \"accuracy\": \"Not optimized for FID scores\"}}, \"description\": \"Stable Diffusion Inpainting is a latent text-to-image diffusion model capable of generating photo-realistic images given any text input, with the extra capability of inpainting the pictures by using a mask.\"}}\nWrite a python program in 1 to 2 lines to call API in huggingface.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN should include one of {Multimodal Feature Extraction, Multimodal Text-to-Image, Multimodal Image-to-Text, Multimodal Text-to-Video,         Multimodal Visual Question Answering, Multimodal Document Question Answer, Multimodal Graph Machine Learning, Computer Vision Depth Estimation,        Computer Vision Image Classification, Computer Vision Object Detection, Computer Vision Image Segmentation, Computer Vision Image-to-Image,         Computer Vision Unconditional Image Generation, Computer Vision Video Classification, Computer Vision Zero-Shor Image Classification,         Natural Language Processing Text Classification, Natural Language Processing Token Classification, Natural Language Processing Table Question Answering,         Natural Language Processing Question Answering, Natural Language Processing Zero-Shot Classification, Natural Language Processing Translation,         Natural Language Processing Summarization, Natural Language Processing Conversational, Natural Language Processing Text Generation, Natural Language Processing Fill-Mask,        Natural Language Processing Text2Text Generation, Natural Language Processing Sentence Similarity, Audio Text-to-Speech, Audio Automatic Speech Recognition,         Audio Audio-to-Audio, Audio Audio Classification, Audio Voice Activity Detection, Tabular Tabular Classification, Tabular Tabular Regression,         Reinforcement Learning Reinforcement Learning, Reinforcement Learning Robotics }\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "huggingface/oracle"
+      },
+      "gold_answer": "{\"hub\": \"huggingface\", \"setting\": \"oracle\", \"question_id\": 549, \"domain\": \"Multimodal Text-to-Image\"}",
+      "response_text": "<<<domain>>> Multimodal Text-to-Image, <<<api_call>>>: pipe(prompt=\"A restaurant store sign featuring a kangaroo eating pizza\", image=image, mask_image=mask_image).images[0], <<<api_provider>>>: Hugging Face, <<<explanation>>>: 1. Import the StableDiffusionInpaintPipeline from the diffusers library. 2. Instantiate the pipeline using the pre-trained 'runwayml/stable-diffusion-inpainting' model. 3. Call the pipeline with a prompt describing the kangaroo eating pizza, providing the base image and a mask image to define the area for generation. <<<code>>>: from diffusers import StableDiffusionInpaintPipeline; pipe = StableDiffusionInpaintPipeline.from_pretrained('runwayml/stable-diffusion-inpainting', revision='fp16', torch_dtype=torch.float16); image = pipe(prompt=\"A restaurant store sign featuring a kangaroo eating pizza\", image=image, mask_image=mask_image).images[0]",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 1,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 220,
+      "decode_tok_s": 44.0,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": false,
+      "status": "OK",
+      "apibench_hallucination": true
+    },
+    {
+      "sample_idx": 15,
+      "source_sample_idx": 15,
+      "attempt_idx": 0,
+      "global_idx": 15,
+      "sample_key": "sha256:c51d39ab13de886d",
+      "category": "huggingface/oracle",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " I want to know the depth information of an image for a robot navigation project.\\n \n Use this API documentation for reference:  {\"domain\": \"Computer Vision Depth Estimation\", \"framework\": \"Hugging Face Transformers\", \"functionality\": \"Depth Estimation\", \"api_name\": \"glpn-nyu-finetuned-diode-221116-062619\", \"api_call\": \"AutoModel.from_pretrained('sayakpaul/glpn-nyu-finetuned-diode-221116-062619')\", \"api_arguments\": \"None\", \"python_environment_requirements\": \"Transformers 4.24.0, Pytorch 1.13.0+cu117, Tokenizers 0.13.2\", \"example_code\": \"None\", \"performance\": {\"dataset\": \"diode-subset\", \"accuracy\": {\"Loss\": 0.548, \"Rmse\": \"nan\"}}, \"description\": \"This model is a fine-tuned version of vinvino02/glpn-nyu on the diode-subset dataset.\"}}\nWrite a python program in 1 to 2 lines to call API in huggingface.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN should include one of {Multimodal Feature Extraction, Multimodal Text-to-Image, Multimodal Image-to-Text, Multimodal Text-to-Video,         Multimodal Visual Question Answering, Multimodal Document Question Answer, Multimodal Graph Machine Learning, Computer Vision Depth Estimation,        Computer Vision Image Classification, Computer Vision Object Detection, Computer Vision Image Segmentation, Computer Vision Image-to-Image,         Computer Vision Unconditional Image Generation, Computer Vision Video Classification, Computer Vision Zero-Shor Image Classification,         Natural Language Processing Text Classification, Natural Language Processing Token Classification, Natural Language Processing Table Question Answering,         Natural Language Processing Question Answering, Natural Language Processing Zero-Shot Classification, Natural Language Processing Translation,         Natural Language Processing Summarization, Natural Language Processing Conversational, Natural Language Processing Text Generation, Natural Language Processing Fill-Mask,        Natural Language Processing Text2Text Generation, Natural Language Processing Sentence Similarity, Audio Text-to-Speech, Audio Automatic Speech Recognition,         Audio Audio-to-Audio, Audio Audio Classification, Audio Voice Activity Detection, Tabular Tabular Classification, Tabular Tabular Regression,         Reinforcement Learning Reinforcement Learning, Reinforcement Learning Robotics }\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "huggingface/oracle"
+      },
+      "gold_answer": "{\"hub\": \"huggingface\", \"setting\": \"oracle\", \"question_id\": 648, \"domain\": \"Computer Vision Depth Estimation\"}",
+      "response_text": "<<<domain>>>: Computer Vision Depth Estimation, <<<api_call>>>: AutoModel.from_pretrained('sayakpaul/glpn-nyu-finetuned-diode-221116-062619'), <<<api_provider>>>: Hugging Face Transformers, <<<explanation>>>: 1. Import the necessary class from the Transformers library. 2. Use the from_pretrained method to load the specific fine-tuned depth estimation model from the Hugging Face Hub., <<<code>>>: from transformers import AutoModel; model = AutoModel.from_pretrained('sayakpaul/glpn-nyu-finetuned-diode-221116-062619')",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 158,
+      "decode_tok_s": 42.2,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": true,
+      "status": "OK",
+      "apibench_hallucination": false
+    },
+    {
+      "sample_idx": 16,
+      "source_sample_idx": 16,
+      "attempt_idx": 0,
+      "global_idx": 16,
+      "sample_key": "sha256:764e4144f4263fa6",
+      "category": "tensorflowhub/0_shot",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " We are going to develop security cameras to monitor our client's warehouse for unauthorized access.\\n\nWrite a python program in 1 to 2 lines to call API in tensorhub.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN is inferred from the task description and should include one of {text-sequence-alignment, text-embedding, text-language-model, text-preprocessing, text-classification, text-generation, text-question-answering, text-retrieval-question-answering, text-segmentation, text-to-mel, image-classification, image-feature-vector, image-object-detection, image-segmentation, image-generator, image-pose-detection, image-rnn-agent, image-augmentation, image-classifier, image-style-transfer, image-aesthetic-quality, image-depth-estimation, image-super-resolution, image-deblurring, image-extrapolation, image-text-recognition, image-dehazing, image-deraining, image-enhancemenmt, image-classification-logits, image-frame-interpolation, image-text-detection, image-denoising, image-others, video-classification, video-feature-extraction, video-generation, video-audio-text, video-text, audio-embedding, audio-event-classification, audio-command-detection, audio-paralinguists-classification, audio-speech-to-text, audio-speech-synthesis, audio-synthesis, audio-pitch-extraction}\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "tensorflowhub/0_shot"
+      },
+      "gold_answer": "{\"hub\": \"tensorflowhub\", \"setting\": \"0_shot\", \"question_id\": 413, \"domain\": \"Image object detection\"}",
+      "response_text": "<<<domain>>>: image-object-detection, <<<api_call>>>: model.predict(image), <<<api_provider>>>: TensorHub, <<<explanation>>>: 1. Import the necessary library and load a pre-trained object detection model from TensorHub. 2. Pass the warehouse camera feed image to the model's predict method to detect unauthorized persons or objects.<<<code>>>: import tensorhub; model = tensorhub.load('object_detection_model'); detections = model.predict(image)",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 108,
+      "decode_tok_s": 41.4,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": false,
+      "status": "OK",
+      "apibench_hallucination": true
+    },
+    {
+      "sample_idx": 17,
+      "source_sample_idx": 17,
+      "attempt_idx": 0,
+      "global_idx": 17,
+      "sample_key": "sha256:bf90ec42e6a1c57f",
+      "category": "tensorflowhub/0_shot",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " Are there any good pretrained image classifiers? I want to try one on this image and get top 5 predictions.\\n\nWrite a python program in 1 to 2 lines to call API in tensorhub.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN is inferred from the task description and should include one of {text-sequence-alignment, text-embedding, text-language-model, text-preprocessing, text-classification, text-generation, text-question-answering, text-retrieval-question-answering, text-segmentation, text-to-mel, image-classification, image-feature-vector, image-object-detection, image-segmentation, image-generator, image-pose-detection, image-rnn-agent, image-augmentation, image-classifier, image-style-transfer, image-aesthetic-quality, image-depth-estimation, image-super-resolution, image-deblurring, image-extrapolation, image-text-recognition, image-dehazing, image-deraining, image-enhancemenmt, image-classification-logits, image-frame-interpolation, image-text-detection, image-denoising, image-others, video-classification, video-feature-extraction, video-generation, video-audio-text, video-text, audio-embedding, audio-event-classification, audio-command-detection, audio-paralinguists-classification, audio-speech-to-text, audio-speech-synthesis, audio-synthesis, audio-pitch-extraction}\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "tensorflowhub/0_shot"
+      },
+      "gold_answer": "{\"hub\": \"tensorflowhub\", \"setting\": \"0_shot\", \"question_id\": 461, \"domain\": \"Image classification\"}",
+      "response_text": "<<<domain>>> image-classification, <<<api_call>>>: model = hub.load(\"https://tfhub.dev/google/imagenet/resnet_v2_50/feature_vector/4\"), <<<api_provider>>>: TensorFlow Hub, <<<explanation>>>: 1. Import the TensorFlow Hub library. 2. Use the hub.load function with a pre-trained ResNet V2 URL to load a model capable of image classification. 3. Pass your image through the loaded model to get predictions. <<<code>>>: import tensorflow_hub as hub; model = hub.load(\"https://tfhub.dev/google/imagenet/resnet_v2_50/feature_vector/4\")",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 153,
+      "decode_tok_s": 45.5,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": false,
+      "status": "OK",
+      "apibench_hallucination": true
+    },
+    {
+      "sample_idx": 18,
+      "source_sample_idx": 18,
+      "attempt_idx": 0,
+      "global_idx": 18,
+      "sample_key": "sha256:78f6af58833ec814",
+      "category": "tensorflowhub/bm25",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " I have a list of movie reviews and I want to find the semantic similarity between them. How can I convert theses reviews into numerical data?\\n \n Use this API documentation for reference: [Document(page_content='{\\'domain\\': \\'Text embedding\\', \\'framework\\': \\'TensorFlow Hub\\', \\'functionality\\': \\'Embedding text into a high-dimensional vector\\', \\'api_name\\': \\'universal-sentence-encoder\\', \\'api_call\\': \"hub.load(\\'https://tfhub.dev/google/universal-sentence-encoder/4\\')\", \\'api_arguments\\': \\'input_text\\', \\'python_environment_requirements\\': \\'tensorflow, tensorflow_hub\\', \\'example_code\\': \"import tensorflow as tf\\\\nimport tensorflow_hub as hub\\\\nembed = hub.load(\\'https://tfhub.dev/google/universal-sentence-encoder/4\\')\\\\nembeddings = embed([\\'Hello world\\'])\\\\nprint(embeddings)\", \\'performance\\': {\\'dataset\\': \\'STS benchmark\\', \\'accuracy\\': \\'Pearson correlation coefficient of 0.803521\\'}, \\'description\\': \\'This API provides a method to convert text into a high-dimensional vector using the Universal Sentence Encoder from TensorFlow Hub. It can be used for tasks such as semantic similarity and clustering.\\'}', metadata={})]\nWrite a python program in 1 to 2 lines to call API in tensorhub.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN is inferred from the task description and should include one of {text-sequence-alignment, text-embedding, text-language-model, text-preprocessing, text-classification, text-generation, text-question-answering, text-retrieval-question-answering, text-segmentation, text-to-mel, image-classification, image-feature-vector, image-object-detection, image-segmentation, image-generator, image-pose-detection, image-rnn-agent, image-augmentation, image-classifier, image-style-transfer, image-aesthetic-quality, image-depth-estimation, image-super-resolution, image-deblurring, image-extrapolation, image-text-recognition, image-dehazing, image-deraining, image-enhancemenmt, image-classification-logits, image-frame-interpolation, image-text-detection, image-denoising, image-others, video-classification, video-feature-extraction, video-generation, video-audio-text, video-text, audio-embedding, audio-event-classification, audio-command-detection, audio-paralinguists-classification, audio-speech-to-text, audio-speech-synthesis, audio-synthesis, audio-pitch-extraction}\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "tensorflowhub/bm25"
+      },
+      "gold_answer": "{\"hub\": \"tensorflowhub\", \"setting\": \"bm25\", \"question_id\": 258, \"domain\": \"Text embedding\"}",
+      "response_text": "<<<domain>>> text-embedding, <<<api_call>>>: hub.load('https://tfhub.dev/google/universal-sentence-encoder/4'), <<<api_provider>>>: TensorFlow Hub, <<<explanation>>>: 1. Import the tensorflow_hub library. 2. Use the hub.load function with the specific URL of the Universal Sentence Encoder to load the pre-trained model into memory for generating embeddings.<<<code>>>: import tensorflow_hub as hub; embed = hub.load('https://tfhub.dev/google/universal-sentence-encoder/4')",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 123,
+      "decode_tok_s": 38.0,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": true,
+      "status": "OK",
+      "apibench_hallucination": false
+    },
+    {
+      "sample_idx": 19,
+      "source_sample_idx": 19,
+      "attempt_idx": 0,
+      "global_idx": 19,
+      "sample_key": "sha256:49d25f4bbbdfb0b8",
+      "category": "tensorflowhub/bm25",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " I need to build a pet breed classifier from images. I want to use a pre-trained model to extract feature vectors of a pet image.\\n \n Use this API documentation for reference: [Document(page_content='{\\'domain\\': \\'Image feature vector\\', \\'framework\\': \\'TensorFlow Hub\\', \\'functionality\\': \\'Feature extraction from images\\', \\'api_name\\': \\'imagenet-mobilenet_v2_100_224-feature_vector\\', \\'api_call\\': \"hub.KerasLayer(\\'https://tfhub.dev/google/imagenet/mobilenet_v2_100_224/feature_vector/4\\')\", \\'api_arguments\\': {\\'handle\\': \\'https://tfhub.dev/google/imagenet/mobilenet_v2_100_224/feature_vector/4\\', \\'trainable\\': \\'Optional: Set to True if you want to fine-tune the model\\'}, \\'python_environment_requirements\\': {\\'tensorflow\\': \\'>=2.0.0\\', \\'tensorflow_hub\\': \\'>=0.12.0\\'}, \\'example_code\\': \"model = tf.keras.Sequential([\\\\n    hub.KerasLayer(\\'https://tfhub.dev/google/imagenet/mobilenet_v2_100_224/feature_vector/4\\',\\\\n                   trainable=False),\\\\n    tf.keras.layers.Dense(num_classes, activation=\\'softmax\\')\\\\n])\", \\'performance\\': {\\'dataset\\': \\'ImageNet\\', \\'accuracy\\': \\'71.0% top-1 accuracy\\'}, \\'description\\': \\'A pre-trained image feature vector model based on MobileNetV2 architecture, trained on ImageNet dataset, for extracting features from images.\\'}', metadata={})]\nWrite a python program in 1 to 2 lines to call API in tensorhub.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN is inferred from the task description and should include one of {text-sequence-alignment, text-embedding, text-language-model, text-preprocessing, text-classification, text-generation, text-question-answering, text-retrieval-question-answering, text-segmentation, text-to-mel, image-classification, image-feature-vector, image-object-detection, image-segmentation, image-generator, image-pose-detection, image-rnn-agent, image-augmentation, image-classifier, image-style-transfer, image-aesthetic-quality, image-depth-estimation, image-super-resolution, image-deblurring, image-extrapolation, image-text-recognition, image-dehazing, image-deraining, image-enhancemenmt, image-classification-logits, image-frame-interpolation, image-text-detection, image-denoising, image-others, video-classification, video-feature-extraction, video-generation, video-audio-text, video-text, audio-embedding, audio-event-classification, audio-command-detection, audio-paralinguists-classification, audio-speech-to-text, audio-speech-synthesis, audio-synthesis, audio-pitch-extraction}\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "tensorflowhub/bm25"
+      },
+      "gold_answer": "{\"hub\": \"tensorflowhub\", \"setting\": \"bm25\", \"question_id\": 262, \"domain\": \"Image feature vector\"}",
+      "response_text": "<<<domain>>> image-feature-vector, <<<api_call>>>: hub.KerasLayer('https://tfhub.dev/google/imagenet/mobilenet_v2_100_224/feature_vector/4'), <<<api_provider>>>: TensorFlow Hub, <<<explanation>>>: 1. Import the necessary libraries (tensorflow and tensorflow_hub). 2. Use the KerasLayer function from TensorFlow Hub to load the pre-trained MobileNetV2 model for feature extraction. <<<code>>>: import tensorflow_hub as hub; model_layer = hub.KerasLayer('https://tfhub.dev/google/imagenet/mobilenet_v2_100_224/feature_vector/4')",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 163,
+      "decode_tok_s": 39.7,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": true,
+      "status": "OK",
+      "apibench_hallucination": false
+    },
+    {
+      "sample_idx": 20,
+      "source_sample_idx": 20,
+      "attempt_idx": 0,
+      "global_idx": 20,
+      "sample_key": "sha256:55597100e835b3e2",
+      "category": "tensorflowhub/bm25",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " We need to generate embeddings for product descriptions to cluster similar products together. Get an embedding for each product description.\\n \n Use this API documentation for reference: [Document(page_content='{\\'domain\\': \\'Audio embedding\\', \\'framework\\': \\'TensorFlow Hub\\', \\'functionality\\': \\'Generate embeddings for audio files\\', \\'api_name\\': \\'audio_embedding_model\\', \\'api_call\\': \"hub.load(\\'https://tfhub.dev/google/yamnet/1\\')\", \\'api_arguments\\': {\\'audio_inputs\\': \\'Tensor of shape [batch_size, num_samples] containing audio signals\\'}, \\'python_environment_requirements\\': {\\'tensorflow\\': \\'>=2.0.0\\', \\'tensorflow_hub\\': \\'>=0.12.0\\'}, \\'example_code\\': \"import tensorflow as tf\\\\nimport tensorflow_hub as hub\\\\n\\\\nmodel = hub.load(\\'https://tfhub.dev/google/yamnet/1\\')\\\\n\\\\n# Load an audio file\\\\naudio_data = ... # Load audio data as a tensor\\\\n\\\\n# Generate embeddings\\\\nembeddings = model(audio_data)\", \\'performance\\': {\\'dataset\\': \\'YAMNet\\', \\'accuracy\\': \\'81.6% top-1 accuracy on AudioSet\\'}, \\'description\\': \\'This API allows you to generate embeddings for audio files using a pre-trained YAMNet model from TensorFlow Hub. The embeddings can be used for various tasks such as audio classification, similarity search, and more.\\'}', metadata={})]\nWrite a python program in 1 to 2 lines to call API in tensorhub.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN is inferred from the task description and should include one of {text-sequence-alignment, text-embedding, text-language-model, text-preprocessing, text-classification, text-generation, text-question-answering, text-retrieval-question-answering, text-segmentation, text-to-mel, image-classification, image-feature-vector, image-object-detection, image-segmentation, image-generator, image-pose-detection, image-rnn-agent, image-augmentation, image-classifier, image-style-transfer, image-aesthetic-quality, image-depth-estimation, image-super-resolution, image-deblurring, image-extrapolation, image-text-recognition, image-dehazing, image-deraining, image-enhancemenmt, image-classification-logits, image-frame-interpolation, image-text-detection, image-denoising, image-others, video-classification, video-feature-extraction, video-generation, video-audio-text, video-text, audio-embedding, audio-event-classification, audio-command-detection, audio-paralinguists-classification, audio-speech-to-text, audio-speech-synthesis, audio-synthesis, audio-pitch-extraction}\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "tensorflowhub/bm25"
+      },
+      "gold_answer": "{\"hub\": \"tensorflowhub\", \"setting\": \"bm25\", \"question_id\": 510, \"domain\": \"Text embedding\"}",
+      "response_text": "<<<domain>>> text-embedding, <<<api_call>>>: hub.load('https://tfhub.dev/google/yamnet/1'), <<<api_provider>>>: TensorFlow Hub, <<<explanation>>>: 1. Import the tensorflow_hub library. 2. Use the hub.load function with the specific model URL to load the pre-trained model for generating embeddings.<<<code>>>: import tensorflow_hub as hub; model = hub.load('https://tfhub.dev/google/yamnet/1')",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 111,
+      "decode_tok_s": 35.7,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": false,
+      "status": "OK",
+      "apibench_hallucination": false
+    },
+    {
+      "sample_idx": 21,
+      "source_sample_idx": 21,
+      "attempt_idx": 0,
+      "global_idx": 21,
+      "sample_key": "sha256:4b920f27bda327d6",
+      "category": "tensorflowhub/gpt_index",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " Use a pre-trained model to find out traits that are similar to buildings in images.\\n \n Use this API documentation for reference: [Document(page_content='{\\'domain\\': \\'Image classification\\', \\'framework\\': \\'TensorFlow Hub\\', \\'functionality\\': \\'Pre-trained image classification models\\', \\'api_name\\': \\'model_id\\', \\'api_call\\': \"hub.load(\\'https://tfhub.dev/google/imagenet/mobilenet_v2_100_224/classification/4\\')\", \\'api_arguments\\': [\\'model_id\\'], \\'python_environment_requirements\\': [\\'tensorflow\\', \\'tensorflow_hub\\'], \\'example_code\\': \"import tensorflow as tf\\\\nimport tensorflow_hub as hub\\\\n\\\\nmodel_id = \\'https://tfhub.dev/google/imagenet/mobilenet_v2_100_224/classification/4\\'\\\\nmodel = hub.load(model_id)\\\\nimage = tf.random.normal([1, 224, 224, 3])\\\\npredictions = model(image)\\\\n\", \\'performance\\': {\\'dataset\\': \\'ImageNet\\', \\'accuracy\\': \\'Varies depending on the model\\'}, \\'description\\': \\'A collection of pre-trained image classification models available on TensorFlow Hub, which can be used to classify images into various categories.\\'}', metadata={})]\nWrite a python program in 1 to 2 lines to call API in tensorhub.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN is inferred from the task description and should include one of {text-sequence-alignment, text-embedding, text-language-model, text-preprocessing, text-classification, text-generation, text-question-answering, text-retrieval-question-answering, text-segmentation, text-to-mel, image-classification, image-feature-vector, image-object-detection, image-segmentation, image-generator, image-pose-detection, image-rnn-agent, image-augmentation, image-classifier, image-style-transfer, image-aesthetic-quality, image-depth-estimation, image-super-resolution, image-deblurring, image-extrapolation, image-text-recognition, image-dehazing, image-deraining, image-enhancemenmt, image-classification-logits, image-frame-interpolation, image-text-detection, image-denoising, image-others, video-classification, video-feature-extraction, video-generation, video-audio-text, video-text, audio-embedding, audio-event-classification, audio-command-detection, audio-paralinguists-classification, audio-speech-to-text, audio-speech-synthesis, audio-synthesis, audio-pitch-extraction}\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "tensorflowhub/gpt_index"
+      },
+      "gold_answer": "{\"hub\": \"tensorflowhub\", \"setting\": \"gpt_index\", \"question_id\": 151, \"domain\": \"Image feature vector\"}",
+      "response_text": "<<<domain>>> image-classification, <<<api_call>>>: hub.load('https://tfhub.dev/google/imagenet/mobilenet_v2_100_224/classification/4'), <<<api_provider>>>: TensorFlow Hub, <<<explanation>>>: 1. Import the tensorflow_hub library. 2. Use the hub.load function with the specific model URL to load a pre-trained MobileNetV2 model for classifying image features like buildings. <<<code>>>: import tensorflow_hub as hub; model = hub.load('https://tfhub.dev/google/imagenet/mobilenet_v2_100_224/classification/4')",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 152,
+      "decode_tok_s": 40.2,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": false,
+      "status": "OK",
+      "apibench_hallucination": false
+    },
+    {
+      "sample_idx": 22,
+      "source_sample_idx": 22,
+      "attempt_idx": 0,
+      "global_idx": 22,
+      "sample_key": "sha256:96c92c59da17e309",
+      "category": "tensorflowhub/gpt_index",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " We want to obtain the location of a boat in an image. Detect objects in the given image and provide the location of the boat if found.\\n \n Use this API documentation for reference: [Document(page_content='{\\'domain\\': \\'Image object detection\\', \\'framework\\': \\'TensorFlow Hub\\', \\'functionality\\': \\'Detect objects in images\\', \\'api_name\\': \\'ssd_mobilenet_v2\\', \\'api_call\\': \"hub.load(\\'https://tfhub.dev/google/openimages_v4/ssd_mobilenet_v2/1\\')\", \\'api_arguments\\': \\'image, score_threshold\\', \\'python_environment_requirements\\': \\'Python 3, TensorFlow 2.x, TensorFlow Hub\\', \\'example_code\\': \"import tensorflow as tf\\\\nimport tensorflow_hub as hub\\\\ndetector = hub.load(\\'https://tfhub.dev/google/openimages_v4/ssd_mobilenet_v2/1\\')\\\\nresult = detector(image, score_threshold=0.5)\", \\'performance\\': {\\'dataset\\': \\'Open Images v4\\', \\'accuracy\\': \\'mAP@0.5IOU = 32.8%\\'}, \\'description\\': \\'A pre-trained SSD MobileNet V2 model for object detection in images, trained on the Open Images v4 dataset. Detects objects and outputs their bounding boxes and class labels with associated confidence scores.\\'}', metadata={})]\nWrite a python program in 1 to 2 lines to call API in tensorhub.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN is inferred from the task description and should include one of {text-sequence-alignment, text-embedding, text-language-model, text-preprocessing, text-classification, text-generation, text-question-answering, text-retrieval-question-answering, text-segmentation, text-to-mel, image-classification, image-feature-vector, image-object-detection, image-segmentation, image-generator, image-pose-detection, image-rnn-agent, image-augmentation, image-classifier, image-style-transfer, image-aesthetic-quality, image-depth-estimation, image-super-resolution, image-deblurring, image-extrapolation, image-text-recognition, image-dehazing, image-deraining, image-enhancemenmt, image-classification-logits, image-frame-interpolation, image-text-detection, image-denoising, image-others, video-classification, video-feature-extraction, video-generation, video-audio-text, video-text, audio-embedding, audio-event-classification, audio-command-detection, audio-paralinguists-classification, audio-speech-to-text, audio-speech-synthesis, audio-synthesis, audio-pitch-extraction}\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "tensorflowhub/gpt_index"
+      },
+      "gold_answer": "{\"hub\": \"tensorflowhub\", \"setting\": \"gpt_index\", \"question_id\": 576, \"domain\": \"Image object detection\"}",
+      "response_text": "<<<domain>>> image-object-detection, <<<api_call>>>: detector(image, score_threshold=0.5), <<<api_provider>>>: TensorFlow Hub, <<<explanation>>>: 1. Load the pre-trained SSD MobileNet V2 model from TensorFlow Hub. 2. Pass the input image and a confidence score threshold to the detector to identify objects like boats and retrieve their bounding box locations.<<<code>>>: import tensorflow_hub as hub; detector = hub.load('https://tfhub.dev/google/openimages_v4/ssd_mobilenet_v2/1'); result = detector(image, score_threshold=0.5)",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 143,
+      "decode_tok_s": 38.8,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": false,
+      "status": "OK",
+      "apibench_hallucination": true
+    },
+    {
+      "sample_idx": 23,
+      "source_sample_idx": 23,
+      "attempt_idx": 0,
+      "global_idx": 23,
+      "sample_key": "sha256:c95a67cd18232054",
+      "category": "tensorflowhub/oracle",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " Explain how to create a image classification model using a pre-trained MobileNetV2 model as a feature extractor.\\n \n Use this API documentation for reference:  {\"domain\": \"Image feature vector\", \"framework\": \"TensorFlow Hub\", \"functionality\": \"Feature extraction\", \"api_name\": \"imagenet-mobilenet_v2_100_224-feature_vector\", \"api_call\": \"hub.KerasLayer('https://tfhub.dev/google/imagenet/mobilenet_v2_100_224/feature_vector/4')\", \"api_arguments\": {\"input_shape\": \"[None, 224, 224, 3]\", \"output_shape\": \"[None, 1280]\"}, \"python_environment_requirements\": {\"tensorflow\": \">=2.0.0\", \"tensorflow_hub\": \">=0.6.0\"}, \"example_code\": \"model = tf.keras.Sequential([\\n    hub.KerasLayer('https://tfhub.dev/google/imagenet/mobilenet_v2_100_224/feature_vector/4',\\n                    input_shape=(224, 224, 3),\\n                    trainable=False),\\n    tf.keras.layers.Dense(10, activation='softmax')\\n])\", \"performance\": {\"dataset\": \"ImageNet\", \"accuracy\": \"71.0%\"}, \"description\": \"A Keras layer that wraps a pre-trained MobileNetV2 model for feature extraction. It takes an input image of size 224x224x3 and outputs a 1280-dimensional feature vector.\"}}\nWrite a python program in 1 to 2 lines to call API in tensorhub.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN is inferred from the task description and should include one of {text-sequence-alignment, text-embedding, text-language-model, text-preprocessing, text-classification, text-generation, text-question-answering, text-retrieval-question-answering, text-segmentation, text-to-mel, image-classification, image-feature-vector, image-object-detection, image-segmentation, image-generator, image-pose-detection, image-rnn-agent, image-augmentation, image-classifier, image-style-transfer, image-aesthetic-quality, image-depth-estimation, image-super-resolution, image-deblurring, image-extrapolation, image-text-recognition, image-dehazing, image-deraining, image-enhancemenmt, image-classification-logits, image-frame-interpolation, image-text-detection, image-denoising, image-others, video-classification, video-feature-extraction, video-generation, video-audio-text, video-text, audio-embedding, audio-event-classification, audio-command-detection, audio-paralinguists-classification, audio-speech-to-text, audio-speech-synthesis, audio-synthesis, audio-pitch-extraction}\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "tensorflowhub/oracle"
+      },
+      "gold_answer": "{\"hub\": \"tensorflowhub\", \"setting\": \"oracle\", \"question_id\": 49, \"domain\": \"Image feature vector\"}",
+      "response_text": "<<<domain>>> image-feature-vector, <<<api_call>>>: hub.KerasLayer('https://tfhub.dev/google/imagenet/mobilenet_v2_100_224/feature_vector/4'), <<<api_provider>>>: TensorFlow Hub, <<<explanation>>>: 1. Import the necessary libraries (TensorFlow and TensorFlow Hub). 2. Load the pre-trained MobileNetV2 layer using the provided URL to act as a feature extractor. 3. Define a new Keras Sequential model. 4. Add the MobileNetV2 layer as the base, setting trainable to False to freeze weights. 5. Add a final Dense layer with the number of neurons corresponding to your specific classes and a softmax activation function for classification. <<<code>>>: import tensorflow_hub as hub; model_layer = hub.KerasLayer('https://tfhub.dev/google/imagenet/mobilenet_v2_100_224/feature_vector/4')",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 1,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 219,
+      "decode_tok_s": 43.7,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": true,
+      "status": "OK",
+      "apibench_hallucination": false
+    },
+    {
+      "sample_idx": 24,
+      "source_sample_idx": 24,
+      "attempt_idx": 0,
+      "global_idx": 24,
+      "sample_key": "sha256:6436be12d4f2735f",
+      "category": "tensorflowhub/oracle",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful API writer who can write APIs based on requirements."
+        },
+        {
+          "role": "user",
+          "content": " Identify the make and model of a car using an image posted on an online car marketplace.\\n###Input: \\\"https://url-to-image-of-car-from-marketplace\\\"\\n \n Use this API documentation for reference:  {\"domain\": \"Image classification\", \"framework\": \"TensorFlow Hub\", \"functionality\": \"Loading pre-trained models\", \"api_name\": \"model_id\", \"api_call\": \"hub.load('https://tfhub.dev/google/imagenet/mobilenet_v2_100_224/classification/4')\", \"api_arguments\": [\"model_id\"], \"python_environment_requirements\": [\"tensorflow\", \"tensorflow_hub\"], \"example_code\": \"import tensorflow as tf\\nimport tensorflow_hub as hub\\nmodel_id = 'https://tfhub.dev/google/imagenet/mobilenet_v2_100_224/classification/4'\\nmodel = hub.load(model_id)\\n\", \"performance\": {\"dataset\": \"ImageNet\", \"accuracy\": \"Not specified\"}, \"description\": \"Load a pre-trained image classification model from TensorFlow Hub using the specified model_id.\"}}\nWrite a python program in 1 to 2 lines to call API in tensorhub.\n\nThe answer should follow the format: <<<domain>>> $DOMAIN, <<<api_call>>>: $API_CALL, <<<api_provider>>>: $API_PROVIDER, <<<explanation>>>: $EXPLANATION, <<<code>>>: $CODE}. Here are the requirements:\n1. $DOMAIN is inferred from the task description and should include one of {text-sequence-alignment, text-embedding, text-language-model, text-preprocessing, text-classification, text-generation, text-question-answering, text-retrieval-question-answering, text-segmentation, text-to-mel, image-classification, image-feature-vector, image-object-detection, image-segmentation, image-generator, image-pose-detection, image-rnn-agent, image-augmentation, image-classifier, image-style-transfer, image-aesthetic-quality, image-depth-estimation, image-super-resolution, image-deblurring, image-extrapolation, image-text-recognition, image-dehazing, image-deraining, image-enhancemenmt, image-classification-logits, image-frame-interpolation, image-text-detection, image-denoising, image-others, video-classification, video-feature-extraction, video-generation, video-audio-text, video-text, audio-embedding, audio-event-classification, audio-command-detection, audio-paralinguists-classification, audio-speech-to-text, audio-speech-synthesis, audio-synthesis, audio-pitch-extraction}\n2. The $API_CALL should have only 1 line of code that calls api.\n3. The $API_PROVIDER should be the programming framework used.\n4. $EXPLANATION should be a step-by-step explanation.\n5. The $CODE is the python code.\n6. Do not repeat the format in your answer."
+        }
+      ],
+      "extra_payload": {
+        "category": "tensorflowhub/oracle"
+      },
+      "gold_answer": "{\"hub\": \"tensorflowhub\", \"setting\": \"oracle\", \"question_id\": 607, \"domain\": \"Image classification\"}",
+      "response_text": "<<<domain>>> image-classification, <<<api_call>>>: hub.load('https://tfhub.dev/google/imagenet/mobilenet_v2_100_224/classification/4'), <<<api_provider>>>: TensorFlow Hub, <<<explanation>>>: 1. Import the tensorflow_hub library. 2. Use the hub.load function with the specific model URL to load the pre-trained MobileNet V2 model for image classification., <<<code>>>: import tensorflow_hub as hub; model = hub.load('https://tfhub.dev/google/imagenet/mobilenet_v2_100_224/classification/4')}",
+      "tool_calls": null,
+      "emitted_function_calls": [],
+      "finish_reason": "stop",
+      "health": "ok",
+      "reasoning_chars": 0,
+      "reasoning": null,
+      "repetition_run": 0,
+      "repetition_onset": null,
+      "repetition_channel": "content",
+      "max_tokens_sent": null,
+      "completion_tokens": 150,
+      "decode_tok_s": 40.8,
+      "stop_reason": null,
+      "error": null,
+      "is_correct": true,
+      "status": "OK",
+      "apibench_hallucination": false
+    }
+  ],
+  "status": "success",
+  "status_reason": null,
+  "duration_s": 91.6,
+  "gemini_cascade": [
+    "gemini-3.8-flash",
+    "gemini-3.7-flash",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash",
+    "gemini-3.1-pro-preview"
+  ],
+  "gemini_cascade_source": "default",
+  "decoding_penalties": null,
+  "temperature": 0.0,
+  "temperature_source": "default",
+  "official_sampling": {
+    "reference": "ShishirPatil/gorilla@6ea57973c7a6 gorilla/eval/get_llm_responses.py get_response (n=1, temperature=0)",
+    "temperature": 0.0,
+    "send_temperature": true,
+    "params": {},
+    "temperature_source": "default",
+    "temperature_matches_official": true,
+    "send_max_tokens": false,
+    "max_tokens": "not sent (server default: rest of the context window)"
+  },
+  "max_output_tokens_note": "not sent: the official harness sends no max_tokens, so the server's default applies (the room left in the context window); --max-output-tokens 2048 not applied",
+  "per_hub": {
+    "torchhub": {
+      "n": 2,
+      "accuracy": 50.0,
+      "hallucination": 0.0,
+      "error": 50.0
+    },
+    "huggingface": {
+      "n": 2,
+      "accuracy": 0.0,
+      "hallucination": 100.0,
+      "error": 0.0
+    },
+    "tensorflowhub": {
+      "n": 2,
+      "accuracy": 0.0,
+      "hallucination": 100.0,
+      "error": 0.0
+    }
+  },
+  "per_setting": {
+    "0_shot": {
+      "per_hub": {
+        "torchhub": {
+          "n": 2,
+          "accuracy": 50.0,
+          "hallucination": 0.0,
+          "error": 50.0
+        },
+        "huggingface": {
+          "n": 2,
+          "accuracy": 0.0,
+          "hallucination": 100.0,
+          "error": 0.0
+        },
+        "tensorflowhub": {
+          "n": 2,
+          "accuracy": 0.0,
+          "hallucination": 100.0,
+          "error": 0.0
+        }
+      },
+      "mean_accuracy": 16.67,
+      "mean_hallucination": 66.67
+    },
+    "bm25": {
+      "per_hub": {
+        "torchhub": {
+          "n": 2,
+          "accuracy": 0.0,
+          "hallucination": 0.0,
+          "error": 100.0
+        },
+        "huggingface": {
+          "n": 2,
+          "accuracy": 0.0,
+          "hallucination": 0.0,
+          "error": 100.0
+        },
+        "tensorflowhub": {
+          "n": 3,
+          "accuracy": 66.67,
+          "hallucination": 0.0,
+          "error": 33.33
+        }
+      },
+      "mean_accuracy": 22.22,
+      "mean_hallucination": 0.0
+    },
+    "gpt_index": {
+      "per_hub": {
+        "torchhub": {
+          "n": 2,
+          "accuracy": 50.0,
+          "hallucination": 0.0,
+          "error": 50.0
+        },
+        "huggingface": {
+          "n": 2,
+          "accuracy": 50.0,
+          "hallucination": 50.0,
+          "error": 0.0
+        },
+        "tensorflowhub": {
+          "n": 2,
+          "accuracy": 0.0,
+          "hallucination": 50.0,
+          "error": 50.0
+        }
+      },
+      "mean_accuracy": 33.33,
+      "mean_hallucination": 33.33
+    },
+    "oracle": {
+      "per_hub": {
+        "torchhub": {
+          "n": 2,
+          "accuracy": 100.0,
+          "hallucination": 0.0,
+          "error": 0.0
+        },
+        "huggingface": {
+          "n": 2,
+          "accuracy": 50.0,
+          "hallucination": 50.0,
+          "error": 0.0
+        },
+        "tensorflowhub": {
+          "n": 2,
+          "accuracy": 100.0,
+          "hallucination": 0.0,
+          "error": 0.0
+        }
+      },
+      "mean_accuracy": 83.33,
+      "mean_hallucination": 16.67
+    }
+  },
+  "headline_n": 6,
+  "hallucination": 66.67,
+  "metric": "0-shot setting: mean over the 3 hubs of APIBench functionality accuracy (ast_eval 'Final Functionality accuracy'); per_hub accuracy / hallucination / error are the per-hub 0-shot numbers Gorilla reports, per_setting the same for 0-shot and the BM25, GPT-Index and Oracle retriever settings",
+  "dataset_revision": "gorilla-llm/APIBench@ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d; questions and scorer ShishirPatil/gorilla@6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+  "leaderboard_comparable": false,
+  "leaderboard_comparable_reason": "Gorilla reports each hub separately; the headline is gbench's unweighted mean of the three 0-shot hub accuracies (per_hub and per_setting hold the comparable numbers); --eval-limit 25 (APIBench scores all 1775 questions in each of the 4 settings)",
+  "model_short": "gemma-4-26B-A4B-it",
+  "format": "remote-endpoint",
+  "served_model_id": "/Users/niki/models/gemma-4-26b-a4b/base/gemma-4-26B-A4B-it-Q4_K_M.gguf",
+  "served_model_id_source": "--served-model-id",
+  "canonical_sync": {
+    "status": "reconciled",
+    "synced": "2026-10-09",
+    "upstream": "github.com/ShishirPatil/gorilla (eval/)",
+    "revision": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+    "dataset": "gorilla-llm/APIBench@ac21e1892e634dfa25f8ad75f16cbdbfb0a5736d + eval-data/questions/*_{0_shot,bm25,gpt_index,oracle}.jsonl (3 hubs x 4 settings, 1775 questions per setting, 7100 total; 12 question files blob-checked)",
+    "method": "all four settings Gorilla ships (0-shot; BM25, GPT-Index and Oracle question files as shipped, the retrieved document already in the question: the inputs of the repo's own eval-data/responses/*_{bm25,gpt_index,oracle}.jsonl; the README's live-retrieval path get_llm_responses_retriever.py, with another prompt suffix and an OpenAI-embedding index for gpt, is not run); encode_question prompt verbatim; sampling as get_llm_responses.py (n=1, temperature=0, no max_tokens; OfficialSampling send_max_tokens=False); ast_eval_{th,hf,tf}.py ported (tree-sitter sub-tree match vs the hub API database; correct = matched entry's domain, else hallucination/error; tree-sitter 0.21.x + tree-sitter-python 0.21.0 checked before the run); per-hub and per-setting reported on reasoning-stripped text, headline = unweighted 0-shot hub mean (leaderboard_comparable=False); verified vs upstream scripts on synthetic replies",
+    "code_fp": "78ef61b770f1404e"
+  },
+  "eval_limit": 25,
+  "run_shape": {
+    "attempt_count": 1,
+    "env": {},
+    "eval_categories": null,
+    "eval_limit": 25,
+    "judge_cascade": [
+      "gemini-3.8-flash",
+      "gemini-3.7-flash",
+      "gemini-3.6-flash",
+      "gemini-3.5-flash",
+      "gemini-3.1-pro-preview"
+    ],
+    "max_output_tokens": 2048,
+    "max_soft_tokens": null,
+    "n_shot": null,
+    "search_cascade": [
+      "gemini-3.8-flash",
+      "gemini-3.7-flash",
+      "gemini-3.6-flash",
+      "gemini-3.5-flash",
+      "gemini-3.1-pro-preview"
+    ],
+    "serve_settings": {
+      "note": "not started by gbench: the remote endpoint's parsers and serve arguments are configured on that server and not known here",
+      "reasoning_parser": null,
+      "server_started_by_gbench": false,
+      "tool_call_parser": null,
+      "vllm_serve_args": []
+    },
+    "served_max_model_len": null,
+    "served_model_id": "/Users/niki/models/gemma-4-26b-a4b/base/gemma-4-26B-A4B-it-Q4_K_M.gguf",
+    "shard": null,
+    "temperature": null,
+    "thinking": false
+  },
+  "gbench": {
+    "commit": null,
+    "dirty": null
+  },
+  "scaffold_id": "sc_3254a913",
+  "subject_id": "sb_eb300915",
+  "finished_at": "2026-12-23T09:03:45+00:00"
+}

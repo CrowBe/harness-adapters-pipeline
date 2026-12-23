@@ -1,0 +1,2 @@
+Pillar,Model,Format,Eval Suite,Subcategory,Thinking,Questions,Effective N,Correct,Accuracy (%),Headline Metrics,Status,Duration (s)
+TOOL USE & AGENTIC WORKFLOWS,gemma-4-26B-A4B-it,remote-endpoint,T_EVAL,OVERALL,No,25,25,-,92.65,,success,124.98

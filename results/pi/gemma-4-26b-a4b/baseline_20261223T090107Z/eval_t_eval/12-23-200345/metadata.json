@@ -1,0 +1,206 @@
+{
+  "timestamp": "12-23-200345",
+  "models": [
+    "gemma-4-26B-A4B-it"
+  ],
+  "tags": [],
+  "preset": "default",
+  "benchmark_mode": "evals only",
+  "host": "omarchy",
+  "shard": null,
+  "eval_limit": 25,
+  "serve_settings": {
+    "tool_call_parser": null,
+    "reasoning_parser": null,
+    "vllm_serve_args": [],
+    "server_started_by_gbench": false,
+    "note": "not started by gbench: the remote endpoint's parsers and serve arguments are configured on that server and not known here"
+  },
+  "served_model_id": "/Users/niki/models/gemma-4-26b-a4b/base/gemma-4-26B-A4B-it-Q4_K_M.gguf",
+  "served_model_id_source": "--served-model-id",
+  "model_metadata": [
+    {
+      "name": "gemma-4-26B-A4B-it",
+      "short_name": "gemma-4-26B-A4B-it",
+      "id": "google/gemma-4-26B-A4B-it",
+      "revision": "4d7ae4984b7db7de8f8457170b3f1a419ee76d52",
+      "revision_source": "hub",
+      "metadata_source": "config",
+      "metadata_origin": "google/gemma-4-26B-A4B-it",
+      "total_params_b": 25.8,
+      "is_moe": true,
+      "num_experts": 128,
+      "num_active_experts": 8,
+      "supports_multimodal": true,
+      "supports_audio": false,
+      "vision_tokens_per_image": 280,
+      "vision_tokens_source": "config",
+      "category": "multimodal",
+      "max_context_length": 262144,
+      "vision_tokens_note": "declared by the model's config/processor; each multimodal result records the per-image count it used (per_image_tokens) and its source (per_image_tokens_source: measured, config or processor)"
+    }
+  ],
+  "selected_gpus": null,
+  "parallel": {
+    "tensor_parallel_size": null,
+    "data_parallel_size": null,
+    "note": "not started by gbench: the remote endpoint's parallelism is unknown"
+  },
+  "conditions": [
+    {
+      "pillar": "evals",
+      "model": "gemma-4-26B-A4B-it",
+      "format": "remote-endpoint",
+      "scaffold": {
+        "scaffold_id": "sc_d660b680",
+        "contract_version": "2",
+        "pillar": "evals",
+        "covers": [
+          "serving_environment",
+          "load_shape",
+          "dataset_snapshot",
+          "decode",
+          "prompt_version",
+          "scoring_version",
+          "attempts"
+        ],
+        "unpinned": [
+          "schema_version",
+          "tool_permissions"
+        ],
+        "pinned": {
+          "serving_environment": {
+            "gbench_started_server": false,
+            "endpoint": "ep_5b451537",
+            "num_gpus": null,
+            "tensor_parallel_size": null,
+            "data_parallel_size": null,
+            "gpu_memory_utilization": null,
+            "max_num_seqs": null,
+            "enable_chunked_prefill": null,
+            "max_num_batched_tokens": null,
+            "max_model_len": null,
+            "serve_args": null,
+            "engine": null,
+            "gpu_models": null
+          },
+          "load_shape": {
+            "batch_sizes": null,
+            "input_lengths": null,
+            "output_lengths": null,
+            "images_per_request": null,
+            "num_prompts": null,
+            "num_prompts_per_batch": null,
+            "request_rate": null,
+            "num_iterations": null,
+            "warmup_iterations": null,
+            "concurrency": 1,
+            "sandboxes": null,
+            "container_concurrency": null,
+            "reps": null,
+            "max_qps": null,
+            "max_prompts": null,
+            "min_samples": null
+          },
+          "dataset_snapshot": {
+            "evals": [
+              "t_eval"
+            ],
+            "eval_categories": null,
+            "eval_limit": 25,
+            "shard": null,
+            "custom_jsonl_sha256": null,
+            "env": {}
+          },
+          "decode": {
+            "max_soft_tokens": null,
+            "temperature": null,
+            "max_output_tokens": 2048,
+            "env": {}
+          },
+          "prompt_version": {
+            "n_shot": null,
+            "thinking": false,
+            "env": {}
+          },
+          "attempts": {
+            "attempts_per_sample": 1
+          },
+          "scoring_version": {
+            "suites": {
+              "t_eval": {
+                "synced": "2026-10-10",
+                "revision": "58f22406404d7e2a4f36856a19c7f4dc28a0a5f0",
+                "dataset": "lovesnowbest/T-Eval@af355ab2b62cdbae4262ac41c7529ffeae395012 (8 English v2 files and the 8 _zh files)"
+              }
+            },
+            "depends_on": {
+              "base": {
+                "synced": "2026-10-22"
+              },
+              "container_guard": {
+                "synced": "2026-09-28"
+              },
+              "fc_common": {
+                "synced": "2026-10-09.2"
+              },
+              "limit_plan": {
+                "synced": "2026-10-09.2"
+              },
+              "sampling": {
+                "synced": "2026-10-09.2"
+              },
+              "sandbox": {
+                "synced": "2026-09-28"
+              },
+              "swe_agentic": {
+                "synced": "2026-10-22"
+              },
+              "swe_thread_cap": {
+                "synced": "2026-10-10"
+              },
+              "swebench_common": {
+                "synced": "2026-10-11"
+              }
+            },
+            "plugins": {},
+            "judge": {
+              "judge_cascade": [
+                "gemini-3.8-flash",
+                "gemini-3.7-flash",
+                "gemini-3.6-flash",
+                "gemini-3.5-flash",
+                "gemini-3.1-pro-preview"
+              ],
+              "search_cascade": [
+                "gemini-3.8-flash",
+                "gemini-3.7-flash",
+                "gemini-3.6-flash",
+                "gemini-3.5-flash",
+                "gemini-3.1-pro-preview"
+              ],
+              "judge_temperature": 0.0
+            },
+            "env": {}
+          }
+        }
+      },
+      "subject": {
+        "subject_id": "sb_eb300915",
+        "name": "gemma-4-26B-A4B-it",
+        "short_name": "gemma-4-26B-A4B-it",
+        "model": "google/gemma-4-26B-A4B-it",
+        "serving_format": "remote-endpoint",
+        "covers": [],
+        "unpinned": [
+          "model_checkpoint",
+          "quantization"
+        ]
+      }
+    }
+  ],
+  "gbench": {
+    "commit": null,
+    "dirty": null
+  }
+}

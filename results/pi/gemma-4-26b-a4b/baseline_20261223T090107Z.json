@@ -1,0 +1,122 @@
+{
+  "timestamp_utc": "20261223T090107Z",
+  "harness": "pi",
+  "label": "baseline",
+  "model_id": "google/gemma-4-26B-A4B-it",
+  "served_model_id": "/Users/niki/models/gemma-4-26b-a4b/base/gemma-4-26B-A4B-it-Q4_K_M.gguf",
+  "base_model": "google/gemma-4-26B-A4B-it",
+  "endpoint": "http://169.254.188.150:8000/v1",
+  "docker_active": false,
+  "dry_run": false,
+  "preflight": false,
+  "suites": [
+    "gorilla_apibench",
+    "t_eval"
+  ],
+  "steps": [
+    {
+      "name": "eval:golden_set",
+      "kind": "eval",
+      "cmd": [
+        "gbench",
+        "--models",
+        "google/gemma-4-26B-A4B-it",
+        "--tokenizer",
+        "google/gemma-4-26B-A4B-it",
+        "--remote-endpoint",
+        "http://169.254.188.150:8000/v1",
+        "--results-dir",
+        "/home/crowbe/.t3/worktrees/harness-tuning/eval-gemma4-r01-2d08c20a570a75f5/results/pi/gemma-4-26b-a4b/baseline_20261223T090107Z/golden_set",
+        "--served-model-id",
+        "/Users/niki/models/gemma-4-26b-a4b/base/gemma-4-26B-A4B-it-Q4_K_M.gguf",
+        "--golden-only"
+      ],
+      "status": "failed",
+      "returncode": 2,
+      "elapsed_seconds": 62.95,
+      "metrics": {
+        "score": 86.67,
+        "passed_cases": 13.0,
+        "failed_cases": 1.0,
+        "error_cases": 1.0,
+        "applicable_tasks": 15.0
+      },
+      "artifacts": [
+        "12-23-200108/metadata.json",
+        "12-23-200108/summary.json"
+      ]
+    },
+    {
+      "name": "eval:gorilla_apibench",
+      "kind": "eval",
+      "cmd": [
+        "gbench",
+        "--models",
+        "google/gemma-4-26B-A4B-it",
+        "--tokenizer",
+        "google/gemma-4-26B-A4B-it",
+        "--remote-endpoint",
+        "http://169.254.188.150:8000/v1",
+        "--results-dir",
+        "/home/crowbe/.t3/worktrees/harness-tuning/eval-gemma4-r01-2d08c20a570a75f5/results/pi/gemma-4-26b-a4b/baseline_20261223T090107Z/eval_gorilla_apibench",
+        "--served-model-id",
+        "/Users/niki/models/gemma-4-26b-a4b/base/gemma-4-26B-A4B-it-Q4_K_M.gguf",
+        "--evals-only",
+        "--evals",
+        "gorilla_apibench",
+        "--max-output-tokens",
+        "2048",
+        "--eval-limit",
+        "25"
+      ],
+      "status": "ok",
+      "returncode": 0,
+      "elapsed_seconds": 94.57,
+      "metrics": {
+        "score": 16.67,
+        "answer_in_thinking_rate": 0.0
+      },
+      "artifacts": [
+        "12-23-200211/eval_gorilla_apibench_gemma-4-26B-A4B-it_remote-endpoint.json",
+        "12-23-200211/metadata.json",
+        "12-23-200211/summary.json"
+      ]
+    },
+    {
+      "name": "eval:t_eval",
+      "kind": "eval",
+      "cmd": [
+        "gbench",
+        "--models",
+        "google/gemma-4-26B-A4B-it",
+        "--tokenizer",
+        "google/gemma-4-26B-A4B-it",
+        "--remote-endpoint",
+        "http://169.254.188.150:8000/v1",
+        "--results-dir",
+        "/home/crowbe/.t3/worktrees/harness-tuning/eval-gemma4-r01-2d08c20a570a75f5/results/pi/gemma-4-26b-a4b/baseline_20261223T090107Z/eval_t_eval",
+        "--served-model-id",
+        "/Users/niki/models/gemma-4-26b-a4b/base/gemma-4-26B-A4B-it-Q4_K_M.gguf",
+        "--evals-only",
+        "--evals",
+        "t_eval",
+        "--max-output-tokens",
+        "2048",
+        "--eval-limit",
+        "25"
+      ],
+      "status": "ok",
+      "returncode": 0,
+      "elapsed_seconds": 129.52,
+      "metrics": {
+        "score": 92.65,
+        "answer_in_thinking_rate": 0.0
+      },
+      "artifacts": [
+        "12-23-200345/eval_t_eval_gemma-4-26B-A4B-it_remote-endpoint.json",
+        "12-23-200345/metadata.json",
+        "12-23-200345/summary.json"
+      ]
+    }
+  ]
+}

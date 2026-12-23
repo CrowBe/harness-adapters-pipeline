@@ -36,14 +36,11 @@ Harness-specific LoRA adaptation of [`google/gemma-4-26B-A4B-it`](https://huggin
 
 Evaluated locally with identical prompts, sampling parameters, and `gBench` suites against `http://localhost:8000/v1` on **Apple Mac Studio (M1 Max, 64GB unified RAM)** (`thinking: false`).
 
-| Benchmark | Metric | Base (`Gemma-4-26B-A4B-it`) | Adapted | Delta |
-| :--- | :--- | ---: | ---: | ---: |
-| `campaign:agentic` | `throughput_tok_s` | _TBD_ | _TBD_ | _TBD_ |
-| `eval:golden_set` | `score` | _TBD_ | _TBD_ | _TBD_ |
-| `eval:mcp_atlas` | `score` | _TBD_ | _TBD_ | _TBD_ |
-| `eval:gorilla_apibench` | `score` | _TBD_ | _TBD_ | _TBD_ |
-| `eval:t_eval` | `score` | _TBD_ | _TBD_ | _TBD_ |
-| `eval:terminal_bench` | `score` | _TBD_ | _TBD_ | _TBD_ |
+| Benchmark | Metric | Base (`Gemma-4-26B-A4B-it`) | Adapted | Delta | Delta % |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| `eval:golden_set` | `score` | 86.67 | 80.00 | -6.67 | -7.7% |
+| `eval:gorilla_apibench` | `score` | 16.67 | 16.67 | +0.00 | +0.0% |
+| `eval:t_eval` | `score` | 92.65 | 80.90 | -11.75 | -12.7% |
 
 
 ---
@@ -114,7 +111,7 @@ merged = model.merge_and_unload()
 - **Loss Masking:** Response-only (`instruction_part='<|turn>user\n'`, `extra_instruction_parts=[]`, `response_part='<|turn>model\n'`, `inline_masked_spans=[['<|tool_response>', '<tool_response|>']]`)
 - **Chat Template:** Preserves native `gemma4` `chat_template.jinja`
 - **Optimizer / Schedule:** `adamw_8bit`, `lr=0.0001`, `cosine`, `max_seq_length=6144`
-- **Generated:** `2026-12-20`
+- **Generated:** `2026-12-23`
 
 <details>
 <summary><strong>Reproduction Commands</strong></summary>

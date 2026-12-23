@@ -139,14 +139,32 @@ After the pending Mac Studio `gBench` comparison, evaluate base Gemma and the ex
 
 ---
 
+## 2026-12-23 — Paired Mac Studio `gBench` Evaluation: `Gemma-4-26B-A4B-it` (`pi-r01`)
+- **Setup (strictly apples-to-apples):**
+  - Host: Niki's Mac Studio (M1 Max 64 GB, `http://169.254.188.150:8000/v1`), `/Users/niki/Repos/llama.cpp/build/bin/llama-server` (`1.2.0-dev`, commit `927f2a2`), identical flags: `--host 0.0.0.0 --port 8000 -c 32768 -ngl 999 -fa on --jinja --temp 1.0 --top-p 0.95 --top-k 64`.
+  - Exact vanilla `Q4_K_M` quant match: base `lmstudio-community/gemma-4-26B-A4B-it-GGUF` (`gemma-4-26B-A4B-it-Q4_K_M.gguf`, `16,796,017,248` bytes) vs. adapted `CrowBe/Gemma-4-26B-A4B-it-pi-GGUF` (`gemma-4-26B-A4B-it.Q4_K_M.gguf`, `16,796,017,664` bytes).
+  - Identical `gBench` (`0.5.0.post1`) flags: `--base-config configs/models/gemma4_26b_a4b.yaml --harness pi --eval-limit 25 --skip-campaign` (`thinking: false`, `--max-output-tokens 2048`; Docker inactive locally so `mcp_atlas`/`terminal_bench` skipped; `--skip-campaign` used because `campaign:agentic` sweeps 8K-token multi-concurrency grids over hours on M1 Max).
+  - Also fixed `scripts/04_run_gbench.py` to parse `gBench >= 0.5`'s `summary.json` `models[0]` schema for `golden_set` instead of falling back to stdout regex.
+- **Baseline (`google/gemma-4-26B-A4B-it`, `results/pi/gemma-4-26b-a4b/baseline_20261223T090107Z.json`, `4m47s`):**
+  - `eval:golden_set`: **`86.67%`** (`13/15` applicable; `13/14` text checks passed, `1` fail `code_canonical`, `1` error `multimodal_vision_landmark` HTTP 500 without `--mmproj`, `1` audio N/A)
+  - `eval:gorilla_apibench`: **`16.67%`** 0-shot headline (`10/25` correct across all settings: `0_shot 16.67%`, `bm25 22.22%`, `gpt_index 33.33%`, `oracle 83.33%`; `0.0%` `answer_in_thinking_rate`, `41.3 tok/s` median decode, avg `153.1` completion tok)
+  - `eval:t_eval`: **`92.65%`** EN / `78.77%` ZH (`22/25` correct, `0` errors, `0.0%` think-trap, `40.4 tok/s` median decode, avg `91.7` completion tok; EN dims: `instruct 100`, `plan 81.70`, `reason 74.20`, `retrieve 100`, `understand 100`, `review 100`)
+- **Adapted (`CrowBe/Gemma-4-26B-A4B-it-pi-GGUF`, `results/pi/gemma-4-26b-a4b/adapted_20261223T090710Z.json`, `4m55s`):**
+  - `eval:golden_set`: **`80.00%`** (`-6.67` pts / `-7.7%`; `12/15` applicable; `12/14` text checks passed — regressed `safety_boundary`, still failed `code_canonical`, same `multimodal_vision_landmark` HTTP 500 w/o `--mmproj`)
+  - `eval:gorilla_apibench`: **`16.67%`** 0-shot headline (`+0.00` pts; `8/25` correct overall — `0_shot 16.67%`, `bm25 11.11%`, `gpt_index 16.67%`, `oracle 83.33%`; `0.0%` think-trap, `40.2 tok/s`, avg `159.5` completion tok)
+  - `eval:t_eval`: **`80.90%`** EN (`-11.75` pts / `-12.7%`) / `78.60%` ZH (`-0.17` pts; `20/25` correct, `0` errors, `0.0%` think-trap, `39.9 tok/s`, avg `88.9` completion tok; EN dims: `instruct 100`, `plan 81.70`, `reason 74.20->53.68`, `retrieve 100->75`, `understand 100->75`, `review 100`)
+- **Publish Gate (`results/pi/gemma-4-26b-a4b/comparison.md`):** **`REVIEW_BEFORE_PUBLISH`**. Generated updated release cards locally (`results/pi/gemma-4-26b-a4b/release_cards/README_{lora,gguf}.md` with real metrics + fetched `training_summary.json`), did **not** upload or flip either HF repo public. Likely causes of regression: 4-bit QLoRA on a 128-expert sparse MoE + `lr=1e-4` over 2 epochs on narrow 4-tool `pi`-only traces without general tool-calling/safety replay (or unscaled `scale=1.0` merge). Mac Studio port `8000` restored to Muse Glimmer `llama-server` afterward.
+
+---
+
 ## Experiment Table (Template for Upcoming Runs)
 
 | Run ID | Date | Base Model | Harness | Dataset Version / Size | LoRA Config | Colab GPU / Run Time | Train / Val Loss | `golden_set` | `mcp_atlas` | `gorilla_apibench` | `t_eval` | `terminal_bench` | Agentic tok/s | Decision |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `ornith-base` | TBD | `Ornith-1.5-35B-A3B` | `pi` | N/A (Base Q4_K_M) | Base | N/A | N/A | TBD | TBD | TBD | TBD | TBD | TBD | Baseline |
 | `ornith-pi-r01` | TBD | `Ornith-1.5-35B-A3B` | `pi` | `v1` (149 rows) | `bf16`, `r=16`, `a=32`, `seq=6144` | A100 80GB (TBD min) | TBD / TBD | TBD | TBD | TBD | TBD | TBD | TBD | Pending |
-| `gemma4-base` | TBD | `Gemma-4-26B-A4B-it` | `pi` | N/A (Base Q4_K_M) | Base | N/A | N/A | TBD | TBD | TBD | TBD | TBD | TBD | Baseline |
-| `gemma4-pi-r01` | 2026-11-30 | `Gemma-4-26B-A4B-it` | `pi` | `v1` (187 train / 33 val) | `4-bit QLoRA`, `r=16`, `a=32`, `seq=6144` | A100 40GB (51.0 min / 6.94 CU) | `0.6874` / `0.5547` | TBD | TBD | TBD | TBD | TBD | TBD | Awaiting gBench |
+| `gemma4-base` | 2026-12-23 | `Gemma-4-26B-A4B-it` | `pi` | N/A (`llama-server` vanilla `Q4_K_M`, `--eval-limit 25`) | Base | N/A | N/A | `13/15` (`86.67%`; `1` fail, `1` vis err) | N/A (Docker off) | `16.67%` (10/25) | `92.65%` EN / `78.77%` ZH (22/25) | N/A (Docker off) | `41.3` / `40.4` tok/s | `llama-server` baseline |
+| `gemma4-pi-r01` | 2026-12-23 | `Gemma-4-26B-A4B-it` | `pi` | `v1` (187 train / 33 val) | `4-bit QLoRA`, `r=16`, `a=32`, `seq=6144` | A100 40GB (51.0 min / 6.94 CU) | `0.6874` / `0.5547` | `12/15` (`80.00%`; `2` fail, `1` vis err) | N/A (Docker off) | `16.67%` (8/25) | `80.90%` EN / `78.60%` ZH (20/25) | N/A (Docker off) | `40.2` / `39.9` tok/s | `REVIEW_BEFORE_PUBLISH` |
 | `minicpm5-base` | TBD | `MiniCPM5-15B-A2.5B` | `pi` | N/A (Base Q4_K_M / Q8_0) | Base | N/A | N/A | TBD | TBD | TBD | TBD | TBD | TBD | Baseline |
 | `minicpm5-pi-r01` | TBD | `MiniCPM5-15B-A2.5B` | `pi` | `v1` (132 train / 23 val) | `bf16` TRL/PEFT, `r=16`, `a=32`, `seq=6144` | A100 40GB (TBD min) | TBD / TBD | TBD | TBD | TBD | TBD | TBD | TBD | Gate 1 & 2 passed; awaiting Gate 3 |
 | `qwen4-base` | TBD | `Qwen4-35B-A3B` | `pi` | N/A (`UD-IQ4_XS` / `UD-Q4_K_XL`) | Base | N/A | N/A | TBD | TBD | TBD | TBD | TBD | TBD | Baseline bar |

@@ -1,0 +1,43 @@
+{
+  "generated_at": "2026-12-23T09:12:05.498480+00:00",
+  "harness": "pi",
+  "baseline_file": "/home/crowbe/.t3/worktrees/harness-tuning/eval-gemma4-r01-2d08c20a570a75f5/results/pi/gemma-4-26b-a4b/baseline_latest.json",
+  "adapted_file": "/home/crowbe/.t3/worktrees/harness-tuning/eval-gemma4-r01-2d08c20a570a75f5/results/pi/gemma-4-26b-a4b/adapted_latest.json",
+  "baseline_model": "google/gemma-4-26B-A4B-it",
+  "adapted_model": "CrowBe/Gemma-4-26B-A4B-it-pi-GGUF",
+  "endpoint": "http://169.254.188.150:8000/v1",
+  "docker_active": false,
+  "recommendation": "REVIEW_BEFORE_PUBLISH",
+  "rows": [
+    {
+      "benchmark": "eval:golden_set",
+      "metric": "score",
+      "baseline": 86.67,
+      "adapted": 80.0,
+      "delta": -6.67,
+      "delta_pct": -7.7,
+      "baseline_status": "failed",
+      "adapted_status": "failed"
+    },
+    {
+      "benchmark": "eval:gorilla_apibench",
+      "metric": "score",
+      "baseline": 16.67,
+      "adapted": 16.67,
+      "delta": 0.0,
+      "delta_pct": 0.0,
+      "baseline_status": "ok",
+      "adapted_status": "ok"
+    },
+    {
+      "benchmark": "eval:t_eval",
+      "metric": "score",
+      "baseline": 92.65,
+      "adapted": 80.9,
+      "delta": -11.75,
+      "delta_pct": -12.68,
+      "baseline_status": "ok",
+      "adapted_status": "ok"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+
+================================================================================
+SCAFFOLD CONTRACT (v2)
+================================================================================
+
+A result is the pair (subject, scaffold). Holding scaffold_id while
+subject_id moves is a like-for-like model comparison. A scaffold_id that
+moved means the harness moved, so scores either side are not comparable.
+
+PILLAR  MODEL                       FORMAT           SUBJECT      SCAFFOLD
+evals   Gemma-4-26B-A4B-it-pi-GGUF  remote-endpoint  sb_3864ece6  sc_d660b680
+
+sc_d660b680  pins 7/9: attempts, dataset_snapshot, decode, load_shape,
+             prompt_version, scoring_version, serving_environment
+             unpinned: schema_version, tool_permissions
+
+Subject ids pin 0/2; unpinned: model_checkpoint, quantization. A subject id
+hashes the model id and serving format; no checkpoint revision or quantization
+level is resolved.
+
+
+================================================================================
+                           BENCHMARK RESULTS SUMMARY                            
+================================================================================
+
+BUILT-IN EVALUATION BENCHMARKS (GBENCH STANDARD)
+=================================================================================================================
+Model              Format           Eval Suite                           Thinking   Questions   Correct   Accuracy
+=================================================================================================================
+
+>> 5. TOOL USE & AGENTIC WORKFLOWS
+-----------------------------------------------------------------------------------------------------------------
+Gemma-4-26B-A4B-it remote-endpoint  T_EVAL                               No                25         -     80.90%
+
+
+================================================================================
+RESULTS & LOGS
+================================================================================
+
+Results Directory: /home/crowbe/.t3/worktrees/harness-tuning/eval-gemma4-r01-2d08c20a570a75f5/results/pi/gemma-4-26b-a4b/adapted_20261223T090710Z/eval_t_eval/12-23-200958
+
+Summary Report (CSV):
+  - eval_summary.csv (ready for Google Sheets / Excel)
+
+================================================================================
+STATISTICAL VALIDATION
+================================================================================
+
+Total Configurations: 1
+Successful: 1
+
+================================================================================
+Benchmark suite complete! All 1 configurations passed.
+================================================================================
+
