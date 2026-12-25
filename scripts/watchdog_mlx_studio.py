@@ -120,7 +120,7 @@ def inspect_local_run(
 
 def serve_status(host: str, port: int, pid_file: Path, log_file: Path, state_file: Path, stall_minutes: float) -> int:
     class Handler(BaseHTTPRequestHandler):
-        def do_GET(self) -> None:  # noqa: N802
+        def do_GET(self) -> None:
             if self.path not in ("/", "/status", "/health"):
                 self.send_response(404)
                 self.end_headers()
@@ -133,7 +133,7 @@ def serve_status(host: str, port: int, pid_file: Path, log_file: Path, state_fil
             self.end_headers()
             self.wfile.write(body)
 
-        def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+        def log_message(self, format: str, *args: Any) -> None:
             return
 
     server = HTTPServer((host, port), Handler)

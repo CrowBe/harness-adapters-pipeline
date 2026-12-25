@@ -27,23 +27,23 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from harness_tuning.chat_template import (  # noqa: E402
+from harness_tuning.chat_template import (
     build_jinja_template,
     load_template_source,
     render_and_validate_trajectory,
     verify_template_markers,
 )
-from harness_tuning.config import (  # noqa: E402
+from harness_tuning.config import (
     load_base_config,
     load_harness_config,
     resolve_repo_path,
 )
-from harness_tuning.hf_sources import (  # noqa: E402
+from harness_tuning.hf_sources import (
     fetch_configured_hf_sources,
     fetch_hf_dataset_jsonl_files,
 )
-from harness_tuning.masking import verify_response_only_masking  # noqa: E402
-from harness_tuning.parsers import get_parser, list_parsers  # noqa: E402
+from harness_tuning.masking import verify_response_only_masking
+from harness_tuning.parsers import get_parser, list_parsers
 
 
 def discover_input_files(
@@ -579,7 +579,7 @@ def main() -> int:
     val_ratio = float(dataset_cfg.get("val_ratio", 0.15))
     min_val = int(dataset_cfg.get("min_val_examples", 1))
     if len(group_ids) >= 2:
-        val_group_count = max(min_val, int(round(len(group_ids) * val_ratio)))
+        val_group_count = max(min_val, round(len(group_ids) * val_ratio))
         val_group_count = min(val_group_count, len(group_ids) - 1)
     else:
         val_group_count = 0

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, ClassVar
 
 from jinja2 import Undefined, nodes
 from jinja2.ext import Extension
@@ -17,7 +17,7 @@ from harness_tuning.config import resolve_repo_path
 class _GenerationBlockExtension(Extension):
     """Support HF Transformers' `{% generation %}...{% endgeneration %}` chat_template tag."""
 
-    tags = {"generation"}
+    tags: ClassVar[set[str]] = {"generation"}
 
     def parse(self, parser):
         lineno = next(parser.stream).lineno
@@ -245,7 +245,7 @@ def render_and_validate_trajectory(
             if expected_effort_hdr not in rendered[:200]:
                 errors.append(f"Missing Qwen4 reasoning effort header ({expected_effort_hdr!r})")
 
-            assistant_bodies = re.findall(r"<\|im_start\|>assistant\n(.*?)<\|im_end\|>", rendered, flags=re.S)
+            assistant_bodies = re.findall(r"<\|im_start\|>assistant\n(.*?)<\|im_end\|>", rendered, flags=re.DOTALL)
             if len(assistant_bodies) != assistant_turns:
                 errors.append(
                     f"Rendered assistant turns ({len(assistant_bodies)}) != structured assistant turns ({assistant_turns})"
@@ -317,7 +317,7 @@ def render_and_validate_trajectory(
                 errors.append(f"Rendered <tool_output> count ({open_to}) != structured tool turns ({tool_turns})")
 
             if reasoning_mode == "disabled":
-                self_blocks = re.findall(r"<\|start\|>assistant to=self<\|message\|>(.*?)<\|eom\|>", body, flags=re.S)
+                self_blocks = re.findall(r"<\|start\|>assistant to=self<\|message\|>(.*?)<\|eom\|>", body, flags=re.DOTALL)
                 if self_blocks:
                     errors.append(
                         f"reasoning_mode='disabled' violated: found {len(self_blocks)} Muse Glimmer `to=self` block(s)"
@@ -328,7 +328,7 @@ def render_and_validate_trajectory(
             if rendered.count("<|im_start|>") != rendered.count("<|im_end|>"):
                 errors.append("Unbalanced <|im_start|> / <|im_end|> markers in rendered text")
 
-            assistant_bodies = re.findall(r"<\|im_start\|>assistant\n(.*?)<\|im_end\|>", rendered, flags=re.S)
+            assistant_bodies = re.findall(r"<\|im_start\|>assistant\n(.*?)<\|im_end\|>", rendered, flags=re.DOTALL)
             if len(assistant_bodies) != assistant_turns:
                 errors.append(
                     f"Rendered assistant turns ({len(assistant_bodies)}) != structured assistant turns ({assistant_turns})"

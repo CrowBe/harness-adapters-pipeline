@@ -639,9 +639,9 @@ def main() -> int:
         return _run_peft_parity_self_test()
 
     import mlx.core as mx
-    import mlx.nn as nn
     import mlx.optimizers as optim
     from huggingface_hub import HfApi
+    from mlx import nn
     from mlx.utils import tree_flatten, tree_map
     from mlx_lm import load as mlx_load
     from mlx_lm.tuner.trainer import grad_checkpoint
@@ -849,12 +849,12 @@ def main() -> int:
     # 4. Build schedule & training order
     rng = random.Random(args.seed)
     order: list[dict[str, Any]] = []
-    full_epochs = int(math.ceil(args.epochs))
+    full_epochs = math.ceil(args.epochs)
     for _ in range(max(1, full_epochs)):
         ep_rows = list(train_rows)
         rng.shuffle(ep_rows)
         order.extend(ep_rows)
-    target_examples = int(round(len(train_rows) * args.epochs))
+    target_examples = round(len(train_rows) * args.epochs)
     if args.max_steps > 0:
         target_examples = min(len(order), args.max_steps * args.grad_accum)
         while len(order) < args.max_steps * args.grad_accum:
@@ -869,7 +869,7 @@ def main() -> int:
     start_step = max(0, int(args.resume_step))
     if start_step >= total_steps:
         raise ValueError(f"--resume-step ({start_step}) must be < total_steps ({total_steps})")
-    warmup_steps = max(1, int(round(total_steps * args.warmup_ratio)))
+    warmup_steps = max(1, round(total_steps * args.warmup_ratio))
     optimizer = optim.AdamW(learning_rate=args.lr, weight_decay=args.weight_decay)
 
     print(
@@ -976,7 +976,7 @@ def main() -> int:
                 )
 
         scale_inv = 1.0 / float(len(batch_rows))
-        acc_grads = tree_map(lambda g: g * scale_inv, acc_grads)
+        acc_grads = tree_map(lambda g, inv=scale_inv: g * inv, acc_grads)
         acc_grads, grad_norm = optim.clip_grad_norm(acc_grads, args.max_grad_norm)
         optimizer.update(model, acc_grads)
         mx.eval(model.trainable_parameters(), optimizer.state, grad_norm)
@@ -1129,7 +1129,7 @@ def main() -> int:
         (best_lora_dir / "training_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
     # Free MLX model memory before GGUF conversion
-    del model
+    model = None
     gc.collect()
     clear_cache_fn()
 

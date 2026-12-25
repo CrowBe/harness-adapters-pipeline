@@ -10,7 +10,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-
 THINK_BLOCK_RE = re.compile(r"<think>(.*?)</think>\s*", flags=re.DOTALL)
 
 
@@ -46,7 +45,7 @@ def coerce_arguments_dict(raw_args: Any) -> dict[str, Any]:
             return {}
         parsed = json.loads(stripped)
         if not isinstance(parsed, dict):
-            raise ValueError(f"Tool arguments JSON must decode to object, got {type(parsed).__name__}")
+            raise TypeError(f"Tool arguments JSON must decode to object, got {type(parsed).__name__}")
         return parsed
     raise ValueError(f"Unsupported tool arguments type: {type(raw_args).__name__}")
 

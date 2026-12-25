@@ -49,7 +49,6 @@ import time
 from pathlib import Path
 from typing import Any
 
-
 MODEL_PRESETS: dict[str, dict[str, Any]] = {
     "ornith": {
         "base_model": "ornith-ai/Ornith-1.5-35B-A3B",
@@ -141,13 +140,15 @@ def resolve_hf_token() -> str | None:
         return token.strip()
     try:
         from google.colab import userdata  # type: ignore[import-not-found]
-
+    except ImportError:
+        return None
+    try:
         secret = userdata.get("HF_TOKEN")
-        if secret:
-            os.environ["HF_TOKEN"] = secret.strip()
-            return secret.strip()
-    except Exception:  # noqa: BLE001
-        pass
+    except userdata.Error:
+        return None
+    if secret:
+        os.environ["HF_TOKEN"] = secret.strip()
+        return secret.strip()
     return None
 
 
@@ -210,11 +211,11 @@ def bootstrap_trl_peft_env(min_transformers_version: str = "5.25.0") -> None:
     """Install native Transformers/PEFT/Accelerate stack (e.g. transformers>=5.25.0 for minicpm5_moe)."""
     needs_upgrade = False
     try:
-        import transformers
-        import peft  # noqa: F401
-        import datasets  # noqa: F401
         import bitsandbytes  # noqa: F401
+        import datasets  # noqa: F401
         import huggingface_hub  # noqa: F401
+        import peft  # noqa: F401
+        import transformers
 
         installed = getattr(transformers, "__version__", "0.0.0")
         if _parse_version_tuple(installed) < _parse_version_tuple(min_transformers_version):
@@ -480,10 +481,10 @@ def export_merged_gguf_via_llamacpp(
 def bootstrap_unsloth_env() -> None:
     """Install Unsloth and training dependencies on Colab if missing."""
     try:
-        import unsloth  # noqa: F401
-        import trl  # noqa: F401
         import datasets  # noqa: F401
         import huggingface_hub  # noqa: F401
+        import trl  # noqa: F401
+        import unsloth  # noqa: F401
         return
     except ImportError:
         pass
@@ -670,9 +671,10 @@ def main() -> int:
     else:
         bootstrap_unsloth_env()
         # Import unsloth BEFORE transformers/trl/peft so Unsloth patches kernels cleanly
+        import unsloth  # noqa: F401
+        from trl import SFTConfig, SFTTrainer
         from unsloth import FastLanguageModel, FastModel, is_bfloat16_supported
         from unsloth.chat_templates import train_on_responses_only
-        from trl import SFTConfig, SFTTrainer
 
         bf16_supported = bool(is_bfloat16_supported())
 
