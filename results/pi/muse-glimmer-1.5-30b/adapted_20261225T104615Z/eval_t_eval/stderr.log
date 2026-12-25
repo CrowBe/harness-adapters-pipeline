@@ -1,0 +1,331 @@
+2026-12-25 22:42:52 - gbench.utils.log_manager - INFO - Results will be saved to: /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/adapted_20261225T104615Z/eval_t_eval/12-25-224252
+2026-12-25 22:42:52 - gbench.cli - INFO - Using configuration: default
+2026-12-25 22:42:52 - gbench.cli - INFO -   Mode: Evaluation Benchmarks Only
+2026-12-25 22:42:52 - gbench.cli - INFO -   Evals: ['t_eval']
+2026-12-25 22:42:52 - gbench.cli - INFO -   Concurrency: 1 per suite (--batch-sizes[0]; containerized suites: the same via --sandboxes)
+2026-12-25 22:42:52 - gbench.cli - INFO -   Thinking enabled: True
+2026-12-25 22:42:52 - gbench.cli - INFO -   Max output tokens: 8192
+2026-12-25 22:42:52 - gbench.cli - INFO - Results directory: /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/adapted_20261225T104615Z/eval_t_eval/12-25-224252
+2026-12-25 22:42:55 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/CrowBe/Muse-Glimmer-1.5-30B-pi-v2-GGUF "HTTP/1.1 200 OK"
+2026-12-25 22:42:55 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/CrowBe/Muse-Glimmer-1.5-30B-pi-v2-GGUF/resolve/c6ffd488cd417d8a8498897f8c1e37e74c954691/config.json "HTTP/1.1 404 Not Found"
+2026-12-25 22:42:56 - gbench.core.models - WARNING - Could not read config.json of CrowBe/Muse-Glimmer-1.5-30B-pi-v2-GGUF (RemoteEntryNotFoundError: 404 Client Error. (Request ID: Root=1-6b2e56bf-4f562b6e280c06cb2fcf83d0;920c9ee4-6dee-4bcf-ae7b-a91eb6ae9581)
+
+Entry Not Found for url: https://huggingface.co/CrowBe/Muse-Glimmer-1.5-30B-pi-v2-GGUF/resolve/c6ffd488cd417d8a8498897f8c1e37e74c954691/config.json.): its size, MoE topology, modalities and context length are unknown and keep their defaults. For a gated repo set HF_TOKEN; offline, a cached model works with HF_HUB_OFFLINE=1.
+2026-12-25 22:42:56 - gbench.core.models - INFO - Registered Muse-Glimmer-1.5-30B-pi-v2-GGUF from CrowBe/Muse-Glimmer-1.5-30B-pi-v2-GGUF (0.0B, dense, text; metadata: defaults)
+2026-12-25 22:42:56 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B "HTTP/1.1 200 OK"
+2026-12-25 22:42:56 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/resolve/4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-12-25 22:42:56 - gbench.cli - INFO - Enriched metadata from --tokenizer 'meta-models/Muse-Glimmer-1.5-30B': 29.8B, dense, multimodal
+2026-12-25 22:42:56 - gbench.cli - INFO - Selected 1 model(s) for benchmarking
+2026-12-25 22:42:56 - gbench.cli - INFO -   - Muse-Glimmer-1.5-30B-pi-v2-GGUF (30B)
+2026-12-25 22:42:56 - gbench.cli - INFO - Remote endpoint specified (http://169.254.188.150:8000/v1); checking if endpoint is functional...
+2026-12-25 22:42:56 - gbench.cli - INFO - Remote endpoint 'http://169.254.188.150:8000/v1' is functional and answering requests.
+2026-12-25 22:42:56 - gbench.cli - INFO - Testing formats: ['remote-endpoint']
+2026-12-25 22:42:56 - gbench.cli - INFO - Benchmark mode: evals only
+2026-12-25 22:42:56 - gbench.cli - INFO - 
+============================================================
+Benchmarking: Muse-Glimmer-1.5-30B-pi-v2-GGUF (remote-endpoint)
+============================================================
+2026-12-25 22:42:56 - gbench.cli - INFO -   Batch sizes for 30B: [1]
+2026-12-25 22:42:56 - gbench.cli - INFO - Running Evaluation benchmarks...
+2026-12-25 22:42:56 - gbench.runners.evals - INFO - Using server model ID for evals: '/Users/niki/models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf' (--served-model-id)
+2026-12-25 22:42:56 - gbench.runners.evals - INFO - 
+============================================================
+Running eval: T_EVAL against /Users/niki/models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf
+============================================================
+2026-12-25 22:43:00 - gbench.runners.eval_suites.limit_plan - INFO - [t_eval] --eval-limit 25: 25 sample(s) over 16 file(s) (instruct 2, plan_str 2, plan_json 1, reason_str 1, retrieve_str 2, understand_str 2, rru_json 2, review_str 2, instruct_zh 2, plan_str_zh 1, plan_json_zh 2, reason_str_zh 1, retrieve_str_zh 1, understand_str_zh 1, rru_json_zh 2, review_str_zh 1) x 1 attempt = 25 generations
+2026-12-25 22:43:00 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [instruct] 2 samples
+2026-12-25 22:43:00 - gbench.runners.eval_suites.base - INFO - [t_eval] per-request timeout 2224s (max_tokens=8192 at >=8 tok/s)
+
+Eval [T_EVAL]:   0%|          | 0/2 [00:00<?, ?it/s]
+Eval [T_EVAL]:  50%|█████     | 1/2 [00:05<00:05,  5.52s/it]
+Eval [T_EVAL]:  50%|█████     | 1/2 [00:05<00:05,  5.52s/it, correct=0/1 (0.0%)]2026-12-25 22:43:15 - gbench.runners.eval_suites.base - WARNING - HTTP 500 on eval request: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-native format","type":"server_error"}}
+
+Eval [T_EVAL]: 100%|██████████| 2/2 [00:19<00:00, 10.75s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [00:19<00:00, 10.75s/it, correct=0/2 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [00:19<00:00,  9.97s/it, correct=0/2 (0.0%)]
+/home/crowbe/.local/share/uv/tools/gbench/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+/home/crowbe/.local/share/uv/tools/gbench/lib/python3.12/site-packages/numpy/_core/_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+2026-12-25 22:43:20 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [instruct] metrics={'string_format_metric': 1.0, 'string_args_em_metric': 1.0, 'json_format_metric': nan, 'json_args_em_metric': nan}
+2026-12-25 22:43:20 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [plan_str] 2 samples
+2026-12-25 22:43:20 - gbench.runners.eval_suites.base - INFO - [t_eval] per-request timeout 2224s (max_tokens=8192 at >=8 tok/s)
+
+Eval [T_EVAL]:   0%|          | 0/2 [00:00<?, ?it/s]
+Eval [T_EVAL]:  50%|█████     | 1/2 [01:49<01:49, 109.35s/it]
+Eval [T_EVAL]:  50%|█████     | 1/2 [01:49<01:49, 109.35s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [03:17<00:00, 97.06s/it, correct=0/1 (0.0%)] 
+Eval [T_EVAL]: 100%|██████████| 2/2 [03:17<00:00, 97.06s/it, correct=0/2 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [03:17<00:00, 98.91s/it, correct=0/2 (0.0%)]
+2026-12-25 22:46:38 - gbench.runners.eval_suites.t_eval - INFO - t_eval: loading sentence-transformers/all-mpnet-base-v2@e8c3b32edf54 on cpu (one-time)
+2026-12-25 22:46:38 - sentence_transformers.base.model - INFO - Loading SentenceTransformer model from sentence-transformers/all-mpnet-base-v2.
+
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 199/199 [00:00<00:00, 11184.06it/s]
+2026-12-25 22:46:40 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/sentence-transformers/all-mpnet-base-v2/tree/e8c3b32edf5434bc2275fc9bab85f82640a19130/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-12-25 22:46:40 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/sentence-transformers/all-mpnet-base-v2/tree/e8c3b32edf5434bc2275fc9bab85f82640a19130?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-12-25 22:46:40 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/sentence-transformers/all-mpnet-base-v2/resolve/e8c3b32edf5434bc2275fc9bab85f82640a19130/2_Normalize/config.json "HTTP/1.1 404 Not Found"
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  7.42it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  7.42it/s]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00, 15.11it/s]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  6.28it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  6.27it/s]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  7.39it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  7.38it/s]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00, 11.11it/s]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00, 10.01it/s]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  5.86it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  5.84it/s]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  4.95it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  4.94it/s]
+2026-12-25 22:46:42 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [plan_str] metrics={'precision': 0.6375, 'recall': 0.5888888888888889, 'f1_score': 0.611764705882353, 'parse_rate': 1.0}
+2026-12-25 22:46:42 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [plan_json] 1 samples
+2026-12-25 22:46:42 - gbench.runners.eval_suites.base - INFO - [t_eval] per-request timeout 2224s (max_tokens=8192 at >=8 tok/s)
+
+Eval [T_EVAL]:   0%|          | 0/1 [00:00<?, ?it/s]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:45<00:00, 45.25s/it]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:45<00:00, 45.25s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:45<00:00, 45.25s/it, correct=0/1 (0.0%)]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00, 22.39it/s]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00, 22.80it/s]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00, 10.23it/s]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00, 10.29it/s]
+2026-12-25 22:47:27 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [plan_json] metrics={'precision': 1.0, 'recall': 1.0, 'f1_score': 1.0, 'parse_rate': 1.0}
+2026-12-25 22:47:27 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [reason_str] 1 samples
+2026-12-25 22:47:27 - gbench.runners.eval_suites.base - INFO - [t_eval] per-request timeout 2224s (max_tokens=8192 at >=8 tok/s)
+
+Eval [T_EVAL]:   0%|          | 0/1 [00:00<?, ?it/s]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:14<00:00, 14.31s/it]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:14<00:00, 14.31s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:14<00:00, 14.31s/it, correct=0/1 (0.0%)]
+2026-12-25 22:47:41 - gbench.runners.eval_suites.base - WARNING - [t_eval] measured decode rate is 0.8 tok/s, BELOW the 8.0 tok/s the request timeout assumes. Long generations on this endpoint will time out: those are harness errors, left out of the score, but timeouts drop the LONGEST answers, so the accuracy is biased. Lower GBENCH_MIN_DECODE_TOK_S (it sizes the timeout) or reduce --batch-sizes.
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00, 30.49it/s]
+2026-12-25 22:47:42 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [reason_str] metrics={'thought': 0.45505809783935547, 'parse_rate': 1.0}
+2026-12-25 22:47:42 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [retrieve_str] 2 samples
+2026-12-25 22:47:42 - gbench.runners.eval_suites.base - INFO - [t_eval] per-request timeout 2224s (max_tokens=8192 at >=8 tok/s)
+
+Eval [T_EVAL]:   0%|          | 0/2 [00:00<?, ?it/s]
+Eval [T_EVAL]:  50%|█████     | 1/2 [00:22<00:22, 22.28s/it]
+Eval [T_EVAL]:  50%|█████     | 1/2 [00:22<00:22, 22.28s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [00:29<00:00, 13.65s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [00:29<00:00, 13.65s/it, correct=0/2 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [00:29<00:00, 14.95s/it, correct=0/2 (0.0%)]
+2026-12-25 22:48:11 - gbench.runners.eval_suites.base - WARNING - [t_eval] measured decode rate is 1.3 tok/s, BELOW the 8.0 tok/s the request timeout assumes. Long generations on this endpoint will time out: those are harness errors, left out of the score, but timeouts drop the LONGEST answers, so the accuracy is biased. Lower GBENCH_MIN_DECODE_TOK_S (it sizes the timeout) or reduce --batch-sizes.
+2026-12-25 22:48:11 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [retrieve_str] metrics={'name': 1.0, 'parse_rate': 1.0}
+2026-12-25 22:48:11 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [understand_str] 2 samples
+2026-12-25 22:48:11 - gbench.runners.eval_suites.base - INFO - [t_eval] per-request timeout 2224s (max_tokens=8192 at >=8 tok/s)
+
+Eval [T_EVAL]:   0%|          | 0/2 [00:00<?, ?it/s]
+Eval [T_EVAL]:  50%|█████     | 1/2 [00:13<00:13, 13.85s/it]
+Eval [T_EVAL]:  50%|█████     | 1/2 [00:13<00:13, 13.85s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [00:39<00:00, 20.55s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [00:39<00:00, 20.55s/it, correct=0/2 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [00:39<00:00, 19.55s/it, correct=0/2 (0.0%)]
+2026-12-25 22:48:51 - gbench.runners.eval_suites.base - WARNING - [t_eval] measured decode rate is 0.9 tok/s, BELOW the 8.0 tok/s the request timeout assumes. Long generations on this endpoint will time out: those are harness errors, left out of the score, but timeouts drop the LONGEST answers, so the accuracy is biased. Lower GBENCH_MIN_DECODE_TOK_S (it sizes the timeout) or reduce --batch-sizes.
+2026-12-25 22:48:51 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [understand_str] metrics={'args': 1.0, 'parse_rate': 1.0}
+2026-12-25 22:48:51 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [rru_json] 2 samples
+2026-12-25 22:48:51 - gbench.runners.eval_suites.base - INFO - [t_eval] per-request timeout 2224s (max_tokens=8192 at >=8 tok/s)
+
+Eval [T_EVAL]:   0%|          | 0/2 [00:00<?, ?it/s]2026-12-25 22:49:10 - gbench.runners.eval_suites.base - WARNING - HTTP 500 on eval request: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-native format","type":"server_error"}}
+2026-12-25 22:49:19 - gbench.runners.eval_suites.base - WARNING - HTTP 500 on eval request: {"error":{"code":500,"message":"The model produced output that does not match the expected peg-native format","type":"server_error"}}
+
+Eval [T_EVAL]:  50%|█████     | 1/2 [00:39<00:39, 39.38s/it]
+Eval [T_EVAL]:  50%|█████     | 1/2 [00:39<00:39, 39.38s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [01:28<00:00, 45.26s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [01:28<00:00, 45.26s/it, correct=0/2 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [01:28<00:00, 44.38s/it, correct=0/2 (0.0%)]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  5.36it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  5.35it/s]
+2026-12-25 22:50:20 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [rru_json] metrics={'thought': 0.3114323318004608, 'name': 1.0, 'args': 0.9999950000499995, 'parse_rate': 1.0}
+2026-12-25 22:50:20 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [review_str] 2 samples
+2026-12-25 22:50:20 - gbench.runners.eval_suites.base - INFO - [t_eval] per-request timeout 2224s (max_tokens=8192 at >=8 tok/s)
+
+Eval [T_EVAL]:   0%|          | 0/2 [00:00<?, ?it/s]
+Eval [T_EVAL]:  50%|█████     | 1/2 [00:26<00:26, 26.08s/it]
+Eval [T_EVAL]:  50%|█████     | 1/2 [00:26<00:26, 26.08s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [01:08<00:00, 35.76s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [01:08<00:00, 35.76s/it, correct=0/2 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [01:08<00:00, 34.30s/it, correct=0/2 (0.0%)]
+2026-12-25 22:51:28 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [review_str] metrics={'parse_rate': 1.0, 'review_quality': 1.0}
+2026-12-25 22:51:28 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [instruct_zh] 2 samples
+2026-12-25 22:51:28 - gbench.runners.eval_suites.base - INFO - [t_eval] per-request timeout 2224s (max_tokens=8192 at >=8 tok/s)
+
+Eval [T_EVAL]:   0%|          | 0/2 [00:00<?, ?it/s]
+Eval [T_EVAL]:  50%|█████     | 1/2 [00:12<00:12, 12.45s/it]
+Eval [T_EVAL]:  50%|█████     | 1/2 [00:12<00:12, 12.45s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [00:25<00:00, 12.89s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [00:25<00:00, 12.89s/it, correct=0/2 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [00:25<00:00, 12.83s/it, correct=0/2 (0.0%)]
+2026-12-25 22:51:54 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [instruct_zh] metrics={'json_format_metric': 1.0, 'json_args_em_metric': 1.0, 'string_format_metric': 1.0, 'string_args_em_metric': 1.0}
+2026-12-25 22:51:54 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [plan_str_zh] 1 samples
+2026-12-25 22:51:54 - gbench.runners.eval_suites.base - INFO - [t_eval] per-request timeout 2224s (max_tokens=8192 at >=8 tok/s)
+
+Eval [T_EVAL]:   0%|          | 0/1 [00:00<?, ?it/s]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:54<00:00, 54.89s/it]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:54<00:00, 54.89s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:54<00:00, 54.89s/it, correct=0/1 (0.0%)]
+2026-12-25 22:52:49 - gbench.runners.eval_suites.t_eval - INFO - t_eval: loading thenlper/gte-large-zh@64c364e579de on cpu (one-time)
+2026-12-25 22:52:51 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/thenlper/gte-large-zh/resolve/64c364e579de308104a9b2c170ca009502f4f545/config_sentence_transformers.json "HTTP/1.1 404 Not Found"
+2026-12-25 22:52:51 - sentence_transformers.base.model - INFO - Loading SentenceTransformer model from thenlper/gte-large-zh.
+2026-12-25 22:52:51 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/thenlper/gte-large-zh/resolve/64c364e579de308104a9b2c170ca009502f4f545/config_sentence_transformers.json "HTTP/1.1 404 Not Found"
+
+Loading weights:   0%|          | 0/391 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 391/391 [00:00<00:00, 12411.81it/s]
+2026-12-25 22:52:52 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/thenlper/gte-large-zh/tree/64c364e579de308104a9b2c170ca009502f4f545/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-12-25 22:52:52 - httpx2 - INFO - HTTP Request: GET https://huggingface.co/api/models/thenlper/gte-large-zh/tree/64c364e579de308104a9b2c170ca009502f4f545?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-12-25 22:52:52 - httpx2 - INFO - HTTP Request: HEAD https://huggingface.co/thenlper/gte-large-zh/resolve/64c364e579de308104a9b2c170ca009502f4f545/2_Normalize/config.json "HTTP/1.1 404 Not Found"
+2026-12-25 22:52:52 - sentence_transformers.base.model - WARNING - This model was loaded in torch.float16 on CPU. Depending on your CPU, inference may be significantly slower than with torch.float32. Consider comparing inference speeds by loading with `model_kwargs={"dtype": torch.float32}`.
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  5.32it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  5.32it/s]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  1.02it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  1.02it/s]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  3.27it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  3.27it/s]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:02<00:00,  2.21s/it]
+Batches: 100%|██████████| 1/1 [00:02<00:00,  2.21s/it]
+2026-12-25 22:52:56 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [plan_str_zh] metrics={'precision': 1.0, 'recall': 0.2, 'f1_score': 0.33333333333333337, 'parse_rate': 1.0}
+2026-12-25 22:52:56 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [plan_json_zh] 2 samples
+2026-12-25 22:52:56 - gbench.runners.eval_suites.base - INFO - [t_eval] per-request timeout 2224s (max_tokens=8192 at >=8 tok/s)
+
+Eval [T_EVAL]:   0%|          | 0/2 [00:00<?, ?it/s]
+Eval [T_EVAL]:  50%|█████     | 1/2 [00:26<00:26, 26.88s/it]
+Eval [T_EVAL]:  50%|█████     | 1/2 [00:26<00:26, 26.88s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [03:06<00:00, 104.74s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [03:06<00:00, 104.74s/it, correct=0/2 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [03:06<00:00, 93.06s/it, correct=0/2 (0.0%)] 
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  1.74it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  1.74it/s]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  1.67it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  1.67it/s]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:01<00:00,  1.20s/it]
+Batches: 100%|██████████| 1/1 [00:01<00:00,  1.20s/it]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:01<00:00,  1.18s/it]
+Batches: 100%|██████████| 1/1 [00:01<00:00,  1.18s/it]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:01<00:00,  1.71s/it]
+Batches: 100%|██████████| 1/1 [00:01<00:00,  1.72s/it]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  1.04it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  1.04it/s]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:05<00:00,  5.47s/it]
+Batches: 100%|██████████| 1/1 [00:05<00:00,  5.47s/it]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:02<00:00,  2.53s/it]
+Batches: 100%|██████████| 1/1 [00:02<00:00,  2.53s/it]
+2026-12-25 22:56:16 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [plan_json_zh] metrics={'precision': 0.7142857142857143, 'recall': 0.875, 'f1_score': 0.7727272727272727, 'parse_rate': 1.0}
+2026-12-25 22:56:16 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [reason_str_zh] 1 samples
+2026-12-25 22:56:16 - gbench.runners.eval_suites.base - INFO - [t_eval] per-request timeout 2224s (max_tokens=8192 at >=8 tok/s)
+
+Eval [T_EVAL]:   0%|          | 0/1 [00:00<?, ?it/s]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:14<00:00, 14.74s/it]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:14<00:00, 14.74s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:14<00:00, 14.74s/it, correct=0/1 (0.0%)]
+2026-12-25 22:56:31 - gbench.runners.eval_suites.base - WARNING - [t_eval] measured decode rate is 1.3 tok/s, BELOW the 8.0 tok/s the request timeout assumes. Long generations on this endpoint will time out: those are harness errors, left out of the score, but timeouts drop the LONGEST answers, so the accuracy is biased. Lower GBENCH_MIN_DECODE_TOK_S (it sizes the timeout) or reduce --batch-sizes.
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  2.11it/s]
+Batches: 100%|██████████| 1/1 [00:00<00:00,  2.11it/s]
+2026-12-25 22:56:32 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [reason_str_zh] metrics={'thought': 0.9178240299224854, 'parse_rate': 1.0}
+2026-12-25 22:56:32 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [retrieve_str_zh] 1 samples
+2026-12-25 22:56:32 - gbench.runners.eval_suites.base - INFO - [t_eval] per-request timeout 2224s (max_tokens=8192 at >=8 tok/s)
+
+Eval [T_EVAL]:   0%|          | 0/1 [00:00<?, ?it/s]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:32<00:00, 32.52s/it]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:32<00:00, 32.52s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:32<00:00, 32.52s/it, correct=0/1 (0.0%)]
+2026-12-25 22:57:04 - gbench.runners.eval_suites.base - WARNING - [t_eval] measured decode rate is 0.2 tok/s, BELOW the 8.0 tok/s the request timeout assumes. Long generations on this endpoint will time out: those are harness errors, left out of the score, but timeouts drop the LONGEST answers, so the accuracy is biased. Lower GBENCH_MIN_DECODE_TOK_S (it sizes the timeout) or reduce --batch-sizes.
+2026-12-25 22:57:04 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [retrieve_str_zh] metrics={'name': 1.0, 'parse_rate': 1.0}
+2026-12-25 22:57:04 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [understand_str_zh] 1 samples
+2026-12-25 22:57:04 - gbench.runners.eval_suites.base - INFO - [t_eval] per-request timeout 2224s (max_tokens=8192 at >=8 tok/s)
+
+Eval [T_EVAL]:   0%|          | 0/1 [00:00<?, ?it/s]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:27<00:00, 27.84s/it]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:27<00:00, 27.84s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:27<00:00, 27.84s/it, correct=0/1 (0.0%)]
+2026-12-25 22:57:32 - gbench.runners.eval_suites.base - WARNING - [t_eval] measured decode rate is 0.5 tok/s, BELOW the 8.0 tok/s the request timeout assumes. Long generations on this endpoint will time out: those are harness errors, left out of the score, but timeouts drop the LONGEST answers, so the accuracy is biased. Lower GBENCH_MIN_DECODE_TOK_S (it sizes the timeout) or reduce --batch-sizes.
+2026-12-25 22:57:32 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [understand_str_zh] metrics={'args': 1.0, 'parse_rate': 1.0}
+2026-12-25 22:57:32 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [rru_json_zh] 2 samples
+2026-12-25 22:57:32 - gbench.runners.eval_suites.base - INFO - [t_eval] per-request timeout 2224s (max_tokens=8192 at >=8 tok/s)
+
+Eval [T_EVAL]:   0%|          | 0/2 [00:00<?, ?it/s]
+Eval [T_EVAL]:  50%|█████     | 1/2 [00:12<00:12, 12.85s/it]
+Eval [T_EVAL]:  50%|█████     | 1/2 [00:12<00:12, 12.85s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [00:47<00:00, 25.41s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [00:47<00:00, 25.41s/it, correct=0/2 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 2/2 [00:47<00:00, 23.53s/it, correct=0/2 (0.0%)]
+
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]
+Batches: 100%|██████████| 1/1 [00:02<00:00,  2.76s/it]
+Batches: 100%|██████████| 1/1 [00:02<00:00,  2.77s/it]
+2026-12-25 22:58:22 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [rru_json_zh] metrics={'thought': 0.25036463141441345, 'name': 0.5, 'args': 0.5, 'parse_rate': 1.0}
+2026-12-25 22:58:22 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [review_str_zh] 1 samples
+2026-12-25 22:58:22 - gbench.runners.eval_suites.base - INFO - [t_eval] per-request timeout 2224s (max_tokens=8192 at >=8 tok/s)
+
+Eval [T_EVAL]:   0%|          | 0/1 [00:00<?, ?it/s]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:28<00:00, 28.00s/it]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:28<00:00, 28.00s/it, correct=0/1 (0.0%)]
+Eval [T_EVAL]: 100%|██████████| 1/1 [00:28<00:00, 28.00s/it, correct=0/1 (0.0%)]
+2026-12-25 22:58:50 - gbench.runners.eval_suites.base - WARNING - [t_eval] measured decode rate is 7.0 tok/s, BELOW the 8.0 tok/s the request timeout assumes. Long generations on this endpoint will time out: those are harness errors, left out of the score, but timeouts drop the LONGEST answers, so the accuracy is biased. Lower GBENCH_MIN_DECODE_TOK_S (it sizes the timeout) or reduce --batch-sizes.
+2026-12-25 22:58:50 - gbench.runners.eval_suites.t_eval - INFO - t_eval: [review_str_zh] metrics={'parse_rate': 1.0, 'review_quality': 1.0}
+2026-12-25 22:58:50 - gbench.runners.evals - INFO - Saved T_EVAL evaluation traces to /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/adapted_20261225T104615Z/eval_t_eval/12-25-224252/eval_t_eval_Muse-Glimmer-1.5-30B-pi-v2-GGUF_remote-endpoint.json
+2026-12-25 22:58:50 - gbench.runners.evals - INFO - 
+============ T_EVAL Eval Result ============
+Model:                   Muse-Glimmer-1.5-30B-pi-v2-GGUF (remote-endpoint)
+Served model id:         /Users/niki/models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf
+Status:                  success
+Thinking enabled:        True
+Duration (s):            953.81
+Total questions:         25
+Correct answers:         -
+Accuracy:                86.49%
+==================================================
+2026-12-25 22:58:50 - gbench.cli - INFO - Saved evaluation CSV report to: /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/adapted_20261225T104615Z/eval_t_eval/12-25-224252/eval_summary.csv

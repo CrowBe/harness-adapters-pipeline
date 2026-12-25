@@ -1,0 +1,205 @@
+{
+  "timestamp": "12-25-224252",
+  "models": [
+    "Muse-Glimmer-1.5-30B-pi-v2-GGUF"
+  ],
+  "tags": [],
+  "preset": "default",
+  "benchmark_mode": "evals only",
+  "host": "omarchy",
+  "shard": null,
+  "eval_limit": 25,
+  "serve_settings": {
+    "tool_call_parser": null,
+    "reasoning_parser": null,
+    "vllm_serve_args": [],
+    "server_started_by_gbench": false,
+    "note": "not started by gbench: the remote endpoint's parsers and serve arguments are configured on that server and not known here"
+  },
+  "served_model_id": "/Users/niki/models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+  "served_model_id_source": "--served-model-id",
+  "model_metadata": [
+    {
+      "name": "Muse-Glimmer-1.5-30B-pi-v2-GGUF",
+      "short_name": "Muse-Glimmer-1.5-30B-pi-v2-GGUF",
+      "id": "CrowBe/Muse-Glimmer-1.5-30B-pi-v2-GGUF",
+      "revision": "c6ffd488cd417d8a8498897f8c1e37e74c954691",
+      "revision_source": "hub",
+      "metadata_source": "tokenizer",
+      "metadata_origin": "meta-models/Muse-Glimmer-1.5-30B",
+      "total_params_b": 29.8,
+      "is_moe": false,
+      "num_experts": 0,
+      "num_active_experts": 0,
+      "supports_multimodal": true,
+      "supports_audio": false,
+      "vision_tokens_per_image": null,
+      "vision_tokens_source": null,
+      "category": "multimodal",
+      "max_context_length": 1048576
+    }
+  ],
+  "selected_gpus": null,
+  "parallel": {
+    "tensor_parallel_size": null,
+    "data_parallel_size": null,
+    "note": "not started by gbench: the remote endpoint's parallelism is unknown"
+  },
+  "conditions": [
+    {
+      "pillar": "evals",
+      "model": "Muse-Glimmer-1.5-30B-pi-v2-GGUF",
+      "format": "remote-endpoint",
+      "scaffold": {
+        "scaffold_id": "sc_ceceffc2",
+        "contract_version": "2",
+        "pillar": "evals",
+        "covers": [
+          "serving_environment",
+          "load_shape",
+          "dataset_snapshot",
+          "decode",
+          "prompt_version",
+          "scoring_version",
+          "attempts"
+        ],
+        "unpinned": [
+          "schema_version",
+          "tool_permissions"
+        ],
+        "pinned": {
+          "serving_environment": {
+            "gbench_started_server": false,
+            "endpoint": "ep_5b451537",
+            "num_gpus": null,
+            "tensor_parallel_size": null,
+            "data_parallel_size": null,
+            "gpu_memory_utilization": null,
+            "max_num_seqs": null,
+            "enable_chunked_prefill": null,
+            "max_num_batched_tokens": null,
+            "max_model_len": null,
+            "serve_args": null,
+            "engine": null,
+            "gpu_models": null
+          },
+          "load_shape": {
+            "batch_sizes": null,
+            "input_lengths": null,
+            "output_lengths": null,
+            "images_per_request": null,
+            "num_prompts": null,
+            "num_prompts_per_batch": null,
+            "request_rate": null,
+            "num_iterations": null,
+            "warmup_iterations": null,
+            "concurrency": 1,
+            "sandboxes": null,
+            "container_concurrency": null,
+            "reps": null,
+            "max_qps": null,
+            "max_prompts": null,
+            "min_samples": null
+          },
+          "dataset_snapshot": {
+            "evals": [
+              "t_eval"
+            ],
+            "eval_categories": null,
+            "eval_limit": 25,
+            "shard": null,
+            "custom_jsonl_sha256": null,
+            "env": {}
+          },
+          "decode": {
+            "max_soft_tokens": null,
+            "temperature": null,
+            "max_output_tokens": 8192,
+            "env": {}
+          },
+          "prompt_version": {
+            "n_shot": null,
+            "thinking": true,
+            "env": {}
+          },
+          "attempts": {
+            "attempts_per_sample": 1
+          },
+          "scoring_version": {
+            "suites": {
+              "t_eval": {
+                "synced": "2026-10-10",
+                "revision": "58f22406404d7e2a4f36856a19c7f4dc28a0a5f0",
+                "dataset": "lovesnowbest/T-Eval@af355ab2b62cdbae4262ac41c7529ffeae395012 (8 English v2 files and the 8 _zh files)"
+              }
+            },
+            "depends_on": {
+              "base": {
+                "synced": "2026-10-22"
+              },
+              "container_guard": {
+                "synced": "2026-09-28"
+              },
+              "fc_common": {
+                "synced": "2026-10-09.2"
+              },
+              "limit_plan": {
+                "synced": "2026-10-09.2"
+              },
+              "sampling": {
+                "synced": "2026-10-09.2"
+              },
+              "sandbox": {
+                "synced": "2026-09-28"
+              },
+              "swe_agentic": {
+                "synced": "2026-10-22"
+              },
+              "swe_thread_cap": {
+                "synced": "2026-10-10"
+              },
+              "swebench_common": {
+                "synced": "2026-10-11"
+              }
+            },
+            "plugins": {},
+            "judge": {
+              "judge_cascade": [
+                "gemini-3.8-flash",
+                "gemini-3.7-flash",
+                "gemini-3.6-flash",
+                "gemini-3.5-flash",
+                "gemini-3.1-pro-preview"
+              ],
+              "search_cascade": [
+                "gemini-3.8-flash",
+                "gemini-3.7-flash",
+                "gemini-3.6-flash",
+                "gemini-3.5-flash",
+                "gemini-3.1-pro-preview"
+              ],
+              "judge_temperature": 0.0
+            },
+            "env": {}
+          }
+        }
+      },
+      "subject": {
+        "subject_id": "sb_eeeae7a3",
+        "name": "Muse-Glimmer-1.5-30B-pi-v2-GGUF",
+        "short_name": "Muse-Glimmer-1.5-30B-pi-v2-GGUF",
+        "model": "CrowBe/Muse-Glimmer-1.5-30B-pi-v2-GGUF",
+        "serving_format": "remote-endpoint",
+        "covers": [],
+        "unpinned": [
+          "model_checkpoint",
+          "quantization"
+        ]
+      }
+    }
+  ],
+  "gbench": {
+    "commit": null,
+    "dirty": null
+  }
+}

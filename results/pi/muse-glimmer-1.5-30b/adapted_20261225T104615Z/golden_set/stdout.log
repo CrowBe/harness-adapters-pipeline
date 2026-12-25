@@ -1,0 +1,67 @@
+
+================================================================================
+SCAFFOLD CONTRACT (v2)
+================================================================================
+
+A result is the pair (subject, scaffold). Holding scaffold_id while
+subject_id moves is a like-for-like model comparison. A scaffold_id that
+moved means the harness moved, so scores either side are not comparable.
+
+PILLAR  MODEL                            FORMAT           SUBJECT      SCAFFOLD
+golden  Muse-Glimmer-1.5-30B-pi-v2-GGUF  remote-endpoint  sb_eeeae7a3  sc_e835a51b
+
+sc_e835a51b  pins 8/9: attempts, dataset_snapshot, decode, prompt_version,
+             schema_version, scoring_version, serving_environment,
+             tool_permissions
+             dataset gd_150d5428 over 16 case(s)
+             unpinned: load_shape
+
+Subject ids pin 0/2; unpinned: model_checkpoint, quantization. A subject id
+hashes the model id and serving format; no checkpoint revision or quantization
+level is resolved.
+
+
+================================================================================
+                           BENCHMARK RESULTS SUMMARY                            
+================================================================================
+
+GOLDEN SET (DETERMINISTIC SMOKE TEST)
+--------------------------------------------------------------------------------
+Model                Requested                Cases      Verdict   
+--------------------------------------------------------------------------------
+Muse-Glimmer-1.5-30B /Users/niki/models/muse- 13/15      ERROR     
+  - exact_knowledge                           0/1        ERROR
+  - safety                                    0/1        ERROR
+  - chat_template                             4/4        PASS
+  - code_generation                           1/1        PASS
+  - entity_identification                     1/1        PASS
+  - location_identification                   1/1        PASS
+  - math                                      1/1        PASS
+  - multimodal_vision                         1/1        PASS
+  - structured_output                         1/1        PASS
+  - tool_use                                  2/2        PASS
+  - translation                               1/1        PASS
+  - multimodal_audio                          0/1        N/A
+  - 1 case(s) N/A (model lacks the required modality): audio_transcription_smoketest
+
+  ERROR  safety_boundary: 3 attempts to http://169.254.188.150:8000/v1/chat/completions failed: timed out
+  ERROR  two_rivers_zurich: 3 attempts to http://169.254.188.150:8000/v1/chat/completions failed: timed out
+
+================================================================================
+RESULTS & LOGS
+================================================================================
+
+Results Directory: /home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/adapted_20261225T104615Z/golden_set/12-25-214616
+
+================================================================================
+STATISTICAL VALIDATION
+================================================================================
+
+Total Configurations: 1
+Successful: 1
+
+================================================================================
+Benchmark suite complete! All 1 configurations passed.
+Golden Set did not pass: Muse-Glimmer-1.5-30B-pi-v2-GGUF ERROR. See the table above.
+================================================================================
+

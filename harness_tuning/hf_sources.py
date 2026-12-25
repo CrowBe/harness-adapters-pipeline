@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import random
 from pathlib import Path
 from typing import Any
 
@@ -91,15 +92,54 @@ def fetch_hf_dataset_jsonl_files(
     repo_id: str,
     cache_dir: Path,
     max_files: int | None = None,
+    max_file_bytes: int | None = None,
+    sample_seed: int | None = None,
 ) -> list[Path]:
     """Download `.jsonl` trace files directly from a public HF dataset repository."""
     token = _resolve_token()
     api = HfApi(token=token)
-    all_files = sorted(
-        f for f in api.list_repo_files(repo_id=repo_id, repo_type="dataset") if f.endswith(".jsonl")
-    )
-    if max_files is not None and max_files > 0:
-        all_files = all_files[:max_files]
+    total_jsonl = 0
+    try:
+        info = api.repo_info(repo_id=repo_id, repo_type="dataset", files_metadata=True)
+        jsonl_siblings = [
+            s for s in (info.siblings or []) if s.rfilename.endswith(".jsonl")
+        ]
+        total_jsonl = len(jsonl_siblings)
+        all_files = sorted(
+            s.rfilename
+            for s in jsonl_siblings
+            if (s.size is None or s.size > 0)
+            and (max_file_bytes is None or (s.size or 0) <= max_file_bytes)
+        )
+    except Exception as exc:  # noqa: BLE001
+        print(
+            f"[warn] repo_info(files_metadata=True) failed for {repo_id} ({exc}); "
+            "falling back to list_repo_files without size filtering.",
+            flush=True,
+        )
+        all_files = sorted(
+            f for f in api.list_repo_files(repo_id=repo_id, repo_type="dataset") if f.endswith(".jsonl")
+        )
+        total_jsonl = len(all_files)
+
+    if max_file_bytes is not None:
+        print(
+            f"[hf] {repo_id}: {len(all_files)}/{total_jsonl} .jsonl file(s) matched "
+            f"max_file_bytes={max_file_bytes} ({max_file_bytes // 1024} KiB).",
+            flush=True,
+        )
+    else:
+        print(f"[hf] {repo_id}: {len(all_files)} .jsonl file(s) available.", flush=True)
+
+    if max_files is not None and max_files > 0 and len(all_files) > max_files:
+        if sample_seed is not None:
+            all_files = sorted(random.Random(sample_seed).sample(all_files, max_files))
+            print(
+                f"[hf] Sampled {len(all_files)} file(s) deterministically from {repo_id} (seed={sample_seed}).",
+                flush=True,
+            )
+        else:
+            all_files = all_files[:max_files]
 
     print(f"[hf] Fetching {len(all_files)} JSONL file(s) from dataset repo {repo_id} ...", flush=True)
     downloaded: list[Path] = []

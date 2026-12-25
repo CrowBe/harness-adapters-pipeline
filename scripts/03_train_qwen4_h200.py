@@ -44,7 +44,6 @@ import time
 from pathlib import Path
 from typing import Any
 
-
 BASE_MODEL_ID = "Qwen/Qwen4-35B-A3B"
 
 # Targets all 40 language-model layers without touching:
