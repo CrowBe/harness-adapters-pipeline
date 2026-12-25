@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import argparse
 import gc
+import importlib.util
 import json
 import os
 import subprocess
@@ -142,9 +143,14 @@ def resolve_hf_token() -> str | None:
         from google.colab import userdata  # type: ignore[import-not-found]
     except ImportError:
         return None
+    colab_errors = tuple(
+        exc
+        for name in ("SecretNotFoundError", "NotebookAccessError", "TimeoutException")
+        if isinstance((exc := getattr(userdata, name, None)), type) and issubclass(exc, Exception)
+    )
     try:
         secret = userdata.get("HF_TOKEN")
-    except userdata.Error:
+    except (*colab_errors, OSError, RuntimeError):
         return None
     if secret:
         os.environ["HF_TOKEN"] = secret.strip()
@@ -480,14 +486,9 @@ def export_merged_gguf_via_llamacpp(
 
 def bootstrap_unsloth_env() -> None:
     """Install Unsloth and training dependencies on Colab if missing."""
-    try:
-        import datasets  # noqa: F401
-        import huggingface_hub  # noqa: F401
-        import trl  # noqa: F401
-        import unsloth  # noqa: F401
+    required = ("unsloth", "trl", "datasets", "huggingface_hub")
+    if all(importlib.util.find_spec(name) is not None for name in required):
         return
-    except ImportError:
-        pass
 
     print("[setup] Installing Unsloth + training stack for Colab GPU runtime ...", flush=True)
     subprocess.check_call(

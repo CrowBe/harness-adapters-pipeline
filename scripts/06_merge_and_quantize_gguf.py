@@ -194,7 +194,7 @@ def merge_peft_lora_streaming(
         weight_map: dict[str, str] = dict(index_data["weight_map"])
     elif single_path.is_file():
         with safe_open(str(single_path), framework="pt", device="cpu") as sf:
-            weight_map = {k: "model.safetensors" for k in sf}
+            weight_map = dict.fromkeys(sf.keys(), "model.safetensors")
     else:
         raise FileNotFoundError(
             f"Expected model.safetensors.index.json or model.safetensors in {base_dir}"

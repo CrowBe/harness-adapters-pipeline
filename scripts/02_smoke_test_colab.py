@@ -262,9 +262,14 @@ def resolve_hf_token() -> str | None:
         from google.colab import userdata  # type: ignore[import-not-found]
     except ImportError:
         return None
+    colab_errors = tuple(
+        exc
+        for name in ("SecretNotFoundError", "NotebookAccessError", "TimeoutException")
+        if isinstance((exc := getattr(userdata, name, None)), type) and issubclass(exc, Exception)
+    )
     try:
         secret = userdata.get("HF_TOKEN")
-    except userdata.Error:
+    except (*colab_errors, OSError, RuntimeError):
         return None
     if secret:
         os.environ["HF_TOKEN"] = secret.strip()
