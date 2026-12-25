@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --frozen --extra dev
+
+      - name: Lint with ruff
+        run: uv run ruff check .
+
+      - name: Run pytest
+        # This repository currently has no test_*.py or *_test.py files, so
+        # `uv run pytest` collects 0 tests and exits 5. Allow only exit 5.
+        # Failures (exit 1), interruption (2), internal errors (3), and usage
+        # errors (4) still fail the job. Once tests exist, exit 5 should be
+        # treated as a real failure and this allowance removed.
+        run: |
+          status=0
+          uv run pytest || status=$?
+          if [ "$status" -eq 5 ]; then
+            echo "No pytest tests collected (exit 5)."
+            echo "No test_*.py or *_test.py files were found in this repository."
+            exit 0
+          else
+            exit "$status"
+          fi
