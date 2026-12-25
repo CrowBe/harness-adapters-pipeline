@@ -48,7 +48,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from harness_tuning.config import (  # noqa: E402
+from harness_tuning.config import (
     load_base_config,
     load_harness_config,
     resolve_repo_path,
@@ -89,7 +89,7 @@ def extract_metrics_from_gbench_dir(step_dir: Path, stdout_text: str) -> tuple[d
         artifacts.append(rel)
         try:
             data = json.loads(jf.read_text(encoding="utf-8"))
-        except Exception:  # noqa: BLE001
+        except (OSError, UnicodeError, json.JSONDecodeError):
             continue
         if not isinstance(data, dict):
             continue
@@ -268,14 +268,14 @@ def run_step(step: dict[str, Any], dry_run: bool) -> dict[str, Any]:
         return {"name": step["name"], "kind": step["kind"], "cmd": cmd, "status": "dry_run", "returncode": 0, "metrics": {}}
 
     step_dir.mkdir(parents=True, exist_ok=True)
-    started = dt.datetime.now(dt.timezone.utc)
+    started = dt.datetime.now(dt.UTC)
     proc = subprocess.run(
         cmd,
         capture_output=True,
         text=True,
         check=False,
     )
-    elapsed_s = (dt.datetime.now(dt.timezone.utc) - started).total_seconds()
+    elapsed_s = (dt.datetime.now(dt.UTC) - started).total_seconds()
     (step_dir / "stdout.log").write_text(proc.stdout, encoding="utf-8")
     (step_dir / "stderr.log").write_text(proc.stderr, encoding="utf-8")
 
@@ -348,7 +348,7 @@ def generate_comparison_report(
 
     recommendation = "PUBLISH" if (improved_evals > 0 and regressed_evals == 0) else "REVIEW_BEFORE_PUBLISH"
     comparison = {
-        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "generated_at": dt.datetime.now(dt.UTC).isoformat(),
         "harness": adap.get("harness") or base.get("harness"),
         "baseline_file": str(baseline_path),
         "adapted_file": str(adapted_path),
@@ -511,7 +511,7 @@ def main() -> int:
     eval_limit = args.eval_limit if args.eval_limit is not None else gb_cfg.get("eval_limit")
     sandboxes = args.sandboxes if args.sandboxes is not None else int(gb_cfg.get("sandboxes", 2))
 
-    ts = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    ts = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
     run_dir = results_dir / f"{args.label}_{ts}"
 
     commands = build_gbench_commands(

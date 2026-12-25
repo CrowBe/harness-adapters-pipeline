@@ -31,7 +31,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from harness_tuning.config import (  # noqa: E402
+from harness_tuning.config import (
     load_base_config,
     load_harness_config,
     resolve_repo_path,
@@ -401,7 +401,7 @@ def render_model_card(
         )
 
     eval_extra = " --thinking --max-output-tokens 8192" if is_thinking_eval else ""
-    generated_date = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+    generated_date = dt.datetime.now(dt.UTC).strftime("%Y-%m-%d")
 
     return f"""---
 base_model: {base_model}
@@ -544,6 +544,7 @@ def main() -> int:
         train_summary = json.loads(Path(args.training_summary).read_text(encoding="utf-8"))
     elif args.fetch_training_summary:
         from huggingface_hub import hf_hub_download
+        from huggingface_hub.errors import EntryNotFoundError, HFValidationError
 
         token = os.getenv("HF_TOKEN") or os.getenv("HUGGING_FACE_HUB_TOKEN")
         try:
@@ -555,7 +556,7 @@ def main() -> int:
             )
             train_summary = json.loads(Path(summary_path).read_text(encoding="utf-8"))
             print(f"[ok] Fetched training_summary.json from {lora_repo}.")
-        except Exception as exc:
+        except (EntryNotFoundError, HFValidationError, OSError, json.JSONDecodeError) as exc:
             print(f"[warn] Could not fetch training_summary.json from {lora_repo}: {exc}", file=sys.stderr)
 
     out_dir = Path(args.output_dir) if args.output_dir else (results_dir / "release_cards")

@@ -194,7 +194,7 @@ def merge_peft_lora_streaming(
         weight_map: dict[str, str] = dict(index_data["weight_map"])
     elif single_path.is_file():
         with safe_open(str(single_path), framework="pt", device="cpu") as sf:
-            weight_map = {k: "model.safetensors" for k in sf.keys()}
+            weight_map = dict.fromkeys(sf.keys(), "model.safetensors")
     else:
         raise FileNotFoundError(
             f"Expected model.safetensors.index.json or model.safetensors in {base_dir}"
@@ -275,7 +275,7 @@ def merge_peft_lora_streaming(
     del lora_state, pairs
     gc.collect()
 
-    unique_scales = sorted(set(round(s, 10) for s in effective_scalings.values()))
+    unique_scales = sorted({round(s, 10) for s in effective_scalings.values()})
     summary = {
         "merged_tensor_count": merged_tensor_count,
         "total_base_tensors": len(weight_map),
@@ -413,14 +413,10 @@ def convert_and_quantize_gguf(
 def _derive_output_prefix(base_model: str, lora_repo: str | None, lora_dir: Path | None) -> str:
     if lora_repo:
         name = lora_repo.split("/")[-1]
-        if name.endswith("-lora"):
-            name = name[: -len("-lora")]
-        return name
+        return name.removesuffix("-lora")
     if lora_dir is not None:
         name = lora_dir.name
-        if name.endswith("-lora"):
-            name = name[: -len("-lora")]
-        return name
+        return name.removesuffix("-lora")
     return base_model.split("/")[-1]
 
 

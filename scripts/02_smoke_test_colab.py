@@ -47,7 +47,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-
 MODEL_PRESETS: dict[str, dict[str, Any]] = {
     "ornith": {
         "base_model": "ornith-ai/Ornith-1.5-35B-A3B",
@@ -261,13 +260,20 @@ def resolve_hf_token() -> str | None:
         return token.strip()
     try:
         from google.colab import userdata  # type: ignore[import-not-found]
-
+    except ImportError:
+        return None
+    colab_errors = tuple(
+        exc
+        for name in ("SecretNotFoundError", "NotebookAccessError", "TimeoutException")
+        if isinstance((exc := getattr(userdata, name, None)), type) and issubclass(exc, Exception)
+    )
+    try:
         secret = userdata.get("HF_TOKEN")
-        if secret:
-            os.environ["HF_TOKEN"] = secret.strip()
-            return secret.strip()
-    except Exception:  # noqa: BLE001
-        pass
+    except (*colab_errors, OSError, RuntimeError):
+        return None
+    if secret:
+        os.environ["HF_TOKEN"] = secret.strip()
+        return secret.strip()
     return None
 
 
@@ -642,7 +648,7 @@ def main() -> int:
         if len(ids) > max_seq_length:
             overflow_count += 1
 
-        masked, unmasked, turns, inline_found, leaked = simulate_token_masking(
+        _masked, unmasked, turns, inline_found, leaked = simulate_token_masking(
             ids,
             instruction_ids_list,
             response_ids,

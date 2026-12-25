@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import argparse
 import gc
+import importlib.util
 import json
 import os
 import subprocess
@@ -48,7 +49,6 @@ import sys
 import time
 from pathlib import Path
 from typing import Any
-
 
 MODEL_PRESETS: dict[str, dict[str, Any]] = {
     "ornith": {
@@ -141,13 +141,20 @@ def resolve_hf_token() -> str | None:
         return token.strip()
     try:
         from google.colab import userdata  # type: ignore[import-not-found]
-
+    except ImportError:
+        return None
+    colab_errors = tuple(
+        exc
+        for name in ("SecretNotFoundError", "NotebookAccessError", "TimeoutException")
+        if isinstance((exc := getattr(userdata, name, None)), type) and issubclass(exc, Exception)
+    )
+    try:
         secret = userdata.get("HF_TOKEN")
-        if secret:
-            os.environ["HF_TOKEN"] = secret.strip()
-            return secret.strip()
-    except Exception:  # noqa: BLE001
-        pass
+    except (*colab_errors, OSError, RuntimeError):
+        return None
+    if secret:
+        os.environ["HF_TOKEN"] = secret.strip()
+        return secret.strip()
     return None
 
 
@@ -210,11 +217,11 @@ def bootstrap_trl_peft_env(min_transformers_version: str = "5.25.0") -> None:
     """Install native Transformers/PEFT/Accelerate stack (e.g. transformers>=5.25.0 for minicpm5_moe)."""
     needs_upgrade = False
     try:
-        import transformers
-        import peft  # noqa: F401
-        import datasets  # noqa: F401
         import bitsandbytes  # noqa: F401
+        import datasets  # noqa: F401
         import huggingface_hub  # noqa: F401
+        import peft  # noqa: F401
+        import transformers
 
         installed = getattr(transformers, "__version__", "0.0.0")
         if _parse_version_tuple(installed) < _parse_version_tuple(min_transformers_version):
@@ -479,14 +486,9 @@ def export_merged_gguf_via_llamacpp(
 
 def bootstrap_unsloth_env() -> None:
     """Install Unsloth and training dependencies on Colab if missing."""
-    try:
-        import unsloth  # noqa: F401
-        import trl  # noqa: F401
-        import datasets  # noqa: F401
-        import huggingface_hub  # noqa: F401
+    required = ("unsloth", "trl", "datasets", "huggingface_hub")
+    if all(importlib.util.find_spec(name) is not None for name in required):
         return
-    except ImportError:
-        pass
 
     print("[setup] Installing Unsloth + training stack for Colab GPU runtime ...", flush=True)
     subprocess.check_call(
@@ -670,9 +672,10 @@ def main() -> int:
     else:
         bootstrap_unsloth_env()
         # Import unsloth BEFORE transformers/trl/peft so Unsloth patches kernels cleanly
+        import unsloth  # noqa: F401
+        from trl import SFTConfig, SFTTrainer
         from unsloth import FastLanguageModel, FastModel, is_bfloat16_supported
         from unsloth.chat_templates import train_on_responses_only
-        from trl import SFTConfig, SFTTrainer
 
         bf16_supported = bool(is_bfloat16_supported())
 

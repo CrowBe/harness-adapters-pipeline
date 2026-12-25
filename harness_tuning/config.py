@@ -19,7 +19,7 @@ def load_yaml(path: str | Path) -> dict[str, Any]:
     with resolved.open("r", encoding="utf-8") as fh:
         data = yaml.safe_load(fh)
     if not isinstance(data, dict):
-        raise ValueError(f"Expected YAML mapping in {resolved}, got {type(data).__name__}")
+        raise TypeError(f"Expected YAML mapping in {resolved}, got {type(data).__name__}")
     return data
 
 
