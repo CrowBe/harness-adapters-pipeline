@@ -54,6 +54,8 @@ def discover_input_files(
     max_hf_files: int | None,
     include_seed: bool,
     seed_only: bool,
+    max_hf_file_kb: int | None = None,
+    hf_sample_seed: int | None = None,
 ) -> list[Path]:
     paths: list[Path] = []
     seen: set[Path] = set()
@@ -67,13 +69,20 @@ def discover_input_files(
     hf_cache_dir = resolve_repo_path(
         harness_cfg["dataset"].get("hf_sources", {}).get("cache_dir", "data/raw/hf_cache")
     )
+    max_file_bytes = (max_hf_file_kb * 1024) if max_hf_file_kb is not None and max_hf_file_kb > 0 else None
 
     if from_harness_hub:
         for p in fetch_configured_hf_sources(harness_cfg, cache_dir=hf_cache_dir, max_files=max_hf_files):
             _add(p)
 
     for repo_id in hf_datasets:
-        for p in fetch_hf_dataset_jsonl_files(repo_id, cache_dir=hf_cache_dir, max_files=max_hf_files):
+        for p in fetch_hf_dataset_jsonl_files(
+            repo_id,
+            cache_dir=hf_cache_dir,
+            max_files=max_hf_files,
+            max_file_bytes=max_file_bytes,
+            sample_seed=hf_sample_seed,
+        ):
             _add(p)
 
     if explicit_inputs:
@@ -169,6 +178,18 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=None,
         help="Optional cap on number of files fetched per HF source (e.g. 50 for quick iteration).",
+    )
+    parser.add_argument(
+        "--max-hf-file-kb",
+        type=int,
+        default=None,
+        help="Optional max file size in KiB when listing files from --hf-dataset repos.",
+    )
+    parser.add_argument(
+        "--hf-sample-seed",
+        type=int,
+        default=None,
+        help="Optional RNG seed for deterministic random sampling when --max-hf-files caps a --hf-dataset repo.",
     )
     parser.add_argument(
         "--include-seed",
@@ -340,6 +361,8 @@ def main() -> int:
         max_hf_files=args.max_hf_files,
         include_seed=args.include_seed,
         seed_only=args.seed_only,
+        max_hf_file_kb=args.max_hf_file_kb,
+        hf_sample_seed=args.hf_sample_seed,
     )
     if not files:
         print(
@@ -612,6 +635,13 @@ def main() -> int:
                 )
 
     est_token_counts.sort()
+    source_model_counts: dict[str, int] = {}
+    for rows in grouped_rows.values():
+        meta = rows[0].get("metadata") or {}
+        src_model = str(meta.get("source_model") or meta.get("kind") or "unknown")
+        source_model_counts[src_model] = source_model_counts.get(src_model, 0) + 1
+    source_model_counts = dict(sorted(source_model_counts.items(), key=lambda kv: (-kv[1], kv[0])))
+
     rejected_by_reason: dict[str, int] = {}
     for r in rejected:
         key = str(r.get("reason", "unknown")).split(" (")[0]
@@ -647,6 +677,7 @@ def main() -> int:
             "parse_errors": len(parse_errors),
             "total_tool_calls": total_tool_calls,
         },
+        "source_model_counts": source_model_counts,
         "rejected_by_reason": rejected_by_reason,
         "estimated_tokens": {
             "min": est_token_counts[0],
@@ -674,6 +705,7 @@ def main() -> int:
         f"     tool calls validated: {total_tool_calls} | filtered/rejected raw: {len(rejected)} "
         f"(breakdown: {rejected_by_reason})"
     )
+    print(f"     source models (unique groups): {source_model_counts}")
     print(f"     emitted train/val validation errors: {len(emitted_errors)} (must be 0)")
     print(
         f"     est tokens: min={report['estimated_tokens']['min']} "

@@ -550,7 +550,18 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--batch-size", type=int, default=1)
     parser.add_argument("--grad-accum", type=int, default=8)
     parser.add_argument("--lr", type=float, default=1e-4)
+    parser.add_argument(
+        "--optim",
+        default="paged_adamw_8bit",
+        help="Optimizer name for trl_peft TrainingArguments (default: paged_adamw_8bit; use adamw_torch_fused on G4/Blackwell).",
+    )
     parser.add_argument("--warmup-ratio", type=float, default=0.05)
+    parser.add_argument("--eval-steps", type=int, default=25, help="Run validation every N optimizer steps.")
+    parser.add_argument(
+        "--save-best-lora",
+        action="store_true",
+        help="Track eval_loss on trl_peft and export the lowest eval_loss LoRA checkpoint if strictly better than final.",
+    )
     parser.add_argument("--seed", type=int, default=3407)
     parser.add_argument("--gguf-quant", default="q4_k_m")
     parser.add_argument("--skip-gguf", action="store_true", help="Push LoRA adapter only (skip GGUF export).")
@@ -617,6 +628,15 @@ def main() -> int:
         print(
             f"[FAIL] preset={args.model_preset} uses native BF16 LoRA (fits 40GB A100 directly); "
             "omit --load-in-4bit to preserve sparse MoE routing stability.",
+            file=sys.stderr,
+        )
+        return 1
+
+    if backend == "trl_peft" and args.load_in_4bit and not args.skip_gguf and not export_lora_gguf:
+        print(
+            "[FAIL] In-place `merge_and_unload()` on a 4-bit NF4 model OOMs 40GB GPUs and degrades weights. "
+            "Use the default standalone `--lora` GGUF export (`--export-lora-gguf` or omit `--export-merged-gguf`), "
+            "then run `scripts/06_merge_and_quantize_gguf.py` on CPU for exact BF16 merge -> Q8_0/Q6_K.",
             file=sys.stderr,
         )
         return 1
@@ -700,6 +720,7 @@ def main() -> int:
                 AutoTokenizer,
                 BitsAndBytesConfig,
                 Trainer,
+                TrainerCallback,
                 TrainingArguments,
             )
 
@@ -872,6 +893,7 @@ def main() -> int:
         output_dir = Path(f"/tmp/{args.model_preset}_sft_out")
         output_dir.mkdir(parents=True, exist_ok=True)
 
+        best_lora_cb = None
         if backend == "trl_peft":
             train_tok = tokenize_and_mask_rows(
                 train_text_rows,
@@ -908,7 +930,7 @@ def main() -> int:
                 learning_rate=args.lr,
                 warmup_steps=args.warmup_ratio,
                 lr_scheduler_type="cosine",
-                optim="paged_adamw_8bit",
+                optim=args.optim,
                 weight_decay=0.01,
                 max_grad_norm=1.0,
                 bf16=bf16_supported,
@@ -917,7 +939,7 @@ def main() -> int:
                 gradient_checkpointing_kwargs={"use_reentrant": False},
                 logging_steps=5,
                 eval_strategy="steps" if val_ds is not None else "no",
-                eval_steps=25 if val_ds is not None else None,
+                eval_steps=args.eval_steps if val_ds is not None else None,
                 prediction_loss_only=True,
                 save_strategy="no",
                 report_to="none",
@@ -982,11 +1004,43 @@ def main() -> int:
 
                     return (loss, {"loss": loss}) if return_outputs else loss
 
+            callbacks = []
+            if args.save_best_lora and val_ds is not None:
+                best_lora_dir = output_dir / "best_lora_adapter"
+
+                class BestLoraCheckpointCallback(TrainerCallback):
+                    """Save lightweight LoRA adapter (~390 MiB) whenever eval_loss improves."""
+
+                    def __init__(self, target_dir: Path):
+                        self.target_dir = target_dir
+                        self.best_eval_loss: float | None = None
+                        self.best_eval_step: int | None = None
+
+                    def on_evaluate(self, cb_args, state, control, model=None, metrics=None, **kwargs):
+                        eval_loss = (metrics or {}).get("eval_loss")
+                        if eval_loss is None or model is None:
+                            return
+                        val = float(eval_loss)
+                        if self.best_eval_loss is None or val < self.best_eval_loss:
+                            self.best_eval_loss = val
+                            self.best_eval_step = int(state.global_step)
+                            self.target_dir.mkdir(parents=True, exist_ok=True)
+                            model.save_pretrained(str(self.target_dir))
+                            print(
+                                f"[best-lora] step={self.best_eval_step} eval_loss={self.best_eval_loss:.4f} "
+                                f"-> saved {self.target_dir}",
+                                flush=True,
+                            )
+
+                best_lora_cb = BestLoraCheckpointCallback(best_lora_dir)
+                callbacks.append(best_lora_cb)
+
             trainer = ChunkedLossTrainer(
                 model=model,
                 args=train_args,
                 train_dataset=train_ds,
                 eval_dataset=val_ds,
+                callbacks=callbacks,
                 data_collator=DataCollatorForSeq2Seq(
                     tokenizer=tokenizer,
                     padding=True,
@@ -1017,7 +1071,7 @@ def main() -> int:
                 packing=False,
                 logging_steps=5,
                 eval_strategy="steps" if val_ds is not None else "no",
-                eval_steps=25 if val_ds is not None else None,
+                eval_steps=args.eval_steps if val_ds is not None else None,
                 save_strategy="no",
                 report_to="none",
                 seed=args.seed,
@@ -1071,7 +1125,7 @@ def main() -> int:
                 pos = idx + len(bad_ids)
 
         # 8. Train
-        print("[train] Starting BF16 LoRA fine-tuning ...", flush=True)
+        print(f"[train] Starting {mode_label} fine-tuning ...", flush=True)
         train_result = trainer.train()
         eval_metrics = trainer.evaluate() if val_ds is not None else {}
         peak_vram_gib = torch.cuda.max_memory_allocated() / (1024**3) if torch.cuda.is_available() else 0.0
@@ -1087,6 +1141,35 @@ def main() -> int:
         model.save_pretrained(str(local_lora_dir))
         tokenizer.save_pretrained(str(local_lora_dir))
         (local_lora_dir / "chat_template.jinja").write_text(chat_tpl, encoding="utf-8")
+
+        final_eval_loss = (
+            float(eval_metrics["eval_loss"])
+            if isinstance(eval_metrics, dict) and eval_metrics.get("eval_loss") is not None
+            else None
+        )
+        best_eval_loss = best_lora_cb.best_eval_loss if best_lora_cb is not None else final_eval_loss
+        best_eval_step = (
+            best_lora_cb.best_eval_step
+            if best_lora_cb is not None
+            else (int(train_result.global_step) if final_eval_loss is not None else None)
+        )
+        exported_checkpoint = "final"
+        export_lora_dir = local_lora_dir
+        if (
+            best_lora_cb is not None
+            and best_lora_cb.best_eval_loss is not None
+            and (final_eval_loss is None or best_lora_cb.best_eval_loss < final_eval_loss)
+            and (best_lora_cb.target_dir / "adapter_model.safetensors").exists()
+        ):
+            exported_checkpoint = "best"
+            export_lora_dir = best_lora_cb.target_dir
+            tokenizer.save_pretrained(str(export_lora_dir))
+            (export_lora_dir / "chat_template.jinja").write_text(chat_tpl, encoding="utf-8")
+            print(
+                f"[best-lora] Exporting best checkpoint from step {best_eval_step} "
+                f"(best_eval_loss={best_eval_loss:.4f} < final_eval_loss={final_eval_loss})",
+                flush=True,
+            )
 
         summary = {
             "model_preset": args.model_preset,
@@ -1111,6 +1194,9 @@ def main() -> int:
                 "batch_size": args.batch_size,
                 "grad_accum": args.grad_accum,
                 "lr": args.lr,
+                "optim": args.optim,
+                "eval_steps": args.eval_steps,
+                "save_best_lora": bool(args.save_best_lora),
                 "seed": args.seed,
                 "instruction_part": instruction_part,
                 "extra_instruction_parts": extra_instruction_parts,
@@ -1122,18 +1208,22 @@ def main() -> int:
                 "train_loss": float(train_result.training_loss),
                 "global_step": int(train_result.global_step),
                 "eval": eval_metrics,
+                "final_eval_loss": final_eval_loss,
+                "best_eval_loss": best_eval_loss,
+                "best_eval_step": best_eval_step,
+                "exported_checkpoint": exported_checkpoint,
                 "train_minutes": round(elapsed_train_s / 60.0, 2),
             },
         }
-        summary_path = local_lora_dir / "training_summary.json"
+        summary_path = export_lora_dir / "training_summary.json"
         summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
-        print(f"[push] Uploading LoRA safetensors adapter -> {args.lora_repo} ...", flush=True)
+        print(f"[push] Uploading LoRA safetensors adapter ({exported_checkpoint}) -> {args.lora_repo} ...", flush=True)
         api.upload_folder(
-            folder_path=str(local_lora_dir),
+            folder_path=str(export_lora_dir),
             repo_id=args.lora_repo,
             repo_type="model",
-            commit_message=f"Upload {base_model} {args.harness} BF16 LoRA adapter",
+            commit_message=f"Upload {base_model} {args.harness} {mode_label} adapter ({exported_checkpoint})",
         )
         print(f"[ok] LoRA pushed: https://huggingface.co/{args.lora_repo}", flush=True)
 
@@ -1146,12 +1236,12 @@ def main() -> int:
                     flush=True,
                 )
                 export_lora_gguf_via_llamacpp(
-                    lora_dir=local_lora_dir,
+                    lora_dir=export_lora_dir,
                     base_model=base_model,
                     gguf_repo=args.gguf_repo,
                     model_prefix=model_prefix,
                     api=api,
-                    chat_tpl_path=local_lora_dir / "chat_template.jinja",
+                    chat_tpl_path=export_lora_dir / "chat_template.jinja",
                     summary_path=summary_path,
                     work_dir=output_dir,
                     hf_token=hf_token,

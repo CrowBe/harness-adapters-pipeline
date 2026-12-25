@@ -139,6 +139,24 @@ After the pending Mac Studio `gBench` comparison, evaluate base Gemma and the ex
 
 ---
 
+## 2026-12-22 — `Muse-Glimmer-1.5-30B` `v2` (`r02`) Prep: Multi-Teacher Dataset, Trainer Safeguards & Streaming CPU Merge
+- **Pipeline upgrades (zero GPU spend):**
+  - Added size-aware deterministic multi-repo sampling (`--max-hf-file-kb`, `--hf-sample-seed`, `source_model_counts`) in `harness_tuning/hf_sources.py` and `scripts/01_prepare_dataset.py`.
+  - Added `--eval-steps`, `--save-best-lora` (`BestLoraCheckpointCallback` exporting the strictly lowest `eval_loss` LoRA checkpoint), dynamic `mode_label` logging/commits, and a fail-fast guard blocking 4-bit QLoRA in-place `merge_and_unload()` in `scripts/03_train_unsloth_colab.py`.
+  - Added `scripts/06_merge_and_quantize_gguf.py` for zero-GPU streaming BF16 CPU shard merging (`<10 GiB` peak RAM, hardlinks untouched shards, single-pass `convert_hf_to_gguf.py --outtype q8_0` or `llama-quantize` for k-quants, default work dir `outputs/gguf_merge`). Synthetic 2-shard self-test passed bit-for-bit (including metadata preservation and orphaned-key `ValueError` negative test).
+- **Gate 1 (Local, $0) — `data/processed/pi/muse-glimmer-1.5-30b-v2` → private `CrowBe/muse-glimmer-1.5-30b-pi-v2-sft`:**
+  - `1,316` input files (`harness-hub` manifest + `550` sampled `<=38 KiB` each from `Ox-Alpha`/`DeepSeek-v4-Pro` + `26` `<=38 KiB` from `GLM-5.2` + seed, `seed=3407`, `--max-tokens 5400`).
+  - **`579` unique groups (`752` dual rows: `637` train / `115` val; `579` `high` + `173` `low`, `87` val groups, `4,202` validated tool calls).**
+  - Teacher mix (unique groups): **`stealth/ox-alpha: 315`**, **`deepseek/deepseek-v4-pro: 237`**, **`z-ai/glm-5.2: 19`**, **`seed: 8`**.
+  - Quality: `0` parse errors, `0` emitted validation errors, only `4` quarantined malformed raw traces (`0.3%`), `est_tokens` min `1,457` / median `4,171` / max `5,388`.
+- **Gate 2 (Colab Free CPU, 0 GPU credits, session `run-e5b573`, exit `0`):**
+  - `transformers 5.24.1 -> >=5.27.0`, `model_type=muse_glimmer`, `vocab_size=202048`, HF auth verified (`user=CrowBe`).
+  - All `752/752` rows validated with **`parity_mismatches=0`**, **`0` leaked `<tool_output` tokens**, real token lengths **`min=1,317` / `p50=4,312` / `p95=5,641` / `max=6,647`** (`4` rows > `6144`, `0.53%`).
+  - Synthetic LoRA→F16 GGUF check passed (`muse_glimmer-synthetic-lora-F16.gguf`, `3.85 MiB`, `16` tensors); `0` active Colab sessions remaining.
+- **Next:** Colab `G4` / `A100 --high-mem` / `A100` returned sustained HTTP `503 Service Unavailable` (`0` CU spent, `541.23` CU untouched), so `r02` trained natively on Niki's Mac Studio (M1 Max 64 GB) via `scripts/03_train_mlx_studio.py` at `$0` CU.
+
+---
+
 ## 2026-12-23 — Paired Mac Studio `gBench` Evaluation: `Gemma-4-26B-A4B-it` (`pi-r01`)
 - **Setup (strictly apples-to-apples):**
   - Host: Niki's Mac Studio (M1 Max 64 GB, `http://169.254.188.150:8000/v1`), `/Users/niki/Repos/llama.cpp/build/bin/llama-server` (`1.2.0-dev`, commit `927f2a2`), identical flags: `--host 0.0.0.0 --port 8000 -c 32768 -ngl 999 -fa on --jinja --temp 1.0 --top-p 0.95 --top-k 64`.
@@ -157,6 +175,23 @@ After the pending Mac Studio `gBench` comparison, evaluate base Gemma and the ex
 
 ---
 
+## 2026-12-25 — `Muse-Glimmer-1.5-30B` `v2` (`r02`) MLX Training Completion, `gBench` (`PUBLISH`) & Public HF Release
+- **Training (`scripts/03_train_mlx_studio.py` on M1 Max 64 GB, `$0` CU):**
+  - Attempt 1 (2026-12-24): Completed steps `1–26/40`, evaluated step 20 (**`val_loss=0.2917`**, saving BF16 PEFT checkpoint `best_lora_adapter`), then hit macOS `kIOGPUCommandBufferCallbackErrorImpactingInteractivity` at step `27/40` when the display woke.
+  - Hardening & Resume (2026-12-25): Added bidirectional PEFT resume (`--resume-from` / `--resume-step`), rolling checkpoints every `5` steps (`--save-steps 5`), Metal watchdog retry/backoff (`--metal-retries 5`), `MLX_MAX_OPS_PER_BUFFER=10`, `caffeinate -ims`, and `scripts/watchdog_mlx_studio.py` monitoring. Resumed cleanly from step 20 (`steps 21→40`, `320` unique multi-teacher rows total, `grad_accum=8`, `r=16`, `alpha=32`, `seq=6144`, `lr=2e-5` cosine, `seed=3407`).
+  - **Final metrics:** Completed `40/40` steps in `441.94 min` (`7.37 hr` resumed leg; `peak_mem=29.60 GiB`, `0` Metal warnings). Step `20` `val_loss=0.2917` → Step `40` **`val_loss=0.2890`** (`0.28897`, exported `final`; avg resumed `train_loss=0.2957`, step 40 `loss=0.2768`).
+  - Exported standalone F16 `--lora` GGUF (`Muse-Glimmer-1.5-30B-pi-lora-F16.gguf`, `199.93 MiB`) and published both repos publicly on HF Hub (`scripts/05_prepare_hf_release.py --upload --make-public`):
+    - LoRA: `https://huggingface.co/CrowBe/Muse-Glimmer-1.5-30B-pi-v2-lora` (`private=False`)
+    - GGUF (`--lora`): `https://huggingface.co/CrowBe/Muse-Glimmer-1.5-30B-pi-v2-GGUF` (`private=False`)
+- **Mac Studio Apples-to-Apples `llama-server` `gBench` Evaluation (`http://169.254.188.150:8000/v1`, QAD `INT4-Q4_K` + `r02` `--lora` `scale=1.0` + DFlash-2 + `mmproj`, `--skip-campaign --thinking --max-output-tokens 8192 --eval-limit 25`):**
+  - Run summary: `results/pi/muse-glimmer-1.5-30b/adapted_20261225T104615Z.json`
+  - **`golden_set`:** **`13/13` passed (`0` failures!)** (`2` harness timeouts, `1` audio N/A — fixes both base failures `code_canonical` & `template_tool_response_twin`, matching `r01 s=1.0`).
+  - **`gorilla_apibench`:** **`66.67%`** 0-shot headline (**`16/25` correct**, `0` failed, `0%` think-trap, `17.0 tok/s`, **`49.8 min` / `-19.8%` wall time**, avg **`1,923` completion tok / `-29.5%`** vs base `2,726` tok & `62.1 min`) — full recovery of base API accuracy with zero memorization regression!
+  - **`t_eval`:** **`86.49%` EN (+3.68 pts vs base, new best!) / `77.29%` ZH (+6.23 pts vs base!)** (**`21/25` correct**, `0` errors, `0%` think-trap, **`24.2 tok/s` (+25%)**, **`15.9 min` / `-46.8%` wall time**, avg **`376` completion tok / `-59.4%`** vs base `927` tok & `29.9 min`; EN dims: **`instruct 100.0`, `retrieve 100.0` (+25), `understand 100.0` (+25), `review 100.0`, `plan 80.59` (`plan_json` 100%), `reason 38.32`**).
+  - **Publish Gate (`results/pi/muse-glimmer-1.5-30b/comparison.md`):** **`PUBLISH`** — model cards uploaded and both HF repos switched public.
+
+---
+
 ## Experiment Table (Template for Upcoming Runs)
 
 | Run ID | Date | Base Model | Harness | Dataset Version / Size | LoRA Config | Colab GPU / Run Time | Train / Val Loss | `golden_set` | `mcp_atlas` | `gorilla_apibench` | `t_eval` | `terminal_bench` | Agentic tok/s | Decision |
@@ -171,4 +206,5 @@ After the pending Mac Studio `gBench` comparison, evaluate base Gemma and the ex
 | `qwen4-pi-think-r01` | TBD | `Qwen4-35B-A3B` | `pi` | `v1-dual` (204 train / 37 val; 192 think + 49 no-think) | `bf16` TRL/PEFT `gguf_lora`, `r=32`, `a=64`, `seq=8192` | H200 141GB (TBD min) | TBD / TBD | TBD | TBD | TBD | TBD | TBD | TBD | Gate 1 & 2 passed; awaiting H200 Gate 3 |
 | `muse-glimmer-1.5-base` | 2026-12-21 | `Muse-Glimmer-1.5-30B` | `pi` | N/A (`llama-server` QAD `INT4-Q4_K` + DFlash-2, `--eval-limit 25`) | Base | N/A | N/A | `11/13` (`2` fail, `2` TO) | N/A (Docker off) | `66.67%` (16/25) | `82.81%` EN / `71.06%` ZH (19/25) | N/A (Docker off) | `20.5` / `19.3` tok/s | `llama-server` baseline |
 | `muse-glimmer-1.5-pi-r01` | 2026-12-21 | `Muse-Glimmer-1.5-30B` | `pi` | `v1-dual` (180 train / 33 val; 169 `high` + 44 `low`) | `4-bit QLoRA`, `r=16`, `a=32`, `seq=6144`, standalone F16 `--lora` (`199.9 MiB`, `scale=1.0`) | A100 40GB (94.7 min; peak 35.1 GiB) | `0.3034` / `0.3125` | `13/13` (`0` fail, `2` TO) | N/A (Docker off) | `50.00%` (15/25; `-34%` len) | `72.36%` EN / `79.77%` ZH (18/25, 1 err; `-51%` len) | N/A (Docker off) | `17.3` / `26.4` tok/s | `REVIEW_BEFORE_PUBLISH` |
-| `muse-glimmer-1.5-pi-r01-s06` | 2026-12-21 | `Muse-Glimmer-1.5-30B` | `pi` | `v1-dual` (same adapter, `--lora-scaled :0.6`) | Same F16 `--lora` (`scale=0.6`) | N/A (eval only) | `0.3034` / `0.3125` | `10/12` (`2` fail, `3` TO) | N/A (Docker off) | `33.33%` (13/25; `-16%` len) | **`85.53%` EN / `79.93%` ZH** (`21/25`; `-26%` len) | N/A (Docker off) | `18.0` / `18.8` tok/s | `REVIEW_BEFORE_PUBLISH` (best T-Eval) |
+| `muse-glimmer-1.5-pi-r01-s06` | 2026-12-21 | `Muse-Glimmer-1.5-30B` | `pi` | `v1-dual` (same adapter, `--lora-scaled :0.6`) | Same F16 `--lora` (`scale=0.6`) | N/A (eval only) | `0.3034` / `0.3125` | `10/12` (`2` fail, `3` TO) | N/A (Docker off) | `33.33%` (13/25; `-16%` len) | **`85.53%` EN / `79.93%` ZH** (`21/25`; `-26%` len) | N/A (Docker off) | `18.0` / `18.8` tok/s | `REVIEW_BEFORE_PUBLISH` (best r01 T-Eval) |
+| `muse-glimmer-1.5-pi-r02` | 2026-12-25 | `Muse-Glimmer-1.5-30B` | `pi` | `v2-dual` (`320/637` train / `115` val; 579 groups: Ox-Alpha 315, DeepSeek 237, GLM-5.2 19, seed 8) | MLX 4-bit QLoRA, `r=16`, `a=32`, `seq=6144`, `lr=2e-5`, 40 steps, standalone F16 `--lora` (`199.9 MiB`, `scale=1.0`) | M1 Max 64 GB (`$0` CU; peak 29.6 GiB) | `0.2957` / **`0.2890`** | **`13/13`** (`0` fail, `2` TO) | N/A (Docker off) | **`66.67%`** (`16/25`; `-30%` tok, `-20%` time) | **`86.49%` EN / `77.29%` ZH** (`21/25`, `0` err; `-59%` tok, `-47%` time) | N/A (Docker off) | `17.0` / **`24.2`** tok/s | **`PUBLISHED`** (public HF) |

@@ -1,0 +1,14 @@
+Pillar,Model,Format,Eval Suite,Subcategory,Thinking,Questions,Effective N,Correct,Accuracy (%),Headline Metrics,Status,Duration (s)
+TOOL USE & AGENTIC WORKFLOWS,Muse-Glimmer-1.5-30B-pi-v2-GGUF,remote-endpoint,GORILLA_APIBENCH,OVERALL,Yes,25,25,-,66.67,,success,2987.67
+TOOL USE & AGENTIC WORKFLOWS,Muse-Glimmer-1.5-30B-pi-v2-GGUF,remote-endpoint,GORILLA_APIBENCH,huggingface/0_shot,Yes,2,2,1,50.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Muse-Glimmer-1.5-30B-pi-v2-GGUF,remote-endpoint,GORILLA_APIBENCH,huggingface/bm25,Yes,2,2,0,0.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Muse-Glimmer-1.5-30B-pi-v2-GGUF,remote-endpoint,GORILLA_APIBENCH,huggingface/gpt_index,Yes,2,2,1,50.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Muse-Glimmer-1.5-30B-pi-v2-GGUF,remote-endpoint,GORILLA_APIBENCH,huggingface/oracle,Yes,2,2,2,100.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Muse-Glimmer-1.5-30B-pi-v2-GGUF,remote-endpoint,GORILLA_APIBENCH,tensorflowhub/0_shot,Yes,2,2,1,50.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Muse-Glimmer-1.5-30B-pi-v2-GGUF,remote-endpoint,GORILLA_APIBENCH,tensorflowhub/bm25,Yes,3,3,2,66.67,,success,
+TOOL USE & AGENTIC WORKFLOWS,Muse-Glimmer-1.5-30B-pi-v2-GGUF,remote-endpoint,GORILLA_APIBENCH,tensorflowhub/gpt_index,Yes,2,2,1,50.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Muse-Glimmer-1.5-30B-pi-v2-GGUF,remote-endpoint,GORILLA_APIBENCH,tensorflowhub/oracle,Yes,2,2,2,100.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Muse-Glimmer-1.5-30B-pi-v2-GGUF,remote-endpoint,GORILLA_APIBENCH,torchhub/0_shot,Yes,2,2,2,100.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Muse-Glimmer-1.5-30B-pi-v2-GGUF,remote-endpoint,GORILLA_APIBENCH,torchhub/bm25,Yes,2,2,1,50.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Muse-Glimmer-1.5-30B-pi-v2-GGUF,remote-endpoint,GORILLA_APIBENCH,torchhub/gpt_index,Yes,2,2,1,50.00,,success,
+TOOL USE & AGENTIC WORKFLOWS,Muse-Glimmer-1.5-30B-pi-v2-GGUF,remote-endpoint,GORILLA_APIBENCH,torchhub/oracle,Yes,2,2,2,100.00,,success,

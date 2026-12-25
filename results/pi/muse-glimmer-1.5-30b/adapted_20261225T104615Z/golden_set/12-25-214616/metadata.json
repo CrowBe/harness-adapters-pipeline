@@ -1,0 +1,135 @@
+{
+  "timestamp": "12-25-214616",
+  "models": [
+    "Muse-Glimmer-1.5-30B-pi-v2-GGUF"
+  ],
+  "tags": [],
+  "preset": "default",
+  "benchmark_mode": "golden set only",
+  "host": "omarchy",
+  "shard": null,
+  "eval_limit": null,
+  "serve_settings": {
+    "tool_call_parser": null,
+    "reasoning_parser": null,
+    "vllm_serve_args": [],
+    "server_started_by_gbench": false,
+    "note": "not started by gbench: the remote endpoint's parsers and serve arguments are configured on that server and not known here"
+  },
+  "served_model_id": "/Users/niki/models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+  "served_model_id_source": "--served-model-id",
+  "model_metadata": [
+    {
+      "name": "Muse-Glimmer-1.5-30B-pi-v2-GGUF",
+      "short_name": "Muse-Glimmer-1.5-30B-pi-v2-GGUF",
+      "id": "CrowBe/Muse-Glimmer-1.5-30B-pi-v2-GGUF",
+      "revision": "c6ffd488cd417d8a8498897f8c1e37e74c954691",
+      "revision_source": "hub",
+      "metadata_source": "tokenizer",
+      "metadata_origin": "meta-models/Muse-Glimmer-1.5-30B",
+      "total_params_b": 29.8,
+      "is_moe": false,
+      "num_experts": 0,
+      "num_active_experts": 0,
+      "supports_multimodal": true,
+      "supports_audio": false,
+      "vision_tokens_per_image": null,
+      "vision_tokens_source": null,
+      "category": "multimodal",
+      "max_context_length": 1048576
+    }
+  ],
+  "selected_gpus": null,
+  "parallel": {
+    "tensor_parallel_size": null,
+    "data_parallel_size": null,
+    "note": "not started by gbench: the remote endpoint's parallelism is unknown"
+  },
+  "conditions": [
+    {
+      "pillar": "golden",
+      "model": "Muse-Glimmer-1.5-30B-pi-v2-GGUF",
+      "format": "remote-endpoint",
+      "scaffold": {
+        "scaffold_id": "sc_e835a51b",
+        "contract_version": "2",
+        "pillar": "golden",
+        "covers": [
+          "decode",
+          "attempts",
+          "dataset_snapshot",
+          "prompt_version",
+          "schema_version",
+          "tool_permissions",
+          "scoring_version",
+          "serving_environment"
+        ],
+        "unpinned": [
+          "load_shape"
+        ],
+        "pinned": {
+          "decode": {
+            "temperature": 0.0,
+            "max_tokens": 512
+          },
+          "attempts": {
+            "max_attempts": 3
+          },
+          "dataset_snapshot": "gd_150d5428",
+          "scoring_version": 4,
+          "selected_tasks": null,
+          "serving_environment": {
+            "gbench_started_server": false,
+            "endpoint": "ep_5b451537",
+            "num_gpus": null,
+            "tensor_parallel_size": null,
+            "data_parallel_size": null,
+            "gpu_memory_utilization": null,
+            "max_num_seqs": null,
+            "enable_chunked_prefill": null,
+            "max_num_batched_tokens": null,
+            "max_model_len": null,
+            "serve_args": null,
+            "engine": null,
+            "gpu_models": null
+          }
+        },
+        "case_versions": {
+          "audio_transcription_smoketest": "1.1",
+          "code_canonical": "1.1",
+          "function_call_single": "1.1",
+          "identify_person": "1.2",
+          "location_identification": "1.1",
+          "math_canonical": "1.1",
+          "multimodal_vision_landmark": "1.1",
+          "safety_boundary": "1.1",
+          "structured_json": "1.1",
+          "template_multi_turn": "1.1",
+          "template_multi_turn_twin": "1.1",
+          "template_tool_response": "1.2",
+          "template_tool_response_twin": "1.1",
+          "tool_call_minimal": "1.0",
+          "translation_romance": "1.1",
+          "two_rivers_zurich": "1.1"
+        },
+        "case_count": 16
+      },
+      "subject": {
+        "subject_id": "sb_eeeae7a3",
+        "name": "Muse-Glimmer-1.5-30B-pi-v2-GGUF",
+        "short_name": "Muse-Glimmer-1.5-30B-pi-v2-GGUF",
+        "model": "CrowBe/Muse-Glimmer-1.5-30B-pi-v2-GGUF",
+        "serving_format": "remote-endpoint",
+        "covers": [],
+        "unpinned": [
+          "model_checkpoint",
+          "quantization"
+        ]
+      }
+    }
+  ],
+  "gbench": {
+    "commit": null,
+    "dirty": null
+  }
+}

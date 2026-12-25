@@ -253,7 +253,9 @@ def render_model_card(
         )
     )
     used_4bit = bool(hp.get("load_in_4bit", lora_cfg.get("load_in_4bit", False)))
-    backend = lora_cfg.get("backend", "unsloth")
+    summary_backend = (training_summary or {}).get("backend")
+    is_mlx_studio = summary_backend == "mlx_lm_4bit_studio"
+    backend = "mlx" if is_mlx_studio else lora_cfg.get("backend", "unsloth")
     reasoning_mode = train_cfg.get("default_reasoning_mode") or harness_cfg["reasoning_policy"]["mode"]
     is_thinking_eval = reasoning_mode == "dual" or bool(harness_cfg["gbench"].get("thinking", False))
 
@@ -272,12 +274,16 @@ def render_model_card(
     extra_instr = hp.get("extra_instruction_parts", mask_cfg.get("extra_instruction_parts", []))
     inline_spans = hp.get("inline_masked_spans", mask_cfg.get("inline_masked_spans", []))
 
-    precision_label = "4-bit NF4 QLoRA (`bfloat16` compute)" if used_4bit else "Native `bfloat16` LoRA (`load_in_4bit: false`)"
-    training_badge_label = (
-        ("TRL_PEFT_QLoRA" if backend == "trl_peft" else "Unsloth_QLoRA")
-        if used_4bit
-        else ("TRL_PEFT_BF16" if backend == "trl_peft" else "Unsloth_BF16")
-    )
+    if is_mlx_studio:
+        precision_label = "4-bit MLX QLoRA (`bfloat16` PEFT LoRA export)"
+        training_badge_label = "MLX_4bit_QLoRA"
+    else:
+        precision_label = "4-bit NF4 QLoRA (`bfloat16` compute)" if used_4bit else "Native `bfloat16` LoRA (`load_in_4bit: false`)"
+        training_badge_label = (
+            ("TRL_PEFT_QLoRA" if backend == "trl_peft" else "Unsloth_QLoRA")
+            if used_4bit
+            else ("TRL_PEFT_BF16" if backend == "trl_peft" else "Unsloth_BF16")
+        )
     gguf_badge_label = "GGUF_LoRA_F16" if is_standalone_lora_gguf else f"GGUF_{quant}"
     gguf_companion_desc = (
         "Standalone F16 LoRA GGUF (`--lora`)"
@@ -289,11 +295,12 @@ def render_model_card(
         m = training_summary.get("metrics", {})
         eval_metrics = m.get("eval") or {}
         ds_counts = training_summary.get("dataset_counts") or {}
-        eval_str = (
-            f", eval loss: `{eval_metrics['eval_loss']:.4f}`"
-            if isinstance(eval_metrics.get("eval_loss"), (int, float))
-            else ""
+        eval_loss_val = (
+            m.get("final_eval_loss")
+            if isinstance(m.get("final_eval_loss"), (int, float))
+            else eval_metrics.get("eval_loss")
         )
+        eval_str = f", eval loss: `{eval_loss_val:.4f}`" if isinstance(eval_loss_val, (int, float)) else ""
         train_loss_val = m.get("train_loss")
         train_loss_str = f"{train_loss_val:.4f}" if isinstance(train_loss_val, (int, float)) else str(train_loss_val or "N/A")
         ds_line = (
@@ -301,12 +308,22 @@ def render_model_card(
             if "train" in ds_counts and "val" in ds_counts
             else ""
         )
+        if is_mlx_studio:
+            hw_line = (
+                f"- **Training Hardware:** Apple Silicon Mac Studio (M1 Max, 64 GiB unified RAM; "
+                f"MLX peak `{m.get('peak_mem_gib', 'N/A')} GiB`)\n"
+            )
+            step_desc = f"steps: `{m.get('global_step', 'N/A')}`, grad_accum: `{hp.get('grad_accum', 8)}`"
+        else:
+            hw_line = (
+                f"- **Training GPU:** {training_summary.get('gpu', 'NVIDIA A100')} "
+                f"({training_summary.get('vram_gib', 'N/A')} GiB)\n"
+            )
+            step_desc = f"epochs: `{epochs}`, steps: `{m.get('global_step', 'N/A')}`, runtime: `{m.get('train_minutes', 'N/A')} min`"
         train_metrics_block = (
-            f"- **Training GPU:** {training_summary.get('gpu', 'NVIDIA A100')} "
-            f"({training_summary.get('vram_gib', 'N/A')} GiB)\n"
+            f"{hw_line}"
             f"{ds_line}"
-            f"- **Final Loss:** train `{train_loss_str}`{eval_str} "
-            f"(epochs: `{epochs}`, steps: `{m.get('global_step', 'N/A')}`, runtime: `{m.get('train_minutes', 'N/A')} min`)\n"
+            f"- **Final Loss:** train `{train_loss_str}`{eval_str} ({step_desc})\n"
         )
     else:
         default_gpu = lora_cfg.get("recommended_gpu", "Google Colab NVIDIA A100")
@@ -316,7 +333,7 @@ def render_model_card(
         "harness-adapter",
         harness_name,
         "lora",
-        "trl" if backend == "trl_peft" else "unsloth",
+        "mlx" if is_mlx_studio else ("trl" if backend == "trl_peft" else "unsloth"),
         "peft",
         arch,
         "tool-calling",
@@ -346,7 +363,18 @@ def render_model_card(
 
     prep_extra = " --reasoning-mode dual" if reasoning_mode == "dual" else ""
     smoke_extra = " --verify-lora-gguf" if template_style == "muse_glimmer" else ""
-    if template_style == "qwen4":
+    if is_mlx_studio:
+        train_cmd = (
+            f"MLX_MAX_OPS_PER_BUFFER=10 python scripts/03_train_mlx_studio.py \\\n"
+            f"  --dataset-repo {dataset_repo} \\\n"
+            f"  --lora-repo {lora_repo} \\\n"
+            f"  --gguf-repo {gguf_repo} \\\n"
+            f"  --max-seq-length {max_seq_len} \\\n"
+            f"  --lora-r {lora_r} --lora-alpha {lora_alpha} \\\n"
+            f"  --max-steps {hp.get('max_steps', 40)} --grad-accum {hp.get('grad_accum', 8)} \\\n"
+            f"  --lr {lr} --eval-steps {hp.get('eval_steps', 20)} --save-best-lora"
+        )
+    elif template_style == "qwen4":
         train_cmd = (
             f"uv run python scripts/03_train_qwen4_h200.py \\\n"
             f"  --dataset-repo {dataset_repo} \\\n"
@@ -420,7 +448,7 @@ Evaluated locally with identical prompts, sampling parameters, and `gBench` suit
 - **LoRA Config:** `r={lora_r}`, `lora_alpha={lora_alpha}`, `lora_dropout={lora_dropout}`, `target_modules={target_modules!r}`
 - **Loss Masking:** Response-only (`instruction_part={mask_cfg["instruction_part"]!r}`, `extra_instruction_parts={extra_instr!r}`, `response_part={mask_cfg["response_part"]!r}`, `inline_masked_spans={inline_spans!r}`)
 - **Chat Template:** Preserves native `{template_style}` `chat_template.jinja`
-- **Optimizer / Schedule:** `{train_cfg["optim"]}`, `lr={lr}`, `{train_cfg["lr_scheduler_type"]}`, `max_seq_length={max_seq_len}`
+- **Optimizer / Schedule:** `{"AdamW (MLX)" if is_mlx_studio else train_cfg["optim"]}`, `lr={lr}`, `{train_cfg["lr_scheduler_type"]}`, `max_seq_length={max_seq_len}`
 - **Generated:** `{generated_date}`
 
 <details>
