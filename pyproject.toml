@@ -13,7 +13,7 @@ dependencies = [
 
 [project.optional-dependencies]
 tokenizer = [
-    "transformers>=4.51.0",
+    "transformers>=5.25.0",
     "tokenizers>=0.21.0",
 ]
 dev = [
