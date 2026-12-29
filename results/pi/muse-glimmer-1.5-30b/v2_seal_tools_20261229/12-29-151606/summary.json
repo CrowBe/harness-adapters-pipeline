@@ -1,0 +1,183 @@
+{
+  "timestamp": "12-29-151606",
+  "results_dir": "/home/crowbe/Development/harness-tuning/results/pi/muse-glimmer-1.5-30b/v2_seal_tools_20261229/12-29-151606",
+  "total_configurations": 1,
+  "successful_configurations": 1,
+  "failed_configurations": 0,
+  "models": [
+    {
+      "eval_limit_plan": {
+        "limit": 25,
+        "samples": 25,
+        "per_setting": null,
+        "attempts_per_sample": 1,
+        "generations": 25
+      },
+      "benchmark_type": "eval",
+      "eval_name": "seal_tools",
+      "model_name": "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+      "thinking": true,
+      "total_questions": 25,
+      "correct_answers": 16,
+      "failed_requests": 0,
+      "empty_responses": 0,
+      "truncated_responses": 0,
+      "non_convergent_responses": 0,
+      "genuinely_truncated": 0,
+      "max_tokens_sent": null,
+      "over_context_prompts": 0,
+      "timed_out_requests": 0,
+      "looping_responses": 0,
+      "discarded_outputs": 0,
+      "answer_in_thinking": 0,
+      "answer_in_thinking_of": 25,
+      "answer_in_thinking_rate": 0.0,
+      "request_timeout_s": 33968,
+      "decode_tok_s": {
+        "observed_median": 18.6,
+        "assumed_floor": 8.0
+      },
+      "tool_rounds": null,
+      "scoring_mode": "deterministic",
+      "judge_failures": 0,
+      "judge_outages": 0,
+      "judge_outage_rate": 0.0,
+      "scoring_excluded": 0,
+      "response_health": {
+        "ok": 25
+      },
+      "attempts": null,
+      "accuracy": 90.76,
+      "category_accuracy": {
+        "in-domain": {
+          "correct": 6,
+          "total": 12,
+          "accuracy": 50.0
+        },
+        "out-domain": {
+          "correct": 10,
+          "total": 13,
+          "accuracy": 76.92
+        }
+      },
+      "status": "success",
+      "status_reason": null,
+      "duration_s": 2332.92,
+      "gemini_cascade": [
+        "gemini-3.8-flash",
+        "gemini-3.7-flash",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash",
+        "gemini-3.1-pro-preview"
+      ],
+      "gemini_cascade_source": "default",
+      "decoding_penalties": null,
+      "temperature": 1.0,
+      "temperature_source": "thinking",
+      "official_sampling": {
+        "reference": "fairyshine/Seal-Tools@ce753ecd60ed LLM_Evaluation/src/llm_tools/llms/ChatGPT.py (model and messages only)",
+        "temperature": null,
+        "send_temperature": false,
+        "params": {},
+        "temperature_source": "thinking",
+        "temperature_matches_official": false,
+        "send_max_tokens": false,
+        "max_tokens": "not sent (server default: rest of the context window)"
+      },
+      "max_output_tokens_note": "not sent: the official harness sends no max_tokens, so the server's default applies (the room left in the context window); --max-output-tokens 8192 not applied",
+      "exact_match_rate": 64.0,
+      "format_accuracy": 100.0,
+      "tool_precision": 95.65,
+      "tool_recall": 95.65,
+      "tool_f1": 95.65,
+      "parameter_precision": 93.1,
+      "parameter_recall": 88.52,
+      "parameter_f1": 90.76,
+      "per_domain": {
+        "in-domain": {
+          "format_accuracy": 100.0,
+          "tool_precision": 90.32,
+          "tool_recall": 90.32,
+          "tool_f1": 90.32,
+          "parameter_precision": 87.5,
+          "parameter_recall": 83.05,
+          "parameter_f1": 85.22
+        },
+        "out-domain": {
+          "format_accuracy": 100.0,
+          "tool_precision": 100.0,
+          "tool_recall": 100.0,
+          "tool_f1": 100.0,
+          "parameter_precision": 98.33,
+          "parameter_recall": 93.65,
+          "parameter_f1": 95.93
+        }
+      },
+      "metric": "Parameter F1 pooled over the test set (Seal-Tools calculate_score_ToolLearning F1_param); format_accuracy (AMOUNT), tool P/R/F1, parameter P/R and per_domain also reported",
+      "dataset_revision": "casey-martin/Seal-Tools@d0fe2245740d01a22b8fdd22ec1f49e48fcb1fbf",
+      "leaderboard_comparable": false,
+      "leaderboard_comparable_reason": "--eval-limit 25 (Seal-Tools scores all 1354 test rows); temperature 1.0 set by thinking (upstream sends none)",
+      "model_short": "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+      "format": "remote-endpoint",
+      "served_model_id": "/Users/niki/models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+      "served_model_id_source": "matches '/Users/niki/models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf'",
+      "canonical_sync": {
+        "status": "reconciled",
+        "synced": "2026-10-09",
+        "upstream": "github.com/fairyshine/Seal-Tools",
+        "revision": "ce753ecd60ed08dd376984035de531ab8421f1c6",
+        "dataset": "casey-martin/Seal-Tools test@d0fe2245740d01a22b8fdd22ec1f49e48fcb1fbf (1354 rows = dataset_for_finetune test_in_domain + test_out_domain)",
+        "method": "ToolLearning_eval: row prompt as one user message; no sampling field sent, as LLM_Evaluation/src/llm_tools/llms/ChatGPT.py (model + messages; OfficialSampling send_temperature=False and send_max_tokens=False: no temperature and no max_tokens, --max-output-tokens not applied; an operator temperature makes the run non-comparable); transform_output_format('ToolLearning') list parse on the reasoning-stripped reply; calculate_score_ToolLearning str(pred)==str(gold), pooled Format ACC + Tool/Parameter P/R/F1; headline Parameter F1; verified vs upstream on 1354x10 synthetic replies",
+        "code_fp": "63af4bd5e1da8260"
+      },
+      "eval_limit": 25,
+      "run_shape": {
+        "attempt_count": 1,
+        "env": {},
+        "eval_categories": null,
+        "eval_limit": 25,
+        "judge_cascade": [
+          "gemini-3.8-flash",
+          "gemini-3.7-flash",
+          "gemini-3.6-flash",
+          "gemini-3.5-flash",
+          "gemini-3.1-pro-preview"
+        ],
+        "max_output_tokens": 8192,
+        "max_soft_tokens": null,
+        "n_shot": null,
+        "search_cascade": [
+          "gemini-3.8-flash",
+          "gemini-3.7-flash",
+          "gemini-3.6-flash",
+          "gemini-3.5-flash",
+          "gemini-3.1-pro-preview"
+        ],
+        "serve_settings": {
+          "note": "not started by gbench: the remote endpoint's parsers and serve arguments are configured on that server and not known here",
+          "reasoning_parser": null,
+          "server_started_by_gbench": false,
+          "tool_call_parser": null,
+          "vllm_serve_args": []
+        },
+        "served_max_model_len": null,
+        "served_model_id": "/Users/niki/models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+        "shard": null,
+        "temperature": null,
+        "thinking": true
+      },
+      "gbench": {
+        "commit": null,
+        "dirty": null
+      },
+      "scaffold_id": "sc_d22a2c9b",
+      "subject_id": "sb_9db45110",
+      "finished_at": "2026-12-29T04:55:08+00:00",
+      "sample_traces_omitted": {
+        "count": 25,
+        "file": "eval_seal_tools_Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf_remote-endpoint.json"
+      }
+    }
+  ],
+  "failures": []
+}

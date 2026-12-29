@@ -588,6 +588,23 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def _prepare_peft_model_for_export(
+    model: Any,
+    export_lora_dir: Path,
+    exported_checkpoint: str,
+    peft_model_cls: Any = None,
+) -> Any:
+    """Return the PEFT model matching `export_lora_dir` without duplicating base weights."""
+    if exported_checkpoint != "best":
+        return model
+    if peft_model_cls is None:
+        from peft import PeftModel
+
+        peft_model_cls = PeftModel
+    base_model = model.unload()
+    return peft_model_cls.from_pretrained(base_model, str(export_lora_dir))
+
+
 def load_jsonl_from_hf(dataset_repo: str, filename: str, token: str) -> list[dict[str, Any]]:
     from huggingface_hub import hf_hub_download
 
@@ -1251,9 +1268,10 @@ def main() -> int:
                 )
             elif backend == "trl_peft":
                 print(
-                    f"[push] Merging LoRA & pushing {args.gguf_quant.upper()} GGUF -> {args.gguf_repo} ...",
+                    f"[push] Merging LoRA ({exported_checkpoint}) & pushing {args.gguf_quant.upper()} GGUF -> {args.gguf_repo} ...",
                     flush=True,
                 )
+                model = _prepare_peft_model_for_export(model, export_lora_dir, exported_checkpoint)
                 merged_dir = output_dir / "merged_bf16"
                 model.config.use_cache = True
                 merged_model = model.merge_and_unload()
@@ -1273,15 +1291,16 @@ def main() -> int:
                     gguf_quant=args.gguf_quant,
                     model_prefix=model_prefix,
                     api=api,
-                    chat_tpl_path=local_lora_dir / "chat_template.jinja",
+                    chat_tpl_path=export_lora_dir / "chat_template.jinja",
                     summary_path=summary_path,
                     work_dir=output_dir,
                 )
             else:
                 print(
-                    f"[push] Merging LoRA & pushing {args.gguf_quant.upper()} GGUF -> {args.gguf_repo} ...",
+                    f"[push] Merging LoRA ({exported_checkpoint}) & pushing {args.gguf_quant.upper()} GGUF -> {args.gguf_repo} ...",
                     flush=True,
                 )
+                model = _prepare_peft_model_for_export(model, export_lora_dir, exported_checkpoint)
                 model.push_to_hub_gguf(
                     args.gguf_repo,
                     tokenizer,
@@ -1289,7 +1308,7 @@ def main() -> int:
                     token=hf_token,
                 )
                 api.upload_file(
-                    path_or_fileobj=str(local_lora_dir / "chat_template.jinja"),
+                    path_or_fileobj=str(export_lora_dir / "chat_template.jinja"),
                     path_in_repo="chat_template.jinja",
                     repo_id=args.gguf_repo,
                     repo_type="model",

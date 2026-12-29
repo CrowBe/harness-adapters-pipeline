@@ -136,6 +136,7 @@ After the pending Mac Studio `gBench` comparison, evaluate base Gemma and the ex
   - Confirmed `muse_glimmer` supports **BF16 and EXL3 only** (MLX affine rejected with `error.UnsupportedQuantization`); **no runtime `--lora` for LLMs**; `tensorfold merge` requires MLX affine 4-bit (cannot merge into EXL3/BF16 `muse_glimmer`).
   - Tested `BobClawblaw/Muse-Glimmer-1.5-30B-EXL3-4bpw-mcg` (20 GiB) + official BF16 DFlash-2 drafter (5.2 GiB): coherent output & strong DFlash-2 acceptance (`32–66%`, `2.7–3.2 tok/round`), but TensorFold's NAX / fused `shared_suh` EXL3 fast paths require **Apple M5 Metal 4 tensor units** (`device.tensorUnits()`). On M1 Max (Metal 3.2), fallback decode is **`1.83–2.51 tok/s`** (`10–15×` slower than `llama-server` Metal + DFlash-2 at `17.3–35.3 tok/s`).
   - **Engine conclusion on M1 Max 64 GB:** Mainline **`llama.cpp` (`llama-server`, Metal + DFlash-2 + `mmproj`)** is clearly the fastest & highest-scoring engine that supports our `pi` LoRA (next best upgrade: merge LoRA → `Q8_0` / `UD-Q6_K_XL` + hybrid `Q4_1`/`F16` SWA KV cache, or `--lora-scaled 0.6`).
+  - **BaseQuant spot-check (`Muse-Glimmer-1.5-30B-BaseQuant-V1-Medium.gguf`, 2026-12-23):** Standalone `t_eval` (`25/25`, `0` errors) scored **`70.95%` EN** (`-11.86` pts vs QAD `INT4-Q4_K`'s `82.81%`) / `78.81%` ZH (`19/25` correct) at `12.3 tok/s` median decode (vs `20.5 tok/s` QAD + DFlash-2); `golden_set` timed out on `8/15` cases on port `8001` — confirming Meta's QAD `INT4-Q4_K` + DFlash-2 remains the clear base quant choice.
 
 ---
 
@@ -192,6 +193,18 @@ After the pending Mac Studio `gBench` comparison, evaluate base Gemma and the ex
 
 ---
 
+## 2026-12-29 — Repo Cleanup, `--save-best-lora` Export Fix & `MiniCPM5-15B-A2.5B` `v2` Gates 1–2
+- **Housekeeping:** Fast-forwarded `main` to `origin/main` (`f68f55a`, including CI/ruff/`transformers>=5.25.0`), removed stale worktrees/branches (`eval/gemma4-r01`, `publish/muse-glimmer-r01`), logged and removed the partial `basequant_20261223T042205Z/` artifacts.
+- **Trainer Fix & CI Tests:** Fixed `--save-best-lora` merged GGUF export in `scripts/03_train_unsloth_colab.py` (`_prepare_peft_model_for_export` unloads the final adapter and reloads `export_lora_dir` before merging/pushing; uses `export_lora_dir / "chat_template.jinja"`). Added `tests/test_best_lora_merge.py` (5 passing tests covering best-LoRA merge + `minicpm5`/`gemma4`/`muse_glimmer` response masking) and removed the empty-suite exit-5 allowance in `.github/workflows/ci.yml`.
+- **`MiniCPM5-15B-A2.5B` `v2` Multi-Teacher Dataset (upgraded from single-teacher `v1`):**
+  - **Gate 1 (Local, $0) → public `CrowBe/minicpm5-15b-a2.5b-pi-v2-sft`:** `1,316` cached input files (`harness-hub` manifest + `550` sampled `<=38 KiB` each from `Ox-Alpha`/`DeepSeek-v4-Pro` + `26` `<=38 KiB` from `GLM-5.2` + seed, `seed=3407`, `--max-tokens 5400`) → **`885` unique groups (`752` train / `133` val; `stealth/ox-alpha: 531`, `deepseek/deepseek-v4-pro: 324`, `z-ai/glm-5.2: 22`, `seed: 8`; `5,782` validated XML/CDATA tool calls, `0` parse/emitted errors, `est_tokens` min `957` / median `3,790` / max `5,386`)**.
+  - **Gate 2 (Colab Free CPU, 0 GPU CU, session `run-c41b05`, `exit 0`, `1m10s`):** `transformers 5.24.1 -> >=5.25.0`, `model_type=minicpm5_moe`, `vocab_size=130560`, `HF auth verified (user=CrowBe)`, **all `885/885` rows validated with `parity_mismatches=0`**, real HF token lengths `min=880 / p50=4,224 / p95=5,937 / max=7,782` (`26/885` > `6144`). Zero lingering Colab VMs; ready for Gate 3 A100 confirmation.
+- **`Muse-Glimmer-1.5-30B-pi-v2` Additional Tool-Use Eval (`seal_tools`, Mac Studio `http://169.254.188.150:8000/v1`, QAD `INT4-Q4_K` + `r02` `--lora` `scale=1.0`, `--eval-thinking --max-output-tokens 8192 --eval-limit 25`):**
+  - Artifacts: `results/pi/muse-glimmer-1.5-30b/v2_seal_tools_20261229/12-29-151606/summary.json` (`38m53s`, `0` errors/truncations/empty/loops, `0.0%` think-trap, `18.6 tok/s` median decode).
+  - Scores: **`format_accuracy 100.0%`**, **`tool_f1 95.65%`** (`out-domain 100.0%`, `in-domain 90.32%`), **`parameter_f1 90.76%`** headline (`out-domain 95.93%`, `in-domain 85.22%`), **`exact_match 64.0%`** (`16/25`: `out-domain 10/13`, `in-domain 6/12`).
+
+---
+
 ## Experiment Table (Template for Upcoming Runs)
 
 | Run ID | Date | Base Model | Harness | Dataset Version / Size | LoRA Config | Colab GPU / Run Time | Train / Val Loss | `golden_set` | `mcp_atlas` | `gorilla_apibench` | `t_eval` | `terminal_bench` | Agentic tok/s | Decision |
@@ -201,7 +214,7 @@ After the pending Mac Studio `gBench` comparison, evaluate base Gemma and the ex
 | `gemma4-base` | 2026-12-23 | `Gemma-4-26B-A4B-it` | `pi` | N/A (`llama-server` vanilla `Q4_K_M`, `--eval-limit 25`) | Base | N/A | N/A | `13/15` (`86.67%`; `1` fail, `1` vis err) | N/A (Docker off) | `16.67%` (10/25) | `92.65%` EN / `78.77%` ZH (22/25) | N/A (Docker off) | `41.3` / `40.4` tok/s | `llama-server` baseline |
 | `gemma4-pi-r01` | 2026-12-23 | `Gemma-4-26B-A4B-it` | `pi` | `v1` (187 train / 33 val) | `4-bit QLoRA`, `r=16`, `a=32`, `seq=6144` | A100 40GB (51.0 min / 6.94 CU) | `0.6874` / `0.5547` | `12/15` (`80.00%`; `2` fail, `1` vis err) | N/A (Docker off) | `16.67%` (8/25) | `80.90%` EN / `78.60%` ZH (20/25) | N/A (Docker off) | `40.2` / `39.9` tok/s | `REVIEW_BEFORE_PUBLISH` |
 | `minicpm5-base` | TBD | `MiniCPM5-15B-A2.5B` | `pi` | N/A (Base Q4_K_M / Q8_0) | Base | N/A | N/A | TBD | TBD | TBD | TBD | TBD | TBD | Baseline |
-| `minicpm5-pi-r01` | TBD | `MiniCPM5-15B-A2.5B` | `pi` | `v1` (132 train / 23 val) | `bf16` TRL/PEFT, `r=16`, `a=32`, `seq=6144` | A100 40GB (TBD min) | TBD / TBD | TBD | TBD | TBD | TBD | TBD | TBD | Gate 1 & 2 passed; awaiting Gate 3 |
+| `minicpm5-pi-r01` | TBD | `MiniCPM5-15B-A2.5B` | `pi` | `v2` (`752` train / `133` val; 885 multi-teacher groups: Ox-Alpha 531, DeepSeek 324, GLM-5.2 22, seed 8) | `bf16` TRL/PEFT, `r=16`, `a=32`, `seq=6144`, `lr=2e-5`, `--save-best-lora` | A100 40GB (TBD min) | TBD / TBD | TBD | TBD | TBD | TBD | TBD | TBD | `v2` Gate 1 & 2 passed; awaiting Gate 3 |
 | `qwen4-base` | TBD | `Qwen4-35B-A3B` | `pi` | N/A (`UD-IQ4_XS` / `UD-Q4_K_XL`) | Base | N/A | N/A | TBD | TBD | TBD | TBD | TBD | TBD | Baseline bar |
 | `qwen4-pi-think-r01` | TBD | `Qwen4-35B-A3B` | `pi` | `v1-dual` (204 train / 37 val; 192 think + 49 no-think) | `bf16` TRL/PEFT `gguf_lora`, `r=32`, `a=64`, `seq=8192` | H200 141GB (TBD min) | TBD / TBD | TBD | TBD | TBD | TBD | TBD | TBD | Gate 1 & 2 passed; awaiting H200 Gate 3 |
 | `muse-glimmer-1.5-base` | 2026-12-21 | `Muse-Glimmer-1.5-30B` | `pi` | N/A (`llama-server` QAD `INT4-Q4_K` + DFlash-2, `--eval-limit 25`) | Base | N/A | N/A | `11/13` (`2` fail, `2` TO) | N/A (Docker off) | `66.67%` (16/25) | `82.81%` EN / `71.06%` ZH (19/25) | N/A (Docker off) | `20.5` / `19.3` tok/s | `llama-server` baseline |
