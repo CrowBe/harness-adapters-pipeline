@@ -37,6 +37,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -47,6 +48,67 @@ LLAMA_CPP_URL = "https://github.com/ggml-org/llama.cpp.git"
 DIRECT_OUTTYPES = frozenset({"q8_0", "bf16", "f16"})
 
 _PEFT_KEY_RE = re.compile(r"^base_model\.model\.(.+)\.lora_([AB])(?:\.([^.]+))?\.weight$")
+
+# Reverse-renamings for Hugging Face load-time weight renamings where PEFT
+# LoRA adapters store the post-load module name rather than the checkpoint key.
+# MiniCPM5MoeForCausalLM (transformers >= 5.25.0) applies:
+#   WeightRenaming("self_attn.q_proj", "self_attn.q_gate_proj")
+_MINICPM5_REVERSE_RENAMES: tuple[tuple[str, str], ...] = (
+    (".self_attn.q_gate_proj.weight", ".self_attn.q_proj.weight"),
+)
+
+
+def resolve_lora_to_base_keys(
+    pairs_keys: Iterable[str],
+    weight_map: dict[str, str],
+    model_type: str | None = None,
+) -> tuple[dict[str, str], list[tuple[str, str]], list[str]]:
+    """
+    Map each PEFT-derived base key (`<module_path>.weight`) to its actual key in `weight_map`.
+
+    Returns `(key_map, remapped, missing)`:
+      - `key_map`: `{lora_base_key: resolved_base_key}` for all resolved keys.
+      - `remapped`: sorted `(lora_base_key, resolved_base_key)` pairs where reverse-renaming occurred.
+      - `missing`: sorted list of unresolved/orphaned LoRA base keys.
+
+    Raises `ValueError` if two distinct LoRA keys resolve to the same base weight key.
+    """
+    key_map: dict[str, str] = {}
+    resolved_to_src: dict[str, str] = {}
+    remapped: list[tuple[str, str]] = []
+    missing: list[str] = []
+
+    for base_key in sorted(set(pairs_keys)):
+        resolved: str | None = None
+        was_remapped = False
+
+        if base_key in weight_map:
+            resolved = base_key
+        elif model_type == "minicpm5_moe":
+            for src_suffix, dst_suffix in _MINICPM5_REVERSE_RENAMES:
+                if src_suffix in base_key:
+                    candidate = base_key.replace(src_suffix, dst_suffix)
+                    if candidate in weight_map:
+                        resolved = candidate
+                        was_remapped = True
+                        break
+
+        if resolved is None:
+            missing.append(base_key)
+            continue
+
+        prev_src = resolved_to_src.get(resolved)
+        if prev_src is not None and prev_src != base_key:
+            raise ValueError(
+                f"LoRA key collision: both {prev_src!r} and {base_key!r} resolve to "
+                f"base weight key {resolved!r}"
+            )
+        resolved_to_src[resolved] = base_key
+        key_map[base_key] = resolved
+        if was_remapped:
+            remapped.append((base_key, resolved))
+
+    return key_map, remapped, missing
 
 
 def _resolve_hf_token() -> str | None:
@@ -200,12 +262,35 @@ def merge_peft_lora_streaming(
             f"Expected model.safetensors.index.json or model.safetensors in {base_dir}"
         )
 
-    missing_in_base = sorted(k for k in pairs if k not in weight_map)
+    model_type: str | None = None
+    cfg_path = base_dir / "config.json"
+    if cfg_path.is_file():
+        base_cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        raw_model_type = base_cfg.get("model_type")
+        if isinstance(raw_model_type, str) and raw_model_type:
+            model_type = raw_model_type
+
+    key_map, remapped_keys, missing_in_base = resolve_lora_to_base_keys(
+        pairs.keys(), weight_map, model_type=model_type
+    )
     if missing_in_base:
         raise ValueError(
             f"Orphaned LoRA target key(s) not present in base weight map "
             f"({len(missing_in_base)}), e.g.: {missing_in_base[:5]}"
         )
+
+    if remapped_keys:
+        print(
+            f"[merge] Remapped {len(remapped_keys)} LoRA key(s) for model_type={model_type!r}, "
+            f"e.g.: {remapped_keys[0][0]} -> {remapped_keys[0][1]}",
+            flush=True,
+        )
+
+    # Preserve original PEFT module paths so rank_pattern/alpha_pattern still match.
+    pairs = {resolved_key: pairs[orig_key] for orig_key, resolved_key in key_map.items()}
+    module_paths = {
+        resolved_key: module_paths[orig_key] for orig_key, resolved_key in key_map.items()
+    }
 
     # Group targets by shard filename
     shard_to_keys: dict[str, list[str]] = {}
@@ -281,6 +366,10 @@ def merge_peft_lora_streaming(
         "total_base_tensors": len(weight_map),
         "shards_rewritten": shards_rewritten,
         "shards_linked": shards_linked,
+        "remapped_key_count": len(remapped_keys),
+        "sample_remapped_keys": [
+            {"lora_key": src, "base_key": dst} for src, dst in remapped_keys[:5]
+        ],
         "lora_r": default_r,
         "lora_alpha": default_alpha,
         "use_rslora": use_rslora,
@@ -507,6 +596,8 @@ def _run_synthetic_self_test() -> int:
         assert summary["merged_tensor_count"] == 2, f"Expected 2 merged tensors, got {summary}"
         assert summary["shards_linked"] == 1, f"Expected 1 linked shard, got {summary}"
         assert summary["shards_rewritten"] == 1, f"Expected 1 rewritten shard, got {summary}"
+        assert summary["remapped_key_count"] == 0, f"Unexpected remaps: {summary}"
+        assert summary["sample_remapped_keys"] == [], f"Unexpected sample remaps: {summary}"
         assert (merged_dir / "chat_template.jinja").read_text(encoding="utf-8") == "PINNED_LORA_TPL"
 
         # Verify untouched shard 1 bit-for-bit
