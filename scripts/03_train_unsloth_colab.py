@@ -41,9 +41,13 @@ from __future__ import annotations
 
 import argparse
 import gc
+import importlib.metadata
 import importlib.util
+import inspect
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import time
@@ -80,6 +84,7 @@ MODEL_PRESETS: dict[str, dict[str, Any]] = {
         "extra_instruction_parts": [],
         "response_part": "<|im_start|>assistant\n",
         "inline_masked_spans": [],
+        "target_modules": r"model\.layers\.(?:\d+\.(?:self_attn\.(?:q_gate_proj|q_proj|k_proj|v_proj|o_proj)|mlp\.shared_experts\.(?:gate_proj|up_proj|down_proj))|0\.mlp\.(?:gate_proj|up_proj|down_proj))",
         "required_markers": [
             "<|im_start|>",
             "<|im_end|>",
@@ -89,6 +94,7 @@ MODEL_PRESETS: dict[str, dict[str, Any]] = {
             '<param name="',
             "</function>",
             "<tool_response>",
+            "</tool_response>",
         ],
     },
     "muse_glimmer": {
@@ -137,24 +143,49 @@ DEFAULT_TARGET_MODULES = [
 
 def resolve_hf_token() -> str | None:
     token = os.getenv("HF_TOKEN") or os.getenv("HUGGING_FACE_HUB_TOKEN")
-    if token:
-        return token.strip()
+    if token and token.strip():
+        clean = token.strip()
+        os.environ.setdefault("HF_TOKEN", clean)
+        return clean
+
     try:
         from google.colab import userdata  # type: ignore[import-not-found]
     except ImportError:
-        return None
-    colab_errors = tuple(
-        exc
-        for name in ("SecretNotFoundError", "NotebookAccessError", "TimeoutException")
-        if isinstance((exc := getattr(userdata, name, None)), type) and issubclass(exc, Exception)
-    )
-    try:
-        secret = userdata.get("HF_TOKEN")
-    except (*colab_errors, OSError, RuntimeError):
-        return None
-    if secret:
-        os.environ["HF_TOKEN"] = secret.strip()
-        return secret.strip()
+        userdata = None
+
+    if userdata is not None:
+        colab_errors = tuple(
+            exc
+            for name in ("SecretNotFoundError", "NotebookAccessError", "TimeoutException")
+            if isinstance((exc := getattr(userdata, name, None)), type) and issubclass(exc, Exception)
+        )
+        try:
+            secret = userdata.get("HF_TOKEN")
+        except (*colab_errors, OSError, RuntimeError):
+            secret = None
+        if secret and str(secret).strip():
+            clean = str(secret).strip()
+            os.environ.setdefault("HF_TOKEN", clean)
+            return clean
+
+    token_candidates: list[Path] = []
+    hf_token_path = os.getenv("HF_TOKEN_PATH")
+    if hf_token_path:
+        token_candidates.append(Path(hf_token_path))
+    hf_home = os.getenv("HF_HOME")
+    if hf_home:
+        token_candidates.append(Path(hf_home) / "token")
+    token_candidates.append(Path.home() / ".cache" / "huggingface" / "token")
+
+    for path in token_candidates:
+        try:
+            if path.is_file():
+                content = path.read_text(encoding="utf-8").strip()
+                if content:
+                    os.environ.setdefault("HF_TOKEN", content)
+                    return content
+        except OSError:
+            continue
     return None
 
 
@@ -215,25 +246,38 @@ def _parse_version_tuple(version_str: str) -> tuple[int, ...]:
 
 def bootstrap_trl_peft_env(min_transformers_version: str = "5.25.0") -> None:
     """Install native Transformers/PEFT/Accelerate stack (e.g. transformers>=5.25.0 for minicpm5_moe)."""
+    required_packages = (
+        "transformers",
+        "peft",
+        "accelerate",
+        "bitsandbytes",
+        "datasets",
+        "huggingface_hub",
+        "hf_transfer",
+        "sentencepiece",
+        "protobuf",
+    )
+    missing_packages: list[str] = []
     needs_upgrade = False
-    try:
-        import bitsandbytes  # noqa: F401
-        import datasets  # noqa: F401
-        import huggingface_hub  # noqa: F401
-        import peft  # noqa: F401
-        import transformers
 
-        installed = getattr(transformers, "__version__", "0.0.0")
-        if _parse_version_tuple(installed) < _parse_version_tuple(min_transformers_version):
+    for pkg in required_packages:
+        try:
+            installed = importlib.metadata.version(pkg)
+        except importlib.metadata.PackageNotFoundError:
+            missing_packages.append(pkg)
             needs_upgrade = True
-    except ImportError:
-        needs_upgrade = True
+            continue
+        if pkg == "transformers" and _parse_version_tuple(installed) < _parse_version_tuple(
+            min_transformers_version
+        ):
+            needs_upgrade = True
 
     if not needs_upgrade:
         return
 
     print(
-        f"[setup] Installing native Transformers (>={min_transformers_version}) + PEFT training stack ...",
+        f"[setup] Installing native Transformers (>={min_transformers_version}) + PEFT training stack "
+        f"(missing={missing_packages}) ...",
         flush=True,
     )
     subprocess.check_call(
@@ -526,7 +570,7 @@ def bootstrap_unsloth_env() -> None:
     )
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Unsloth BF16 LoRA fine-tuning and HF Hub safetensors + Q4_K_M GGUF export."
     )
@@ -547,6 +591,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-seq-length", type=int, default=None)
     parser.add_argument("--lora-r", type=int, default=16)
     parser.add_argument("--lora-alpha", type=int, default=32)
+    parser.add_argument(
+        "--target-modules-regex",
+        default=None,
+        help="Optional regex overriding preset target_modules (e.g. to freeze routed MoE experts).",
+    )
     parser.add_argument("--epochs", type=float, default=2.0)
     parser.add_argument("--max-steps", type=int, default=-1, help="Set >0 to cap steps (overrides --epochs).")
     parser.add_argument("--batch-size", type=int, default=1)
@@ -585,7 +634,17 @@ def parse_args() -> argparse.Namespace:
         help="Opt-in 4-bit QLoRA for 40GB GPUs (default: False / native BF16 LoRA for 80GB+ GPUs).",
     )
     parser.add_argument("--allow-low-vram", action="store_true", help="Bypass preset VRAM guardrail.")
-    return parser.parse_args()
+    parser.add_argument(
+        "--output-dir",
+        default=None,
+        help="Optional working/output directory for checkpoints, training_summary.json, and preflight_report.json.",
+    )
+    parser.add_argument(
+        "--dry-run-preflight",
+        action="store_true",
+        help="Run CPU-safe read-only preflight checks (HF auth, full masking audit, meta-device LoRA match, TrainingArguments, disk/toolchain) and write preflight_report.json.",
+    )
+    return parser.parse_args(argv)
 
 
 def _prepare_peft_model_for_export(
@@ -612,6 +671,398 @@ def load_jsonl_from_hf(dataset_repo: str, filename: str, token: str) -> list[dic
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
+def _match_lora_target_modules(
+    meta_model: Any,
+    target_modules: str | list[str],
+    lora_r: int,
+) -> dict[str, Any]:
+    """Inspect meta-device nn.Linear modules and simulate exact PEFT target_modules matching."""
+    import torch
+
+    matched: list[tuple[str, int, int]] = []
+    is_regex = isinstance(target_modules, str)
+    pattern = re.compile(target_modules) if is_regex else None
+    target_set = set(target_modules) if not is_regex else set()
+
+    for name, mod in meta_model.named_modules():
+        if not isinstance(mod, torch.nn.Linear):
+            continue
+        if is_regex:
+            hit = bool(pattern.fullmatch(name))  # type: ignore[union-attr]
+        else:
+            hit = name.split(".")[-1] in target_set
+        if hit:
+            matched.append((name, int(mod.in_features), int(mod.out_features)))
+
+    routed_expert_matches = [name for name, _, _ in matched if re.search(r"\.experts\.\d+\.", name)]
+    trainable_params = sum(lora_r * (in_f + out_f) for _, in_f, out_f in matched)
+    # Conservative VRAM estimate: BF16 LoRA weights + grads + 8-bit Adam (~6 B/p) vs FP32-state upper bound (~10 B/p)
+    vram_8bit_gib = (trainable_params * 6) / (1024**3)
+    vram_conservative_gib = (trainable_params * 10) / (1024**3)
+
+    return {
+        "matched_count": len(matched),
+        "sample_matched": [name for name, _, _ in matched[:12]],
+        "routed_expert_matches": routed_expert_matches,
+        "routed_expert_match_count": len(routed_expert_matches),
+        "estimated_trainable_lora_params": trainable_params,
+        "estimated_lora_vram_8bit_gib": round(vram_8bit_gib, 4),
+        "estimated_lora_vram_conservative_gib": round(vram_conservative_gib, 4),
+    }
+
+
+def _audit_tokenized_split(
+    split_name: str,
+    text_rows: list[dict[str, str]],
+    tokenizer: Any,
+    max_seq_length: int,
+    instruction_part: str,
+    response_part: str,
+    inline_spans: list[tuple[str, str]],
+    extra_instruction_parts: list[str],
+) -> dict[str, Any]:
+    """Tokenize, mask, and audit ALL rows in a split for zero unmasked tokens, leaks, and truncation."""
+    tok_rows = tokenize_and_mask_rows(
+        text_rows,
+        tokenizer,
+        max_seq_length,
+        instruction_part,
+        response_part,
+        inline_spans,
+        extra_instruction_parts=extra_instruction_parts,
+    )
+    bad_tokens = ("<tool_output", "<tool_response>")
+    bad_id_map = [
+        (bad_tok, tokenizer.encode(bad_tok, add_special_tokens=False)) for bad_tok in bad_tokens
+    ]
+
+    truncated = 0
+    zero_unmasked: list[int] = []
+    leaks: list[str] = []
+    total_tokens = 0
+    total_unmasked = 0
+
+    for idx, (raw_row, tok_row) in enumerate(zip(text_rows, tok_rows, strict=True)):
+        full_len = len(tokenizer.encode(raw_row["text"], add_special_tokens=False))
+        if full_len > max_seq_length:
+            truncated += 1
+
+        input_ids = tok_row["input_ids"]
+        labels = tok_row["labels"]
+        unmasked = sum(1 for x in labels if x != -100)
+        total_tokens += len(labels)
+        total_unmasked += unmasked
+        if unmasked == 0:
+            zero_unmasked.append(idx)
+
+        for bad_tok, bad_ids in bad_id_map:
+            pos = 0
+            while bad_ids:
+                hit = find_subsequence(input_ids, bad_ids, pos)
+                if hit == -1:
+                    break
+                if any(labels[j] != -100 for j in range(hit, hit + len(bad_ids))):
+                    leaks.append(f"{split_name}[{idx}]:{bad_tok}")
+                    break
+                pos = hit + len(bad_ids)
+
+    return {
+        "split": split_name,
+        "rows": len(text_rows),
+        "truncated_rows": truncated,
+        "zero_unmasked_rows": zero_unmasked,
+        "leak_hits": leaks,
+        "total_tokens": total_tokens,
+        "total_unmasked_tokens": total_unmasked,
+        "unmasked_ratio": round(total_unmasked / max(1, total_tokens), 4),
+    }
+
+
+def run_dry_run_preflight(
+    *,
+    args: argparse.Namespace,
+    preset: dict[str, Any],
+    backend: str,
+    base_model: str,
+    max_seq_length: int,
+    instruction_part: str,
+    extra_instruction_parts: list[str],
+    response_part: str,
+    inline_spans: list[tuple[str, str]],
+    required_markers: list[str],
+    target_modules: str | list[str],
+    output_dir: Path,
+) -> int:
+    """CPU-safe, read-only preflight validator for Colab free CPU before burning GPU compute units."""
+    import torch
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    report_path = output_dir / "preflight_report.json"
+    print(f"=== Step 03 DRY-RUN PREFLIGHT (CPU-safe, read-only) | preset={args.model_preset} ===", flush=True)
+
+    # (a) Environment bootstrap for trl_peft
+    if backend == "trl_peft":
+        bootstrap_trl_peft_env(preset.get("min_transformers_version", "5.25.0"))
+
+    from huggingface_hub import HfApi
+    from transformers import (
+        AutoConfig,
+        AutoModelForCausalLM,
+        AutoModelForImageTextToText,
+        AutoTokenizer,
+        TrainingArguments,
+    )
+
+    # (b) HF token + read-only repo checks (never call create_repo!)
+    hf_token = resolve_hf_token()
+    if not hf_token:
+        print("[FAIL] HF_TOKEN not found in env, Colab userdata, or token files.", file=sys.stderr)
+        return 1
+    api = HfApi(token=hf_token)
+    who = api.whoami()
+    dataset_info = api.repo_info(args.dataset_repo, repo_type="dataset")
+    hf_user = who.get("name")
+    print(
+        f"[preflight][hf] Authenticated as {hf_user} | dataset_repo={dataset_info.id} (read-only OK)",
+        flush=True,
+    )
+
+    # (c) Load train.jsonl + val.jsonl, tokenizer, verify required_markers
+    train_raw = load_jsonl_from_hf(args.dataset_repo, "train.jsonl", hf_token)
+    val_raw: list[dict[str, Any]] = []
+    try:
+        val_raw = load_jsonl_from_hf(args.dataset_repo, "val.jsonl", hf_token)
+    except Exception:  # noqa: BLE001
+        print("[preflight][warn] No val.jsonl found; auditing train.jsonl only.", flush=True)
+    if not train_raw:
+        print("[FAIL] train.jsonl is empty.", file=sys.stderr)
+        return 1
+
+    tokenizer = AutoTokenizer.from_pretrained(base_model, token=hf_token)
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    chat_tpl = getattr(tokenizer, "chat_template", None) or ""
+    missing_markers = [m for m in required_markers if m not in chat_tpl]
+    if missing_markers:
+        print(
+            f"[FAIL] Tokenizer chat_template missing required {args.model_preset} markers: {missing_markers}",
+            file=sys.stderr,
+        )
+        return 1
+    print(
+        f"[preflight][tok] Verified {len(required_markers)} required chat_template markers | "
+        f"train={len(train_raw)} val={len(val_raw)}",
+        flush=True,
+    )
+
+    # (d) Prepare text rows + tokenize/mask audit on ALL train + val rows
+    bos_tok = getattr(tokenizer, "bos_token", None) or ""
+    strip_bos = bool(backend != "trl_peft" and bos_tok and getattr(tokenizer, "add_bos_token", False))
+
+    def _prep_rows(rows: list[dict[str, Any]]) -> list[dict[str, str]]:
+        out: list[dict[str, str]] = []
+        for r in rows:
+            if r.get("text"):
+                text = r["text"]
+            else:
+                text = tokenizer.apply_chat_template(
+                    r["messages"],
+                    tools=r.get("tools") or None,
+                    tokenize=False,
+                    add_generation_prompt=False,
+                    enable_thinking=False,
+                )
+            if strip_bos and text.startswith(bos_tok):
+                text = text[len(bos_tok) :]
+            out.append({"text": text})
+        return out
+
+    train_audit = _audit_tokenized_split(
+        "train",
+        _prep_rows(train_raw),
+        tokenizer,
+        max_seq_length,
+        instruction_part,
+        response_part,
+        inline_spans,
+        extra_instruction_parts,
+    )
+    val_audit = (
+        _audit_tokenized_split(
+            "val",
+            _prep_rows(val_raw),
+            tokenizer,
+            max_seq_length,
+            instruction_part,
+            response_part,
+            inline_spans,
+            extra_instruction_parts,
+        )
+        if val_raw
+        else None
+    )
+    for audit in (train_audit, val_audit):
+        if audit is None:
+            continue
+        print(
+            f"[preflight][mask] {audit['split']}: rows={audit['rows']} truncated={audit['truncated_rows']} "
+            f"zero_unmasked={len(audit['zero_unmasked_rows'])} leaks={len(audit['leak_hits'])} "
+            f"unmasked_ratio={audit['unmasked_ratio']:.2%}",
+            flush=True,
+        )
+        if audit["zero_unmasked_rows"]:
+            print(
+                f"[FAIL] {audit['split']} has rows with 0 unmasked tokens: {audit['zero_unmasked_rows'][:10]}",
+                file=sys.stderr,
+            )
+            return 1
+        if audit["leak_hits"]:
+            print(
+                f"[FAIL] {audit['split']} leaked forbidden tool tokens into labels: {audit['leak_hits'][:10]}",
+                file=sys.stderr,
+            )
+            return 1
+
+    # (e) Meta-device model config + forward logit scaling inspection + LoRA regex verification
+    cfg = AutoConfig.from_pretrained(base_model, token=hf_token)
+    model_cls = (
+        AutoModelForImageTextToText
+        if preset.get("model_loader") == "image_text_to_text"
+        else AutoModelForCausalLM
+    )
+    with torch.device("meta"):
+        meta_model = model_cls.from_config(cfg)
+
+    try:
+        fwd_src = inspect.getsource(type(meta_model).forward)
+    except (OSError, TypeError):
+        fwd_src = ""
+    logit_scaling_hits = [
+        kw
+        for kw in ("scale_width", "dim_model_base", "output_multiplier", "logit_softcap")
+        if kw in fwd_src
+    ]
+    text_cfg = getattr(cfg, "text_config", cfg)
+    config_scaling = {
+        kw: getattr(text_cfg, kw, None)
+        for kw in ("output_multiplier", "dim_model_base", "scale_width", "final_logit_softcapping", "hidden_size")
+    }
+    supports_sdpa = getattr(meta_model, "_supports_sdpa", None)
+
+    lora_audit = _match_lora_target_modules(meta_model, target_modules, args.lora_r)
+    print(
+        f"[preflight][lora] matched_count={lora_audit['matched_count']} "
+        f"routed_experts={lora_audit['routed_expert_match_count']} "
+        f"est_params={lora_audit['estimated_trainable_lora_params']:,} "
+        f"est_vram_8bit={lora_audit['estimated_lora_vram_8bit_gib']:.4f} GiB "
+        f"est_vram_cons={lora_audit['estimated_lora_vram_conservative_gib']:.4f} GiB "
+        f"supports_sdpa={supports_sdpa} logit_scaling_fwd={logit_scaling_hits}",
+        flush=True,
+    )
+    print(f"[preflight][lora] sample={lora_audit['sample_matched']}", flush=True)
+
+    if lora_audit["matched_count"] == 0:
+        print(f"[FAIL] target_modules matched 0 nn.Linear layers: {target_modules!r}", file=sys.stderr)
+        return 1
+    if args.model_preset == "minicpm5" and lora_audit["routed_expert_match_count"] > 0:
+        print(
+            f"[FAIL] minicpm5 target_modules matched {lora_audit['routed_expert_match_count']} routed expert "
+            f"modules! Sample: {lora_audit['routed_expert_matches'][:5]}",
+            file=sys.stderr,
+        )
+        return 1
+
+    # (f) Validate TrainingArguments on CPU
+    ta_params = inspect.signature(TrainingArguments.__init__).parameters
+    cpu_flag_kwargs: dict[str, Any] = {"use_cpu": True} if "use_cpu" in ta_params else {"no_cuda": True}
+
+    def _build_ta(optim_name: str) -> TrainingArguments:
+        return TrainingArguments(
+            output_dir=str(output_dir),
+            per_device_train_batch_size=args.batch_size,
+            per_device_eval_batch_size=1,
+            gradient_accumulation_steps=args.grad_accum,
+            num_train_epochs=args.epochs,
+            max_steps=args.max_steps,
+            learning_rate=args.lr,
+            warmup_steps=args.warmup_ratio,
+            lr_scheduler_type="cosine",
+            optim=optim_name,
+            weight_decay=0.01,
+            max_grad_norm=1.0,
+            bf16=False,
+            fp16=False,
+            gradient_checkpointing=True,
+            gradient_checkpointing_kwargs={"use_reentrant": False},
+            logging_steps=5,
+            eval_strategy="steps" if val_audit is not None else "no",
+            eval_steps=args.eval_steps if val_audit is not None else None,
+            prediction_loss_only=True,
+            save_strategy="no",
+            report_to="none",
+            seed=args.seed,
+            remove_unused_columns=False,
+            **cpu_flag_kwargs,
+        )
+
+    optim_check: dict[str, Any] = {"requested_optim": args.optim}
+    try:
+        _build_ta(args.optim)
+        optim_check["optim_validated_cpu"] = True
+        optim_check["fallback_optim_used"] = None
+        print(f"[preflight][args] TrainingArguments validated on CPU with optim={args.optim!r}.", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        optim_check["optim_validated_cpu"] = False
+        optim_check["requested_optim_cpu_error"] = str(exc)
+        _build_ta("adamw_torch")
+        optim_check["fallback_optim_used"] = "adamw_torch"
+        print(
+            f"[preflight][args] optim={args.optim!r} rejected on CPU ({exc}); "
+            "fallback validation with optim='adamw_torch' PASSED.",
+            flush=True,
+        )
+
+    # (g) Disk & native build toolchain
+    disk = shutil.disk_usage(output_dir)
+    tools = {name: shutil.which(name) for name in ("git", "cmake", "g++")}
+    disk_free_gib = round(disk.free / (1024**3), 2)
+    disk_total_gib = round(disk.total / (1024**3), 2)
+    print(f"[preflight][sys] disk_free={disk_free_gib}/{disk_total_gib} GiB | tools={tools}", flush=True)
+
+    # (h) Write preflight_report.json
+    report = {
+        "status": "ok",
+        "model_preset": args.model_preset,
+        "base_model": base_model,
+        "backend": backend,
+        "transformers_version": importlib.metadata.version("transformers"),
+        "hf_user": hf_user,
+        "dataset_repo": dataset_info.id,
+        "max_seq_length": max_seq_length,
+        "lora_r": args.lora_r,
+        "lora_alpha": args.lora_alpha,
+        "target_modules": target_modules,
+        "required_markers_count": len(required_markers),
+        "masking_audit": {"train": train_audit, "val": val_audit},
+        "meta_model": {
+            "class": type(meta_model).__name__,
+            "supports_sdpa": supports_sdpa,
+            "logit_scaling_in_forward": logit_scaling_hits,
+            "config_scaling": config_scaling,
+        },
+        "lora_audit": lora_audit,
+        "training_args_check": optim_check,
+        "system": {
+            "disk_free_gib": disk_free_gib,
+            "disk_total_gib": disk_total_gib,
+            "tools": tools,
+        },
+    }
+    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"[preflight][OK] Wrote {report_path}", flush=True)
+    return 0
+
+
 def main() -> int:
     start_time = time.time()
     args = parse_args()
@@ -626,12 +1077,17 @@ def main() -> int:
     response_part = preset["response_part"]
     inline_spans = preset["inline_masked_spans"]
     required_markers = preset["required_markers"]
-    target_modules = preset.get("target_modules", DEFAULT_TARGET_MODULES)
+    target_modules = (
+        args.target_modules_regex
+        if args.target_modules_regex is not None
+        else preset.get("target_modules", DEFAULT_TARGET_MODULES)
+    )
     export_lora_gguf = (
         bool(preset.get("default_export_lora_gguf", False))
         if args.export_lora_gguf is None
         else bool(args.export_lora_gguf)
     )
+    output_dir = Path(args.output_dir) if args.output_dir else Path(f"/tmp/{args.model_preset}_sft_out")
 
     os.environ["HF_XET_HIGH_PERFORMANCE"] = "1"
     os.environ["TOKENIZERS_PARALLELISM"] = "false"
@@ -659,6 +1115,22 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+
+    if args.dry_run_preflight:
+        return run_dry_run_preflight(
+            args=args,
+            preset=preset,
+            backend=backend,
+            base_model=base_model,
+            max_seq_length=max_seq_length,
+            instruction_part=instruction_part,
+            extra_instruction_parts=extra_instruction_parts,
+            response_part=response_part,
+            inline_spans=inline_spans,
+            required_markers=required_markers,
+            target_modules=target_modules,
+            output_dir=output_dir,
+        )
 
     # 1. Fail-fast BEFORE downloading weights: check GPU & HF auth
     import torch
@@ -910,7 +1382,6 @@ def main() -> int:
         val_text_rows = _prepare_text_rows(val_raw) if val_raw else []
 
         # 7. Configure Trainer + response-only loss masking (+ inline tool_response masking for Gemma 4)
-        output_dir = Path(f"/tmp/{args.model_preset}_sft_out")
         output_dir.mkdir(parents=True, exist_ok=True)
 
         best_lora_cb = None
@@ -968,7 +1439,7 @@ def main() -> int:
             )
 
             class ChunkedLossTrainer(Trainer):
-                """Compute lm_head + cross-entropy in 256-token chunks on unmasked labels only (~6 GiB VRAM saved)."""
+                """Compute lm_head + cross-entropy in 128-token chunks on unmasked labels only (~6 GiB VRAM saved)."""
 
                 def __init__(self, *t_args, **t_kwargs):
                     super().__init__(*t_args, **t_kwargs)
@@ -997,12 +1468,21 @@ def main() -> int:
                         lm_head = base_lm.lm_head
                         text_cfg = getattr(base_lm.config, "text_config", base_lm.config)
                         out_mult = getattr(text_cfg, "output_multiplier", None)
+                        dim_model_base = getattr(text_cfg, "dim_model_base", None)
+                        hidden_size = getattr(text_cfg, "hidden_size", None)
+                        scale_width: float | None = None
+                        if out_mult is None and dim_model_base and hidden_size:
+                            scale_width = float(hidden_size) / float(dim_model_base)
+                        elif out_mult is None and getattr(text_cfg, "scale_width", None) is not None:
+                            scale_width = float(text_cfg.scale_width)
                         softcap = getattr(text_cfg, "final_logit_softcapping", None)
 
                         def _chunk_ce(h_c: torch.Tensor, y_c: torch.Tensor) -> torch.Tensor:
                             logits = lm_head(h_c.to(lm_head.weight.dtype)).float()
                             if out_mult is not None:
                                 logits = logits * float(out_mult)
+                            elif scale_width:
+                                logits = logits / scale_width
                             if softcap is not None:
                                 cap = float(softcap)
                                 logits = torch.tanh(logits / cap) * cap

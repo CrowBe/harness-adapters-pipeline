@@ -56,13 +56,16 @@ unsloth_lora:
   max_seq_length: 6144          # Fits Ox-Alpha-Pi-Traces safely in BF16 on A100 40GB w/ grad ckpt + adamw_8bit
   use_gradient_checkpointing: true
 
-  # LoRA hyperparameters (applied to attention + dense L0 & MoE expert MLP projections; routers stay frozen)
+  # LoRA hyperparameters: attention + dense L0 MLP + MoE shared_experts only.
+  # The 160 routed experts per MoE layer (and routers) remain frozen, dropping trainable params
+  # from ~531M (+5.3 GiB VRAM) to ~15M (<0.35 GiB VRAM) so BF16 LoRA fits Colab A100 40GB comfortably.
   r: 16
   lora_alpha: 32
   lora_dropout: 0.0
   bias: "none"
   use_rslora: false
   random_state: 3407
+  target_modules_regex: 'model\.layers\.(?:\d+\.(?:self_attn\.(?:q_gate_proj|q_proj|k_proj|v_proj|o_proj)|mlp\.shared_experts\.(?:gate_proj|up_proj|down_proj))|0\.mlp\.(?:gate_proj|up_proj|down_proj))'
   target_modules:
     - "q_proj"
     - "k_proj"

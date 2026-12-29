@@ -1,0 +1,84 @@
+{
+  "status": "ok",
+  "model_preset": "minicpm5",
+  "base_model": "openbmb/MiniCPM5-15B-A2.5B",
+  "backend": "trl_peft",
+  "transformers_version": "5.27.1",
+  "hf_user": "CrowBe",
+  "dataset_repo": "CrowBe/minicpm5-15b-a2.5b-pi-v2-sft",
+  "max_seq_length": 6144,
+  "lora_r": 16,
+  "lora_alpha": 32,
+  "target_modules": "model\\.layers\\.(?:\\d+\\.(?:self_attn\\.(?:q_gate_proj|q_proj|k_proj|v_proj|o_proj)|mlp\\.shared_experts\\.(?:gate_proj|up_proj|down_proj))|0\\.mlp\\.(?:gate_proj|up_proj|down_proj))",
+  "required_markers_count": 9,
+  "masking_audit": {
+    "train": {
+      "split": "train",
+      "rows": 752,
+      "truncated_rows": 23,
+      "zero_unmasked_rows": [],
+      "leak_hits": [],
+      "total_tokens": 3095185,
+      "total_unmasked_tokens": 1960727,
+      "unmasked_ratio": 0.6335
+    },
+    "val": {
+      "split": "val",
+      "rows": 133,
+      "truncated_rows": 3,
+      "zero_unmasked_rows": [],
+      "leak_hits": [],
+      "total_tokens": 540942,
+      "total_unmasked_tokens": 342928,
+      "unmasked_ratio": 0.6339
+    }
+  },
+  "meta_model": {
+    "class": "MiniCPM5MoeForCausalLM",
+    "supports_sdpa": true,
+    "logit_scaling_in_forward": [],
+    "config_scaling": {
+      "output_multiplier": null,
+      "dim_model_base": null,
+      "scale_width": null,
+      "final_logit_softcapping": null,
+      "hidden_size": 2048
+    }
+  },
+  "lora_audit": {
+    "matched_count": 196,
+    "sample_matched": [
+      "model.layers.0.self_attn.k_proj",
+      "model.layers.0.self_attn.v_proj",
+      "model.layers.0.self_attn.o_proj",
+      "model.layers.0.self_attn.q_gate_proj",
+      "model.layers.0.mlp.gate_proj",
+      "model.layers.0.mlp.up_proj",
+      "model.layers.0.mlp.down_proj",
+      "model.layers.1.self_attn.k_proj",
+      "model.layers.1.self_attn.v_proj",
+      "model.layers.1.self_attn.o_proj",
+      "model.layers.1.self_attn.q_gate_proj",
+      "model.layers.1.mlp.shared_experts.gate_proj"
+    ],
+    "routed_expert_matches": [],
+    "routed_expert_match_count": 0,
+    "estimated_trainable_lora_params": 13213696,
+    "estimated_lora_vram_8bit_gib": 0.0738,
+    "estimated_lora_vram_conservative_gib": 0.1231
+  },
+  "training_args_check": {
+    "requested_optim": "adamw_8bit",
+    "optim_validated_cpu": true,
+    "fallback_optim_used": null
+  },
+  "system": {
+    "disk_free_gib": 225.07,
+    "disk_total_gib": 225.83,
+    "tools": {
+      "git": "/usr/bin/git",
+      "cmake": "/usr/local/bin/cmake",
+      "g++": "/usr/bin/g++"
+    }
+  }
+}

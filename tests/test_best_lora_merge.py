@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -197,3 +198,49 @@ def test_masking_muse_glimmer_extra_instruction_parts() -> None:
     )
     assert not without_extra.valid
     assert any("tool_output" in err for err in without_extra.errors)
+
+
+def test_resolve_hf_token_from_hf_token_path(monkeypatch, tmp_path: Path) -> None:
+    mod = _load_train_module()
+    token_file = tmp_path / "custom_hf_token"
+    token_file.write_text("  hf_from_path_123\n", encoding="utf-8")
+    monkeypatch.delenv("HF_TOKEN", raising=False)
+    monkeypatch.delenv("HUGGING_FACE_HUB_TOKEN", raising=False)
+    monkeypatch.delenv("HF_HOME", raising=False)
+    monkeypatch.setenv("HF_TOKEN_PATH", str(token_file))
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path / "empty_home"))
+
+    resolved = mod.resolve_hf_token()
+    assert resolved == "hf_from_path_123"
+    assert mod.os.environ.get("HF_TOKEN") == "hf_from_path_123"
+
+
+def test_resolve_hf_token_from_default_cache(monkeypatch, tmp_path: Path) -> None:
+    mod = _load_train_module()
+    cache_token = tmp_path / ".cache" / "huggingface" / "token"
+    cache_token.parent.mkdir(parents=True)
+    cache_token.write_text("hf_from_cache_456\n", encoding="utf-8")
+    monkeypatch.delenv("HF_TOKEN", raising=False)
+    monkeypatch.delenv("HUGGING_FACE_HUB_TOKEN", raising=False)
+    monkeypatch.delenv("HF_TOKEN_PATH", raising=False)
+    monkeypatch.delenv("HF_HOME", raising=False)
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+
+    resolved = mod.resolve_hf_token()
+    assert resolved == "hf_from_cache_456"
+    assert mod.os.environ.get("HF_TOKEN") == "hf_from_cache_456"
+
+
+def test_minicpm5_target_modules_regex_freezes_routed_experts() -> None:
+    mod = _load_train_module()
+    regex = mod.MODEL_PRESETS["minicpm5"]["target_modules"]
+    assert isinstance(regex, str)
+    pattern = re.compile(regex)
+
+    assert pattern.fullmatch("model.layers.0.mlp.gate_proj")
+    assert pattern.fullmatch("model.layers.1.self_attn.q_gate_proj")
+    assert pattern.fullmatch("model.layers.1.self_attn.q_proj")
+    assert pattern.fullmatch("model.layers.1.mlp.shared_experts.down_proj")
+    assert not pattern.fullmatch("model.layers.1.mlp.experts.0.gate_proj")
+    assert not pattern.fullmatch("model.layers.1.mlp.gate")
+    assert "</tool_response>" in mod.MODEL_PRESETS["minicpm5"]["required_markers"]
