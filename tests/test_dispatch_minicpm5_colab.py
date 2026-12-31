@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
 import json
+import random
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -299,3 +302,217 @@ def test_remote_args_parse_cleanly_in_train_script():
             dispatch_mod.REMOTE_PREFLIGHT_OUTPUT_DIR if cpu_dry_run else dispatch_mod.REMOTE_GPU_OUTPUT_DIR
         )
         assert parsed.dry_run_preflight is cpu_dry_run
+
+
+def test_pick_random_window_time_bounds_and_avoids_quarter_hours():
+    mod = _load_module()
+    rng = random.Random(42)
+    now = dt.datetime(2026, 6, 1, 8, 0)
+    for _ in range(200):
+        t = mod.pick_random_window_time("13:05-15:55", now_local=now, rng=rng)
+        assert re.fullmatch(r"\d{2}:\d{2}", t)
+        hh, mm = (int(part) for part in t.split(":"))
+        total = hh * 60 + mm
+        assert (13 * 60 + 5) <= total <= (15 * 60 + 55)
+        assert mm % 15 != 0
+
+
+def test_pick_random_window_time_late_window_prefers_earlier_for_tomorrow():
+    mod = _load_module()
+    rng = random.Random(123)
+    now = dt.datetime(2026, 6, 1, 15, 10)
+    now_min = 15 * 60 + 10
+    for _ in range(100):
+        t = mod.pick_random_window_time("13:05-15:55", now_local=now, rng=rng)
+        hh, mm = (int(part) for part in t.split(":"))
+        total = hh * 60 + mm
+        assert (13 * 60 + 5) <= total < now_min
+        assert mm % 15 != 0
+
+
+def test_pick_random_window_time_early_window_respects_forward_gap():
+    mod = _load_module()
+    rng = random.Random(999)
+    now = dt.datetime(2026, 6, 1, 13, 10)
+    now_min = 13 * 60 + 10
+    gap_end = now_min + 90  # 14:40
+    for _ in range(100):
+        t = mod.pick_random_window_time(
+            "13:05-15:55",
+            now_local=now,
+            min_forward_gap_minutes=90,
+            rng=rng,
+        )
+        hh, mm = (int(part) for part in t.split(":"))
+        total = hh * 60 + mm
+        assert not (now_min <= total < gap_end)
+        assert (13 * 60 + 5) <= total <= (15 * 60 + 55)
+        assert mm % 15 != 0
+
+
+@pytest.mark.parametrize(
+    "bad_window",
+    [
+        "",
+        "13:05",
+        "13:5-15:55",
+        "25:00-26:00",
+        "13:60-15:00",
+        "15:55-13:05",
+        "13:05-13:05",
+    ],
+)
+def test_pick_random_window_time_invalid_raises(bad_window: str):
+    mod = _load_module()
+    with pytest.raises(ValueError):
+        mod.pick_random_window_time(bad_window)
+
+
+def test_jitter_seconds_sleeps_in_gpu_mode_only(monkeypatch, tmp_path: Path, capsys):
+    mod = _load_module()
+    monkeypatch.setenv("HF_TOKEN", "hf_super_secret_test_token")
+    status_file = tmp_path / "status.json"
+    mock_api = MagicMock()
+    mock_api.file_exists.return_value = False
+
+    def fake_run(cmd, **kwargs):
+        if cmd[:2] == ["colab", "usage"]:
+            return _cp(cmd, stdout=USAGE_OK)
+        if cmd[:2] == ["colab", "sessions"]:
+            return _cp(cmd, stdout=SESSIONS_EMPTY)
+        if cmd[:2] == ["colab", "new"]:
+            return _cp(cmd, returncode=1, stderr="HTTP 503 Service Unavailable")
+        raise AssertionError(f"Unexpected command: {cmd}")
+
+    with (
+        patch("huggingface_hub.HfApi", return_value=mock_api),
+        patch("subprocess.run", side_effect=fake_run),
+        patch("time.sleep") as mock_sleep,
+    ):
+        rc = mod.main(["--jitter-seconds", "55", "--status-json", str(status_file)])
+
+    assert rc == 75
+    mock_sleep.assert_called_once()
+    slept = mock_sleep.call_args.args[0]
+    assert 5.0 <= slept <= 55.0
+    assert "[jitter] Sleeping" in capsys.readouterr().out
+    data = json.loads(status_file.read_text(encoding="utf-8"))
+    assert data["jitter_seconds_applied"] == round(slept, 2)
+
+
+def test_jitter_seconds_not_applied_in_local_dry_run_or_already_complete(monkeypatch, tmp_path: Path):
+    mod = _load_module()
+    monkeypatch.setenv("HF_TOKEN", "hf_super_secret_test_token")
+
+    # local-dry-run
+    status_dry = tmp_path / "dry.json"
+    mock_api = MagicMock()
+    mock_api.file_exists.return_value = False
+
+    def fake_run(cmd, **kwargs):
+        if cmd[:2] == ["colab", "usage"]:
+            return _cp(cmd, stdout=USAGE_OK)
+        if cmd[:2] == ["colab", "sessions"]:
+            return _cp(cmd, stdout=SESSIONS_EMPTY)
+        raise AssertionError(f"Unexpected command: {cmd}")
+
+    with (
+        patch("huggingface_hub.HfApi", return_value=mock_api),
+        patch("subprocess.run", side_effect=fake_run),
+        patch("time.sleep") as mock_sleep,
+    ):
+        rc_dry = mod.main(["--local-dry-run", "--jitter-seconds", "55", "--status-json", str(status_dry)])
+
+    assert rc_dry == 0
+    mock_sleep.assert_not_called()
+    assert json.loads(status_dry.read_text(encoding="utf-8"))["jitter_seconds_applied"] == 0.0
+
+    # ALREADY_COMPLETE
+    status_done = tmp_path / "done.json"
+    mock_api_done = MagicMock()
+    mock_api_done.file_exists.return_value = True
+
+    with (
+        patch("huggingface_hub.HfApi", return_value=mock_api_done),
+        patch("subprocess.run") as mock_run,
+        patch("time.sleep") as mock_sleep,
+    ):
+        rc_done = mod.main(["--jitter-seconds", "55", "--status-json", str(status_done)])
+
+    assert rc_done == 0
+    mock_run.assert_not_called()
+    mock_sleep.assert_not_called()
+    assert json.loads(status_done.read_text(encoding="utf-8"))["jitter_seconds_applied"] == 0.0
+
+
+def test_next_window_populated_on_capacity_503_and_local_dry_run(monkeypatch, tmp_path: Path, capsys):
+    mod = _load_module()
+    monkeypatch.setenv("HF_TOKEN", "hf_super_secret_test_token")
+    mock_api = MagicMock()
+    mock_api.file_exists.return_value = False
+
+    # CAPACITY_503 (75)
+    status_503 = tmp_path / "s503.json"
+
+    def fake_run_503(cmd, **kwargs):
+        if cmd[:2] == ["colab", "usage"]:
+            return _cp(cmd, stdout=USAGE_OK)
+        if cmd[:2] == ["colab", "sessions"]:
+            return _cp(cmd, stdout=SESSIONS_EMPTY)
+        if cmd[:2] == ["colab", "new"]:
+            return _cp(cmd, returncode=1, stderr="HTTP 503 Service Unavailable")
+        raise AssertionError(f"Unexpected command: {cmd}")
+
+    with (
+        patch("huggingface_hub.HfApi", return_value=mock_api),
+        patch("subprocess.run", side_effect=fake_run_503),
+    ):
+        rc_503 = mod.main(["--next-window", "13:05-15:55", "--status-json", str(status_503)])
+
+    assert rc_503 == 75
+    out_503 = capsys.readouterr().out
+    d_503 = json.loads(status_503.read_text(encoding="utf-8"))
+    suggested_503 = d_503["suggested_next_time_of_day"]
+    assert re.fullmatch(r"\d{2}:\d{2}", suggested_503)
+    assert int(suggested_503.split(":")[1]) % 15 != 0
+    assert f"timeOfDay={suggested_503}" in out_503
+    assert "window=13:05-15:55" in out_503
+
+    # --local-dry-run (0)
+    status_dry = tmp_path / "sdry.json"
+
+    def fake_run_dry(cmd, **kwargs):
+        if cmd[:2] == ["colab", "usage"]:
+            return _cp(cmd, stdout=USAGE_OK)
+        if cmd[:2] == ["colab", "sessions"]:
+            return _cp(cmd, stdout=SESSIONS_EMPTY)
+        raise AssertionError(f"Unexpected command: {cmd}")
+
+    with (
+        patch("huggingface_hub.HfApi", return_value=mock_api),
+        patch("subprocess.run", side_effect=fake_run_dry),
+    ):
+        rc_dry = mod.main(
+            ["--local-dry-run", "--next-window", "13:05-15:55", "--status-json", str(status_dry)]
+        )
+
+    assert rc_dry == 0
+    out_dry = capsys.readouterr().out
+    d_dry = json.loads(status_dry.read_text(encoding="utf-8"))
+    suggested_dry = d_dry["suggested_next_time_of_day"]
+    assert re.fullmatch(r"\d{2}:\d{2}", suggested_dry)
+    assert int(suggested_dry.split(":")[1]) % 15 != 0
+    assert f"timeOfDay={suggested_dry}" in out_dry
+
+
+def test_invalid_next_window_and_jitter_exit_2(tmp_path: Path):
+    mod = _load_module()
+    status_bad_win = tmp_path / "bad_win.json"
+    rc_win = mod.main(["--next-window", "25:00-10:00", "--status-json", str(status_bad_win)])
+    assert rc_win == 2
+    assert json.loads(status_bad_win.read_text(encoding="utf-8"))["status"] == "CONFIG_ERROR"
+
+    status_bad_jit = tmp_path / "bad_jit.json"
+    rc_jit = mod.main(["--jitter-seconds", "601", "--status-json", str(status_bad_jit)])
+    assert rc_jit == 2
+    assert json.loads(status_bad_jit.read_text(encoding="utf-8"))["status"] == "CONFIG_ERROR"

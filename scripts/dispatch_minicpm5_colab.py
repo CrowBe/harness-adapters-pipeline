@@ -30,14 +30,17 @@ Structured Exit Codes & Status Names (also emitted in `--status-json`):
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import os
 import py_compile
+import random
 import re
 import shlex
 import subprocess
 import sys
 import tempfile
+import time
 from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
@@ -76,6 +79,46 @@ CAPACITY_ERROR_RE = re.compile(
     r"(503|service unavailable|cannot connect to gpu|timeout|timed out)",
     re.IGNORECASE,
 )
+WINDOW_RE = re.compile(r"^(\d{2}):(\d{2})-(\d{2}):(\d{2})$")
+
+
+def pick_random_window_time(
+    window: str,
+    *,
+    now_local: dt.datetime | None = None,
+    min_forward_gap_minutes: int = 90,
+    rng: random.Random | None = None,
+) -> str:
+    """Pick a randomized non-quarter-hour HH:MM inside a same-day 24-hour window."""
+    match = WINDOW_RE.match(window.strip())
+    if not match:
+        raise ValueError(f"Invalid window format {window!r}; expected 'HH:MM-HH:MM' (24-hour).")
+    sh, sm, eh, em = (int(g) for g in match.groups())
+    if not (0 <= sh <= 23 and 0 <= sm <= 59 and 0 <= eh <= 23 and 0 <= em <= 59):
+        raise ValueError(f"Invalid hour/minute in window {window!r}; expected 00:00-23:59.")
+    start_min = sh * 60 + sm
+    end_min = eh * 60 + em
+    if start_min >= end_min:
+        raise ValueError(f"Invalid window range {window!r}; start must be strictly before end.")
+
+    candidates = [m for m in range(start_min, end_min + 1) if m % 15 != 0]
+    if not candidates:
+        raise ValueError(f"No valid non-quarter-hour minutes in window {window!r}.")
+
+    now = now_local if now_local is not None else datetime.now().astimezone()
+    now_min = now.hour * 60 + now.minute
+
+    earlier = [m for m in candidates if m < now_min]
+    if len(earlier) >= 20:
+        pool = earlier
+    else:
+        gap_end = now_min + min_forward_gap_minutes
+        outside_gap = [m for m in candidates if not (now_min <= m < gap_end)]
+        pool = outside_gap if outside_gap else candidates
+
+    chooser = rng if rng is not None else random.SystemRandom()
+    chosen = chooser.choice(pool)
+    return f"{chosen // 60:02d}:{chosen % 60:02d}"
 
 
 def _utc_now_iso() -> str:
@@ -416,6 +459,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--session-prefix", default="minicpm5-v2")
     parser.add_argument("--train-script", default=str(DEFAULT_TRAIN_SCRIPT))
     parser.add_argument("--status-json", default=None)
+    parser.add_argument(
+        "--jitter-seconds",
+        type=float,
+        default=0.0,
+        help="Max random sleep (0-600s) before GPU allocation (default: 0.0).",
+    )
+    parser.add_argument(
+        "--next-window",
+        default=None,
+        help="Optional off-peak HH:MM-HH:MM window for suggesting a randomized next timeOfDay.",
+    )
     parser.add_argument("--force", action="store_true", help="Skip HF completion guard.")
 
     mode_group = parser.add_mutually_exclusive_group()
@@ -457,6 +511,8 @@ def main(argv: list[str] | None = None) -> int:
         "active_sessions": [],
         "active_sessions_after_stop": None,
         "artifact_path": None,
+        "jitter_seconds_applied": 0.0,
+        "suggested_next_time_of_day": None,
         "message": "",
         "remote_command": remote_train_args,
     }
@@ -467,7 +523,35 @@ def main(argv: list[str] | None = None) -> int:
         status_payload["message"] = message
         _write_status_json(args.status_json, status_payload)
         print(message, file=(sys.stderr if stderr else sys.stdout), flush=True)
+        suggested = status_payload["suggested_next_time_of_day"]
+        if suggested and (
+            exit_code in (EXIT_CAPACITY_503, EXIT_ACTIVE_SESSION) or status == "DRY_RUN_OK"
+        ):
+            print(
+                f"[next-window] Suggested randomized timeOfDay={suggested} "
+                f"(window={args.next_window})",
+                flush=True,
+            )
         return exit_code
+
+    # Validate timing flags before any network or guard checks.
+    if not (0.0 <= args.jitter_seconds <= 600.0):
+        return finish(
+            EXIT_CONFIG_ERROR,
+            "CONFIG_ERROR",
+            f"[FAIL] --jitter-seconds must be between 0 and 600 (got {args.jitter_seconds}).",
+            stderr=True,
+        )
+    if args.next_window is not None:
+        try:
+            status_payload["suggested_next_time_of_day"] = pick_random_window_time(args.next_window)
+        except ValueError as exc:
+            return finish(
+                EXIT_CONFIG_ERROR,
+                "CONFIG_ERROR",
+                f"[FAIL] Invalid --next-window: {exc}",
+                stderr=True,
+            )
 
     # Guard 1: Completion check (unless --force or --cpu-dry-run)
     hf_token = resolve_local_hf_token()
@@ -592,6 +676,17 @@ def main(argv: list[str] | None = None) -> int:
                 f"Remote cmd: {shlex.join(remote_train_args)}"
             ),
         )
+
+    # Apply optional pre-allocation jitter only in GPU mode.
+    if not args.cpu_dry_run and args.jitter_seconds > 0:
+        max_jitter = float(args.jitter_seconds)
+        delay = random.SystemRandom().uniform(min(5.0, max_jitter), max_jitter)
+        print(
+            f"[jitter] Sleeping {delay:.1f}s before single-shot GPU allocation ...",
+            flush=True,
+        )
+        time.sleep(delay)
+        status_payload["jitter_seconds_applied"] = round(delay, 2)
 
     # Single-shot VM allocation (CPU dry-run omits --gpu; GPU mode enforces COLAB_CLI_ASSIGN_RETRIES=1).
     session_name = _sanitize_session_name(args.session_prefix)
