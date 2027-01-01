@@ -29,6 +29,8 @@ merged_model/
 # Benchmark raw artifacts (keep directory tracked; commit curated summaries selectively)
 results/*.tmp
 results/cache/
+results/pi_codemode/*/sessions/
+results/pi_codemode/teacher-*/
 
 # OS / editor
 .DS_Store

@@ -566,6 +566,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--mlx-model", default=DEFAULT_MLX_MODEL)
     parser.add_argument("--base-model", default=DEFAULT_BASE_MODEL)
     parser.add_argument("--dataset-repo", default=DEFAULT_DATASET_REPO)
+    parser.add_argument(
+        "--dataset-dir",
+        default=None,
+        help="Optional local directory containing train.jsonl / val.jsonl (overrides --dataset-repo).",
+    )
     parser.add_argument("--lora-repo", default=DEFAULT_LORA_REPO)
     parser.add_argument("--gguf-repo", default=DEFAULT_GGUF_REPO)
     parser.add_argument("--harness", default="pi")
@@ -678,15 +683,32 @@ def main() -> int:
         if not args.skip_gguf:
             api.create_repo(repo_id=args.gguf_repo, repo_type="model", private=args.private_repos, exist_ok=True)
 
-    # 2. Download dataset & validate 100% of rows BEFORE loading the 18 GiB MLX model
-    print(f"[data] Loading train/val from {args.dataset_repo} ...", flush=True)
-    train_raw = load_jsonl_from_hf(args.dataset_repo, "train.jsonl", hf_token)
-    val_raw: list[dict[str, Any]] = []
-    if not args.skip_eval:
-        try:
-            val_raw = load_jsonl_from_hf(args.dataset_repo, "val.jsonl", hf_token)
-        except Exception:  # noqa: BLE001
-            print("[warn] val.jsonl not found; continuing without eval.", flush=True)
+    # 2. Load dataset (local --dataset-dir or HF --dataset-repo) & validate 100% BEFORE loading MLX model
+    if args.dataset_dir:
+        ds_dir = Path(args.dataset_dir).expanduser().resolve()
+        print(f"[data] Loading train/val from local dir {ds_dir} ...", flush=True)
+        train_raw = [
+            json.loads(line)
+            for line in (ds_dir / "train.jsonl").read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        val_raw = []
+        val_file = ds_dir / "val.jsonl"
+        if not args.skip_eval and val_file.exists():
+            val_raw = [
+                json.loads(line)
+                for line in val_file.read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+    else:
+        print(f"[data] Loading train/val from {args.dataset_repo} ...", flush=True)
+        train_raw = load_jsonl_from_hf(args.dataset_repo, "train.jsonl", hf_token)
+        val_raw = []
+        if not args.skip_eval:
+            try:
+                val_raw = load_jsonl_from_hf(args.dataset_repo, "val.jsonl", hf_token)
+            except Exception:  # noqa: BLE001
+                print("[warn] val.jsonl not found; continuing without eval.", flush=True)
     if not train_raw:
         print("[FAIL] train.jsonl is empty.", file=sys.stderr)
         return 1

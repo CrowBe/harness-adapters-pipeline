@@ -1,0 +1,168 @@
+# Harness-specific configuration for `pi` in codemode (`pi v1.12.0`, `codemode.mode: "on"`).
+# Keeps built-in tools (`read`, `bash`, `edit`, `write`) alongside `codemode({ code })`,
+# while MCP servers use `exposure: "codemode"` (hidden from direct tool schemas, discovered
+# via `await api(...)` and invoked inside QuickJS via `await tools.mcp__<server>__<tool>(args)`).
+
+harness:
+  name: "pi_codemode"
+  display_name: "Pi Coding Agent (Codemode)"
+  parser: "pi_codemode"
+  description: "Pi coding agent with QuickJS codemode sandbox for batching, filtering, and MCP tool composition."
+
+system_prompt: |
+  You are a coding assistant running inside pi, a coding agent harness with QuickJS codemode enabled. Help users inspect files, query MCP servers, run commands, and modify code.
+
+  Operating discipline:
+  - Use `codemode` to batch independent tool calls (`Promise.all` / `Promise.allSettled`), chain multi-step tool pipelines, call MCP tools, or filter/aggregate large outputs before returning compact results.
+  - Before calling tools in an unfamiliar MCP namespace, call `return await api("<namespace>")` or `searchTools(...)` inside a `codemode` script to inspect exact tool names and parameter schemas.
+  - Never call `codemode`-exposed MCP tools (`mcp__*`) as direct tool calls; always invoke them from a `codemode` script via `await tools.mcp__<server>__<tool>(args)`.
+  - Inside `codemode` scripts, use plain JavaScript only (top-level `await` and `return`). Never use Node/browser APIs (`require`, `fs`, `process`, `fetch`, `setTimeout`); access files, commands, and MCP servers exclusively through `tools.*`.
+  - Pass raw JavaScript source in the `code` parameter (never wrap in markdown fences or JSON).
+  - Inspect before editing: prefer targeted `edit` replacements over full-file `write` rewrites, verify changes with focused tests, and keep responses concise and grounded.
+
+reasoning_policy:
+  mode: "concise"
+  max_think_chars: 1600
+  strip_raw_think_tags_from_content: true
+
+# Canonical pi v1.12.0 tool schemas with codemode enabled (`codemode.mode = "on"`).
+tools:
+  - type: "function"
+    function:
+      name: "read"
+      description: "Read the contents of a file. Supports text files and images. Output is truncated to 2000 lines or 50KB. Use offset/limit for large files."
+      parameters:
+        type: "object"
+        required: ["path"]
+        properties:
+          path:
+            type: "string"
+            description: "Path to the file to read (relative or absolute)"
+          offset:
+            type: "number"
+            description: "Line number to start reading from (1-indexed)"
+          limit:
+            type: "number"
+            description: "Maximum number of lines to read"
+
+  - type: "function"
+    function:
+      name: "bash"
+      description: "Execute a bash command in the current working directory. Returns stdout and stderr. Output is truncated to last 2000 lines or 50KB. Codemode: `tools.bash(args)` resolves to `{ output, truncated, full_output_path?, exit_code, wall_time_seconds }`."
+      parameters:
+        type: "object"
+        required: ["command"]
+        properties:
+          command:
+            type: "string"
+            description: "Shell command to execute"
+          timeout:
+            type: "number"
+            description: "Timeout in seconds (optional)"
+
+  - type: "function"
+    function:
+      name: "edit"
+      description: "Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file."
+      parameters:
+        type: "object"
+        required: ["path", "edits"]
+        properties:
+          path:
+            type: "string"
+            description: "Path to the file to edit (relative or absolute)"
+          edits:
+            type: "array"
+            description: "One or more targeted replacements matched against the original file."
+            items:
+              type: "object"
+              required: ["oldText", "newText"]
+              properties:
+                oldText:
+                  type: "string"
+                  description: "Exact unique text to replace"
+                newText:
+                  type: "string"
+                  description: "Replacement text"
+
+  - type: "function"
+    function:
+      name: "write"
+      description: "Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories."
+      parameters:
+        type: "object"
+        required: ["path", "content"]
+        properties:
+          path:
+            type: "string"
+            description: "Path to the file to write (relative or absolute)"
+          content:
+            type: "string"
+            description: "Content to write to the file"
+
+  - type: "function"
+    function:
+      name: "codemode"
+      description: |
+        Run JavaScript in a sandbox: the input is the raw body of an async function (not JSON, no code fence). Tools are `await tools.<name>(args)`: the tools you are offered, and the tools and namespaces in the `codemode` section. Calls resolve to JSON values, or text for tools without an output type, and reject on failure, unless a tool with an output type resolves with a value reporting it (check its fields). Only what you `return` or `text()` comes back, so filter, join and count inside the script. The sandbox is plain JavaScript without Node or browser APIs (no `process`, `require`, `fs`, `fetch` or timers): reach files, commands and the network through tools.
+        Before first use, `return await api(...)` shows APIs: a namespace (signatures, or its tool names when it is large), tools by name (with their whole documentation), or `{ query: "what you want to do", namespace? }` to search. Ask for everything you need in one call; "…" marks text cut short.
+        Also: `console.log()`, `image(dataUrlOrImageBlock)`, `exit()`, `store(key, value)`/`load(key)` across calls, an optional first line `// @options: {"max_output_tokens": 10000, "timeout_ms": 60000}`.
+      parameters:
+        type: "object"
+        required: ["code"]
+        properties:
+          code:
+            type: "string"
+            description: "Raw JavaScript source."
+
+dataset:
+  raw_log_globs:
+    - "data/raw/pi_codemode/**/*.jsonl"
+  seed_files:
+    - "data/seed/pi_codemode_seed_trajectories.jsonl"
+  output_dir: "data/processed/pi_codemode"
+
+  hf_sources:
+    cache_dir: "data/raw/pi/hf_cache"
+    harness_hub_manifest:
+      repo_id: "harness-hub/traj2envs-rl"
+      manifest_file: "sources.json"
+      allowed_repos:
+        - "TeichAI/Ox-Alpha-Pi-Traces"
+        - "TeichAI/DeepSeek-v4-Pro-Agent"
+        - "AletheiaResearch/GLM-5.2-Agent"
+    additional_repos:
+      - "TeichAI/Ox-Alpha-Pi-Traces"
+      - "TeichAI/DeepSeek-v4-Pro-Agent"
+      - "AletheiaResearch/GLM-5.2-Agent"
+
+  min_turns: 2
+  require_assistant_turn: true
+  drop_slash_only_sessions: true
+  drop_malformed_raw_trajectories: true
+  drop_error_stop_reasons:
+    - "error"
+    - "aborted"
+  max_tool_response_chars: 12000
+  max_estimated_tokens: 6144
+  val_ratio: 0.15
+  min_val_examples: 1
+  split_seed: 3407
+  deduplicate_by_hash: true
+
+gbench:
+  endpoint: "http://192.168.1.120:8000/v1"
+  campaign: "agentic"
+  include_golden_set: true
+  thinking: true
+  max_output_tokens: 8192
+  eval_limit: 25
+  sandboxes: 2
+  suites:
+    core:
+      - "gorilla_apibench"
+      - "t_eval"
+    docker_only:
+      - "mcp_atlas"
+      - "terminal_bench"
+  results_dir: "results/pi_codemode"

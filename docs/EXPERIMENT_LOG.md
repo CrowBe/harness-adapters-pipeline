@@ -209,6 +209,29 @@ After the pending Mac Studio `gBench` comparison, evaluate base Gemma and the ex
 
 ---
 
+## 2027-01-01 — `Muse-Glimmer-1.5-30B` `pi_codemode` `r01` (Mac Studio MLX `$0` CU + 14-Task Held-Out Eval Suite)
+- **Harness & Executable Benchmark (`configs/harnesses/pi_codemode.yaml`, `harness_tuning/parsers/pi_codemode.py`, `harness_tuning/codemode_bench/`, `scripts/07_run_codemode_bench.py`, `scripts/08_prepare_codemode_dataset.py`):**
+  - Built a strictly disjoint `pi` v1.12.0 QuickJS `codemode({ code })` + native MCP (`exposure: "codemode"`) evaluation & verified rollout suite across local MCP servers and isolated repo snapshots (`44/44` unit tests passing, `ruff` clean):
+    - **Held-out `eval` split (`14` tasks, 6 categories):** uses unseen stdio MCP `ops_tracker` (`5` tasks), unseen repos `agent-evals` & `edge-agent-lab` (`3` tasks), `localmaxxing` stdio MCP, and ephemeral seeded `personal_kb` HTTP MCP.
+    - **Disjoint `train` rollout pool (`49` tasks):** uses `harness-tuning`, `localmaxxing`, `personal-kb-mcp`, `agent-trace-hub`, `AgentFabric`, `weave`, plus `localmaxxing`, ephemeral `personal_kb`, and training-only `ci_hub` stdio MCP (zero overlap with `eval` repos or `ops_tracker`).
+- **Verified Multi-Teacher Rollouts & Mixed Dataset (`CrowBe/muse-glimmer-1.5-30b-pi-codemode-sft`, private):**
+  - Collected **`135` grader-verified clean passing traces** across 3 distinct teachers (`gpt-6.3-astra`: `48`, `gpt-6.2-sol`: `39`, `gpt-6.1-terra`: `34`; `48` leak-free task groups; `mode=on` + `mode=only`; `0` Node-API or hidden-MCP violations).
+  - **Gate 1 (Local, $0):** Mixed `145` train / `26` val codemode rows + `140` train / `25` val multi-teacher `pi-v2` dual replay rows (`285` train / `51` val total, `616` validated codemode calls, `0` emitted errors).
+  - **Gate 2 (Mac Studio pure-CPU, $0):** PEFT transpose parity `PASS` (`max_abs_diff = 6.10e-05`); all `285/285` train (`p50=4,044` tok) & `51/51` val (`p50=3,741` tok) rows verified with `0` leaked `<tool_output` tokens and `0` zero-unmasked rows.
+- **Training (`scripts/03_train_mlx_studio.py` on Niki's Mac Studio M1 Max 64 GB via T3, `$0` CU):**
+  - `Muse-Glimmer-1.5-30B-MLX-4bit` 4-bit QLoRA (`r=16`, `alpha=32`, `lr=2e-5` cosine, `grad_accum=8`, `seq=6144`, `25` steps / `200` sequences, `832` LoRA tensors / `104,792,064` params, vision frozen, `MLX_MAX_OPS_PER_BUFFER=10`, `caffeinate -ims`, `peak_mem=30.73 GiB`, `543.09 min` total).
+  - **Validation loss:** Step `12` `0.27342` → Step `24` **`0.26371`** → Step `25` **`0.26371`** (avg `train_loss=0.28943`).
+  - Exported standalone F16 `--lora` GGUF: `/Users/niki/models/muse-glimmer-1.5-codemode-work/r01_mlx/Muse-Glimmer-1.5-30B-pi_codemode-lora-F16.gguf` (`199.9 MiB`, `832` tensors).
+- **Apples-to-Apples Held-Out `pi-codemode` Evaluation (`14` tasks, identical Mac Studio `llama-server` QAD `INT4-Q4_K` + DFlash-2 + `mmproj`, `results/pi_codemode/full_comparison.md`):**
+  - **`Base (high)`:** `13/14 (92.9%)` (timed out `180.1s` on `eval_synth_kb_supersede`), `71.4%` codemode adoption, `50.0%` parallel batching, `1` sandbox err, median `6.0` turns, `1,196.5` output tok, `84.1s`/task.
+  - **`pi-v2 (high)`:** `14/14 (100.0%)`, `71.4%` adoption, `50.0%` parallel, `5` sandbox err, median `5.0` turns, `1,325.5` output tok, `97.3s`/task (standard `pi` LoRA hurt codemode speed & error count).
+  - **`pi-codemode-r01 s=1.0 (high)`:** `11/14 (78.6%)` (3 final-turn `180s` stalls), **`85.7%` adoption**, **`57.1%` parallel**, median **`4.0` turns (passed)**, **`567.0` output tok (`-53%`)**, **`48.9s` wall time (passed, `-40%`)**.
+  - **`pi-codemode-r01 s=0.6 (high)` (BEST OVERALL):** **`14/14 (100.0%)`** (`+7.1 pts` vs Base; `100%` unseen MCP, `100%` unseen repos), **`57.1%` parallel batching (`+7.1 pts`)**, `0` Node-API / hidden-MCP violations, median **`721.5` output tok (`-39.7%` vs Base, `-45.6%` vs `pi-v2`)**, median **`64.5s`/task (`-23.3%` vs Base, `-33.7%` vs `pi-v2`)**.
+  - **`low` thinking comparison:** `Base (low)` `14/14` (`60.5s`, `795` tok) vs `pi-v2 (low)` `13/14` (`64.3s`, `836` tok) vs `r01 s=1.0 (low)` `11/14` (`92.9%` adoption, `64.3%` parallel, `478` tok / `48.7s` passed, `100%` unseen MCP/repo, 38-repeat loop on `localmaxxing` JSON object-vs-array) vs `r01 s=0.6 (low)` `12/14` (`571` tok, `69.7s`, `100%` unseen MCP).
+- **Key Takeaway for `r02`:** Live-scaled `s=0.6` at `thinking=high` is a clear Pareto win (`14/14` accuracy, `-40%` output tokens, `-23%` wall time vs Base, `-34%` vs `pi-v2`). The `s=1.0` failure mode came from `openai-codex` teachers omitting `to=self` reasoning (suppressing self-debugging on unexpected tool output shapes). Next iteration (`r02`) should include Muse Glimmer's own concise `to=self` rejection-sampled traces + `gBench` non-regression sweep before any public HF release (keeping `openai-codex`-derived `r01` private/local).
+
+---
+
 ## Experiment Table (Template for Upcoming Runs)
 
 | Run ID | Date | Base Model | Harness | Dataset Version / Size | LoRA Config | Colab GPU / Run Time | Train / Val Loss | `golden_set` | `mcp_atlas` | `gorilla_apibench` | `t_eval` | `terminal_bench` | Agentic tok/s | Decision |

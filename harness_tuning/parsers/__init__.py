@@ -5,9 +5,11 @@ from __future__ import annotations
 from harness_tuning.parsers.base import HarnessTraceParser
 from harness_tuning.parsers.generic_openai import GenericOpenAITraceParser
 from harness_tuning.parsers.pi import PiTraceParser
+from harness_tuning.parsers.pi_codemode import PiCodemodeTraceParser
 
 _REGISTRY: dict[str, type[HarnessTraceParser]] = {
     "pi": PiTraceParser,
+    "pi_codemode": PiCodemodeTraceParser,
     "generic_openai": GenericOpenAITraceParser,
 }
 
