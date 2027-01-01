@@ -1,3 +1,5 @@
+> **Moved:** This repository has been consolidated into **[CrowBe/applied-ai](https://github.com/CrowBe/applied-ai)** (`harnessing/`, `configs/`, and `results/harnessing/`). Live benchmarks: [evals.smartlikeacrow.com](https://evals.smartlikeacrow.com).
+
 # Harness Adapters Pipeline
 
 A repeatable, model- and harness-agnostic LoRA fine-tuning, `gBench` evaluation, and Hugging Face (`harness-hub`-style) release pipeline for sparse MoE base models:
